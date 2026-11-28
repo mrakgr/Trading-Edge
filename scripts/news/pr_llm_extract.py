@@ -154,6 +154,12 @@ def run(llm, d, a):
         rows.append(dict(id=r.id, text_cut=r.text_cut, raw=txt, finish=o.outputs[0].finish_reason, n_prompt=len(o.prompt_token_ids),
                          n_gen=len(o.outputs[0].token_ids), **{k: (json.dumps(v) if isinstance(v, list) else v) for k, v in j.items()}))
     res = pd.DataFrame(rows)
+    post(res, d)
+    return res, dict(n=len(d), t_run=t_run, n_in=n_in, n_out=n_out, bad=bad, t_json=t_json, t_cls=t_cls, redo=len(redo))
+
+
+def post(res, d):
+    """The rule-based fields over the model's answers (shared with pr_llm_haiku_batch.py); d = the inputs, same order."""
     # the OFFERING KIND by keyword over the model's own words + the headline (the enum inside the JSON said
     # equity_line_of_credit for 56 of 100 offerings in v2 while its own words said "public offering")
     hay = (res.get('offering_in_own_words', '').fillna('') + ' | ' + d.title.reset_index(drop=True).fillna('')).str.lower()
@@ -174,7 +180,7 @@ def run(llm, d, a):
     # … and only a plausible multiplier (v3 kept BMGL's "6,000,000" — a warrant count): 1 < m <= 100
     mult = res.warrant_zero_price_or_cashless_shares_per_warrant
     res['zero_price_shares_per_warrant'] = mult.where(zr.values & (mult > 1) & (mult <= 100))
-    return res, dict(n=len(d), t_run=t_run, n_in=n_in, n_out=n_out, bad=bad, t_json=t_json, t_cls=t_cls, redo=len(redo))
+    return res
 
 
 def main():
