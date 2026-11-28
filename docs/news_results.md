@@ -187,3 +187,148 @@ cd research && python3 scripts/news/edgar_tape_pilot.py --from 2024-01-02 --to 2
 cd research && python3 scripts/news/edgar_first_trade.py > logs/news_edgar_first_trade.log 2>&1
 cd research && python3 scripts/news/edgar_live_latency.py --until 20:05 > logs/news_edgar_live_latency_<date>.log 2>&1
 ```
+
+## Press releases × the 1s tape (2026-11-28) — capturable, but only on the SHORT side
+
+Data: Benzinga's press-release channel, the trial's rolling year (2025-11-24 → 2026-11-27): 487k releases, 47% naming a
+ticker → 167,192 events (one US ticker named, one per ticker × second, no split days), of which 43,774 are law-firm
+"investor alert" ads (flagged by title, dropped). ⚠ The `created` stamp carries "-0400" ALL YEAR: a fixed offset — the
+instant is right, the wall clock read as ET is an hour late in winter (`benzinga_clock_check.py`: the winter volume spike
+sits at wall clock −60 min, 4.0% of the window's dollar volume vs 0.5% at 0; summer at 0, 4.6%). ~90% of stamps are
+whole minutes (wires release on the minute).
+
+Fill model throughout: the VWAP of the first \$5k traded after the signal (entry needs it within 60 s); exits the same.
+
+### 1. Releases move small names; the placebo doesn't
+
+Share with |30-min move| ≥ 10% (non-ad; placebo = same ticker, same clock time, 5 trading days earlier, no release):
+
+| prior ADV | pre | placebo | post | placebo |
+|---|---|---|---|---|
+| < \$1M | 8.2% | 0.5% | 8.5% | 0.3% |
+| \$1-5M | 5.0% | 0.4% | 5.9% | 0.2% |
+| \$5-20M | 4.3% | 0.3% | 4.7% | 0.0% |
+| \$20-100M | 2.5% | 0.2% | 3.2% | 0.1% |
+| > \$100M | 0.9% | 0.1% | 2.7% | 0.0% |
+
+### 2. ⭐ NOT too fast: most of the move is still there 10-60 s later
+
+Small names (prior ADV < \$20M), pre + post, 52,254 events. Big reactions (|30-min move| ≥ 10%, n = 3,183): the share
+of the move still AHEAD at entry, with the direction known (a lookahead on purpose: the upper bound of speed alone):
+
+| entry | fillable (\$5k in 60 s) | median share left | p25 | p75 |
+|---|---|---|---|---|
+| +0 s | 67% | 88% | 71% | 98% |
+| +2 s | 60% | 81% | 56% | 97% |
+| +10 s | 58% | 72% | 43% | 95% |
+| +60 s | 56% | 59% | 20% | 85% |
+| +300 s | 58% | 30% | −2% | 62% |
+
+Perfect direction, exit +30 min, over ALL fillable events: mean +6.8% at +0 s, +6.5% at +10 s, +6.1% at +60 s, +4.0% at
++5 min. The race is lost only over minutes, not seconds. **The constraints are direction and liquidity:** only ~20% of
+small-name out-of-hours releases see \$5k trade within 60 s (§4 of the report; > \$100M names 33-37%).
+
+### 3. ⭐ The direction rule: down moves continue, up spikes fade
+
+Follow the first reaction (side = sign of ln p_L/p_0, |·| ≥ θ) LOSES almost everywhere (L = 10 s, θ 5%, exit 30 min:
+PF 0.78). Split by side, the fade is entirely the up-spike short; the down-move long-fade loses — i.e. both edges are
+SHORTS. Exit +30 min, entry \$5k VWAP within 60 s of t0 + L:
+
+| L | θ | half | up → SHORT n | mean | PF | down → long-fade n | mean | PF |
+|---|---|---|---|---|---|---|---|---|
+| 10 s | 5% | Dec-May | 809 | +2.3% | 1.38 | 188 | −4.9% | 0.41 |
+| 10 s | 5% | Jun-Nov | 962 | +4.1% | 1.78 | 202 | −5.3% | 0.39 |
+| 30 s | 10% | Dec-May | 624 | +4.4% | 1.72 | 116 | −3.0% | 0.66 |
+| 30 s | 10% | Jun-Nov | 624 | +5.3% | 1.77 | 133 | −5.5% | 0.42 |
+| 60 s | 10% | Dec-May | 692 | +4.0% | 1.63 | 125 | −3.8% | 0.59 |
+| 60 s | 10% | Jun-Nov | 661 | +6.0% | 1.97 | 152 | −5.1% | 0.41 |
+
+⚠ Not yet a system: one year only (one regime); gross of spread and borrow; shorts in small caps premarket need a locate
+(HTB fees, SSR after a −10% day); the placebo is too thin to control this rule (a quiet day rarely trades \$5k in
+60 s — 2-30 placebo trades per cell); overlap with SpikeFader's spike fades to be checked.
+
+### 4. Coverage: the wire explains a third of premarket movers — EDGAR explained 6%
+
+Big moves (session dv ≥ \$1M, prior ADV < \$20M, onset not at the 04:00 open), 2025-11-24 → 2026-11-16:
+
+| move | session | n | PR at onset | filing at onset | PR earlier | filing earlier | none |
+|---|---|---|---|---|---|---|---|
+| ±10% | pre | 4,018 | 36% | 2% | 7% | 1% | 53% |
+| ±10% | post | 4,564 | 19% | 5% | 9% | 3% | 63% |
+| ±20% | pre | 3,577 | 32% | 3% | 11% | 1% | 54% |
+| ±20% | post | 2,782 | 18% | 6% | 9% | 4% | 62% |
+
+### 5. Regular hours (09:30-16:00): few releases, slower reactions, the same short-only picture (`pr_rth.py`)
+
+Only **13%** of ticker-tagged releases land in RTH (16,313 of 123,418 non-ad); the day peaks at 08:00 (21%) and 16:00
+(23%), and every RTH hour after 10:00 holds 1-3%. Companies keep material news out of market hours.
+
+| prior ADV | RTH releases / yr | ≥ 10% in 30 min | placebo | up / down ≥ 10% | \$5k within 60 s | median wait |
+|---|---|---|---|---|---|---|
+| < \$5M | 3,590 | 5.7% | 0.3% | 87 / 116 | 36% | 136 s |
+| \$5-20M | 2,226 | 2.7% | 0.6% | 23 / 38 | 64% | 35 s |
+| \$20-100M | 3,759 | 1.5% | 0.2% | 29 / 29 | 91% | 10 s |
+| > \$100M | 6,689 | 0.3% | 0.0% | 13 / 5 | 99.6% | 1 s |
+
+- **Liquidity is there, and the reaction is SLOWER**: big reactions (≥ 5%) in \$20-100M names keep a median 96% of the
+  30-min move at +10 s and 86% at +60 s (perfect direction, the upper bound).
+- **Direction: again only the short side.** Following a DROP pays (< \$5M, down ≥ 2% at +60 s, short, exit 30 min:
+  +8.1%, PF 3.8, n = 77; \$5-20M PF 2-6 on n = 20-26); following a spike up loses (PF 0.65-0.9). No long rule.
+- **Too few to trade alone**: ~340 RTH moves ≥ 10% a year across all sizes, ~120 drop signals a year.
+- Halts by the proxy (no print 2 min either side of t0, ADV ≥ \$5M): ~1% of releases, as often as the placebo in
+  \$5-20M names — the proxy can't separate news halts from quiet tape; not pursued.
+- SSR (after a −10% day) allows short sales above the national best bid — a maker short at the offer is compatible.
+
+### 6. The offering guard — the feed as a DEFENSIVE exit (2026-11-28)
+
+Offering headlines (registered direct / public offering / private placement / ATM / equity line / warrant inducement;
+closings and IPOs excluded) drop small names hard: 27% fall ≥ 10% within 30 min vs 2.4% of other releases. In the
+FlushFader research book (2,631 trades, 2025-11-25 → 2026-08-21) 5 trades had one land mid-trade (−13% … −28%);
+flattening at the \$5k VWAP from release + 2 s cut each loss by ~13 points. Skipping ENTRIES after an offering headline
+earlier that session has no value (87 trades, mean +0.45%, win 69% vs the book's +0.74%, 68%). The live-account side
+of this is in the private repo (`TradingEdge.Oms/scripts/offering_guard.py`).
+
+### 7. LLM fact extraction — a local open model on the RTX 5080 (2026-11-28)
+
+Facts only (event type, offering terms incl. warrant multipliers, deal values, counterparty, FDA / trial outcome as
+stated), the company masked ("the Company" / XYZ, 94% of headlines). `pr_llm_sample.py` builds the input,
+`pr_llm_extract.py` runs vLLM (environment `~/venvs/vllm`). Pilot = 500 small-name releases, 40 hand-graded.
+
+| model / version | event type correct (40) | speed (GPU otherwise idle) | note |
+|---|---|---|---|
+| Qwen3-14B-AWQ v1 | 67% | 2.1/s | enum first in the schema; no "earnings date" category |
+| v2 | 88% | 2.0/s | free-text label first, categories added |
+| v3 / v4 | ~93-95% | 2.0/s | event type from a 2nd short call; offering kind by keyword |
+| Qwen3.5-9B FP8 (v5) | ~92-95% | 0.47/s | no better, slower — rejected |
+| Claude Haiku 5.5 (subagents) | ~93-95% | — | 85% agreement with Qwen3-14B; fewer offering numbers filled |
+
+Offering numbers, Qwen3-14B vs Haiku where both gave one: proceeds 69/73 within 1%, price 60/62, shares 59/61; Qwen
+filled ~10 correct values Haiku left empty. The zero-price warrant multiplier (WFF ×9, MEGL ×9) is right in both;
+it is kept only where the text has the clause and 1 < m ≤ 100, and a FORMULA-based zero-cash exercise (no fixed count)
+gets its own flag.
+
+vLLM lessons (v0.34, xgrammar): limit whitespace at the ENGINE (`disable_any_whitespace`), or a release can spend its
+tokens on blanks or "0000…"; xgrammar returns null for string-pattern numbers; put labels LAST in the schema; a
+`choice` grammar on every request is ~3× slower — ask freely, fall back to `choice` for non-matches; cap the text by
+tokens (tables tokenize badly).
+
+Full run: 60,147 small-name releases, ~2 releases/s ≈ 8 h, in resumable chunks of 1,000.
+
+```bash
+cd research && python3 scripts/news/pr_llm_sample.py --all --out data/news/pr_llm/full_input.parquet
+cd research && PATH=~/venvs/vllm/bin:/usr/local/cuda/bin:$PATH ~/venvs/vllm/bin/python scripts/news/pr_llm_extract.py \
+    --inp data/news/pr_llm/full_input.parquet --out data/news/pr_llm/full_qwen3_14b_v5 --chunk 1000 \
+    >> logs/news_pr_llm_full_qwen3_14b.log 2>&1
+```
+
+### Scripts
+
+```bash
+cd research && python3 scripts/news/benzinga_pr_download.py --start <day> >> logs/news_benzinga_pr_download.log 2>&1
+cd research && python3 scripts/news/benzinga_clock_check.py > logs/news_benzinga_clock_check.log 2>&1
+cd research && python3 scripts/news/pr_tape_study.py > logs/news_pr_tape_study_main.log 2>&1               # ~5 min
+cd research && python3 scripts/news/pr_tape_study.py --placebo-lag 5 --out data/news/pr_study_placebo5 \
+    > logs/news_pr_tape_study_placebo5.log 2>&1
+cd research && python3 scripts/news/pr_tape_report.py > data/news/pr_study/report.md 2> logs/news_pr_tape_report.log
+cd research && python3 scripts/news/pr_rth.py > data/news/pr_study/rth.md 2> logs/news_pr_rth.log
+```

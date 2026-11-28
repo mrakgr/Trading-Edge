@@ -8,7 +8,9 @@
 clamped to it (2010 / 2018 / 2024 queries returned the identical page). Hence the default order is OLDEST FIRST: the
 oldest days are the ones about to fall out of the window. A day whose items all fall outside [D, D+1] is flagged
 `clamped` in the manifest, not hidden.
-⚠ `created` carries "-0400" in November (EST is -0500) — verify against the tape before trusting the hour.
+⚠ `created` carries "-0400" ALL YEAR: a FIXED offset, and the instant is right — convert via UTC to America/New_York.
+Never read its wall clock as ET: in winter that is an hour late (verified on the tape 2026-11-28,
+benzinga_clock_check.py: winter volume spike at wall clock −60 min, summer at 0). ~90% of stamps are whole minutes.
 
 Output (gitignored): <out>/<D>.jsonl.zst — the raw API items, one JSON object per line, as received;
 <out>/manifest.csv — day, n_items, n_pages, bytes, first_created, last_created, flag. A day is written atomically
