@@ -402,6 +402,449 @@ A latency-sensitive long: worth it inside ~10 s (a feed + an LLM call ≈ 2-5 s)
 ⏭ Before anything is built: the spread / real fill in premarket, a second year (the trial has one), the year table by
 month, and whether a headline keyword rule ("secures … order / contract / award") gets the same trades without an LLM.
 
+### 10. Real fills for the contract long — the Oms ratchet beats taking (2026-11-29)
+
+`pr_fill_sim.py` (Massive NBBO + the bulk trades tape around each release, the prevailing quote included; the fill core =
+`flushfader_entry_sim.py`'s `run()`, executed from that file: the QUEUE model, 0.216 s latency, the live NBBO step) →
+`data/news/pr_fill/sim.parquet`; `pr_fill_report.py` → `data/news/pr_fill/report.md`. \$5k a signal, the order
+cancelled 60 s after the signal, fees maker +0.20c / taker −0.30c, exit at +30 min.
+
+The premarket book is WIDE: the spread at the signal is 441 bp median (853 bp for 06:00 releases, ~280 bp at 04:00 /
+08:00); at the +30 min exit 272 bp. Only ~100-200 of the 573 premarket contract releases fill at all within 60 s.
+
+**Premarket contracts, signal at release + 3 s (an LLM label's latency)** — \$ for the year (573 signals):
+
+| rule | fills | exit at the bid | exit at the mid | mid, w/o top 10 | win (mid) | H1 / H2 (mid) | t (by day) |
+|---|---|---|---|---|---|---|---|
+| take the ask ≤ s + 100 bp | 153 | \$9,360 | \$16,409 | −\$305 | 49% | \$11,010 / \$5,399 | 2.35 |
+| take the ask ≤ s + 100 bp, spread ≤ 500 bp | 137 | \$12,750 | \$17,672 | \$958 | 53% | \$11,179 / \$6,493 | 2.55 |
+| NBBO step 3 s ≤ s + 200 bp | 110 | \$11,409 | \$14,025 | \$1,264 | 60% | \$4,649 / \$9,377 | 2.80 |
+| take1 3 s ≤ s + 200 bp | 111 | \$11,606 | \$14,483 | \$1,240 | 59% | \$4,567 / \$9,917 | 2.86 |
+| **NBBO step 3 s ≤ s + 500 bp** | 117 | **\$16,476** | **\$19,588** | \$2,305 | 60% | **\$9,632 / \$9,956** | **3.13** |
+
+(s = the NBBO mid at the signal; step 1 s / 5 s within ~10% of 3 s; a signal at + 1 s instead of + 3 s changes little for
+the ratchets. The exit at the mid assumes a maker exit — optimistic; the bid is the floor.)
+
+- **The ratchet beats taking**: the take pays ~45-110 bp over the mid on a 4% book and wins 31-36% at the bid; the
+  ratchet waits for the price and wins 60% (mid exit). Adverse selection is small for contracts (the model return of the
+  releases filled ≈ of those missed); for partnerships / acquisitions it is large (filled +0.3-0.9% vs missed +2.3-3.6%).
+- **Still tail-carried**: without the 10 best fills the year is ~+\$2k. ~117 fills a year at \$5k ≈ \$140 a fill.
+- ⚠ The Oms today PASSES entries outside RTH — premarket entries need the extended-hours limit order (Alpaca: limit +
+  `extended_hours`), and a maker exit sim is the next refinement.
+
+**Maker exits** (user 2026-11-29; `pr_fill_sim.py` v2 → `data/news/pr_fill_v2/`, report `report.md` there): at +30 min a
+sell joins the ask and steps one tick every T s (the live NBBO step, mirrored), the rest taken at the bid after F s.
+Premarket contracts, signal + 3 s, entry NBBO step 3 s ≤ s + 500 bp (117 fills):
+
+| exit | \$ year | w/o top 10 | win | exit filled as maker | H1 / H2 | t (day) |
+|---|---|---|---|---|---|---|
+| the bid (taker) | \$16,554 | −\$317 | 42% | 0% | \$8,276 / \$8,278 | 2.69 |
+| step 3 s, take after 60 s | \$17,565 | \$431 | 47% | 61% | \$8,871 / \$8,694 | 2.81 |
+| step 3 s, take after 300 s | \$17,654 | \$520 | 48% | 81% | \$8,992 / \$8,662 | 2.83 |
+| **step 10 s, take after 300 s** | **\$17,738** | \$634 | 50% | 80% | \$9,162 / \$8,576 | 2.85 |
+| step 30 s, take after 300 s | \$17,636 | \$555 | 51% | 79% | \$9,201 / \$8,435 | 2.83 |
+
+A maker exit adds ~\$1.1-1.2k a year (+7%) — less than the mid-exit bound (\$3k): ~20% of the exits still end at the
+bid. The step barely matters (3 / 10 / 30 s). The year stays carried by its best ~10 fills. All three types together
+(551 fills): \$6,965 at the bid → \$12,592 with the maker exit, but −\$8.9k without the top 10 — only contracts hold.
+
+
+### 11. Buying the PULLBACK after a release spike — no, in the thin names (2026-11-29)
+
+The user: "if a lot of them spike 10%, then maybe putting some limit orders in case they pull back to 5% or so might be
+profitable". `pr_pullback.py` → `data/news/pr_study/pullback.md`: the 1 s tape; a spike = the first second within 5 min
+of the release with VWAP ≥ p_0 × (1 + S); from then a resting buy limit at p_0 × (1 + P) for 30 min, filled when a
+second's VWAP trades below it (at the limit); exit at the VWAP H s later. Returns BEFORE costs (a thin name's spread +
+fees ≈ 1%). Extended hours, 110k releases, first per ticker-day:
+
+| ADV | spike → limit | spikes | filled | +5 min | +30 min | +60 min | win @30 | H1 / H2 @30 |
+|---|---|---|---|---|---|---|---|---|
+| < \$1M | +10% → +5% | 2,236 | 80% | −1.71% | **−3.05%** | −3.63% | 30% | −2.81 / −3.25% |
+| < \$1M | +10% → +0% | 2,236 | 56% | −0.89% | −1.87% | −2.36% | 40% | |
+| \$1-5M | +10% → +5% | 857 | 79% | −0.36% | **−1.94%** | −2.64% | 33% | −1.54 / −2.26% |
+| \$1-5M | +10% → +0% | 857 | 47% | −0.08% | −1.60% | −2.20% | 41% | |
+| \$5-20M | +10% → +5% | 642 | 68% | +0.83% | −0.08% | −0.51% | 42% | +1.96 / −1.40% |
+| \$5-20M | +5% → +2% | 1,273 | 65% | +1.18% | +1.08% | +0.63% | 50% | +1.80 / +0.52% |
+| \$20-100M | +10% → +2% | 430 | 44% | +1.67% | +0.38% | +0.90% | 55% | −0.57 / +0.95% |
+| < \$1M | +20% → +10% | 1,062 | 79% | −2.24% | −4.56% | −6.07% | 27% | |
+
+**The fade does not stop at the limit**: in names under \$5M a +10% spike is filled at +5% four times in five, and
+keeps falling (−2 to −3% at 30 min, before costs; the bigger the spike, the worse). The fill is the adverse
+selection — the order fills exactly on the spikes that fail. Only \$5-20M with a shallow limit is positive before costs
+(+1.1%, halves +1.8 / +0.5%), and that is below a thin name's cost. Regular hours have too few spikes to say (n 10-90).
+The placebo (spikes with no release) is too rare (≤ 120) to use as a control.
+
+### 12. ⭐ The fades ARE borrowable at IBKR — at a fee (2026-11-29; ⚠ the clipped means overstate — see §13)
+
+IBorrowDesk API v2 (user subscribed: IBKR stock-loan history; `borrow_fetch.py` → `data/news/borrow/`, 3,503 of 5,000
+units): daily OHLC fee / available 2025-12-01 → 2026-11-27 for the 1,846 tickers with a short-candidate release (names
+< \$20M ADV), and 15-min snapshots from 2026-07-17 (IBKR updates ~08:50-16:39 ET only — a PREMARKET release is judged
+on the previous day's 16:39 snapshot, never the day's open). `pr_borrow_join.py` → `data/news/borrow/report.md`.
+Borrowable = IBKR's available ≥ the shares of a \$5k short before the release.
+
+**Calibration** — the IBKR fee vs the Lightspeed ETB list that morning (1,388 releases): fee ≤ 0.5% → 83% on the ETB
+list; 0.5-2% → 64%; 2-10% → 45%; 10-50% → 5%; > 50% → 1%. Yet IBKR had the shares for 92-100% of them in EVERY bucket.
+An "ETB list" is the free-borrow subset; IBKR lends the rest at a price.
+
+**Short P&L, +5 s → +30 min (the study's \$5k VWAPs), borrowable at IBKR before the release:**
+
+| signal | borrowable / all | tradeable | short mean | median | win | H1 / H2 | fee median (annual) |
+|---|---|---|---|---|---|---|---|
+| reverse split | 371 / 552 | 176 | **+10.91%** | +9.74% | 74% | +14.81 / +8.94% | 25% |
+| offering priced | 589 / 726 | 249 | +5.12% | +2.11% | 63% | +4.06 / +6.31% | 4% |
+| clinical trial results | 1,977 / 2,117 | 409 | +3.69% | +2.19% | 68% | +3.71 / +3.67% | 2% |
+| FDA / regulatory | 761 / 825 | 231 | +2.86% | +2.15% | 65% | +2.81 / +2.91% | 2% |
+| offering proposed | 216 / 239 | 93 | +2.64% | +2.62% | 68% | +2.84 / +2.31% | 1% |
+| up ≥ 5% at +10 s (other types) | 2,122 / 2,565 | 1,271 | +2.35% | +4.71% | 68% | +0.54 / +3.34% | 13% |
+
+**The fade lives in the EXPENSIVE borrows**: by fee bucket the short makes ~0 or loses at ≤ 0.5% (reverse split −2.75%
+n 5, offering priced −2.63% n 31, spikes −1.16% n 119) and +3 … +13% from 2% up (reverse split 10-50%: +13.1%, win 78%;
+offering priced > 50%: +11.6%, win 75%). A free-borrow (ETB) list is close to useless for these shorts; IBKR's priced
+borrow is the access. The fee is annual and accrues on positions held overnight — a 30-min round trip should pay none
+(⚠ confirm for the broker used). ⚠ The inventory is the state BEFORE the news; it can be gone by the time we short.
+
+**Does the inventory vanish after the release?** (the 2,033 intraday-sourced releases borrowable before; the first
+snapshot after: ~54 min later for a premarket release — IBKR's first update is ~08:50 — and ~9 min in RTH.) Mostly no:
+
+| | n | availability halved | below a \$5k short | fee up > 20% |
+|---|---|---|---|---|
+| CONTROL: 16:39 → next 08:50, no release either day | 24,832 | 9.4% | — | 1.2% |
+| premarket release mornings, all | 1,501 | 13.3% | 3.1% | 2.3% |
+| — offering priced | 108 | 19.4% | 7.4% | 8.3% |
+| — up ≥ 5% at +10 s | 586 | 15.9% | 5.3% | 3.1% |
+| — trial results / FDA | 569 / 210 | 10.5 / 11.4% | 0.9 / 1.0% | 1.1 / 1.0% |
+| RTH releases (next snapshot ~9 min) | 94 | 2.1% | 1.1% | 2.1% |
+
+A release takes a little more inventory than an ordinary night (13% vs 9% halved), most for priced offerings, but a
+\$5k short is still there an hour later in ~97% of cases (offerings 93%). Where it went, the stock had more often ROSE
+(gone 9.5% when the short lost vs 3-6% when it won) — the crowd shorts the spike. The first minutes stay unobservable
+(15-min snapshots, none before 08:50).
+
+
+### 13. ⭐ Real fills for the SHORTS: only the REVERSE SPLIT survives — and it is robust (2026-11-29)
+
+`pr_fill_sim.py --side short` (→ `data/news/pr_fill_short/`; `pr_short_report.py` → `report.md`, `pr_short_stops.py` →
+`stops.md`): the 3,320 short candidates IBKR could lend before the release (tape not dark, a print within 2 min). Entry
+at release + 3 s on the MIRRORED book (a sell joining the ask, the NBBO step down, never below bid + 1 tick; `take1` also
+hits a ONE-TICK bid), cancelled after 60 s; cover from +30 min joining the bid, the NBBO step 10 s, the ask taken after
+300 s. \$5k a signal, UNCLIPPED dollars, venue fees in.
+
+⚠ **Correction to §12**: its short means clip each return at ±50%, which hides the squeezes — SCKT 2026-08-10 0.41 →
+2.66 within the 30 min (−\$29,089 on a \$5k short), GMM −\$17,380, PPCB −\$13,379, RADX −\$12,756, CNSP −\$11,386; the
+20 worst fills are −\$186k of the −\$256k. And the model's \$5k VWAPs miss ~2.5 points of a 4-5% premarket spread (the
+entry sells ~1% below f_5, the cover pays ~1.4% above f_1800): mean log return per fill +0.25%, not the model's +2.76%.
+
+Entry NBBO step 3 s ≤ s − 500 bp, maker cover (\$ for the year):
+
+| signal | fills | \$ | per fill | win | worst | w/o top 10 | H1 / H2 | t (day) |
+|---|---|---|---|---|---|---|---|---|
+| **reverse split** | 132 | **+\$17,923** | +\$136 | 64% | −\$1,091 | +\$4,340 | \$12,277 / \$5,646 | 3.55 |
+| FDA / regulatory | 297 | +\$184 | +\$1 | 43% | −\$4,418 | −\$16,375 | | 0.02 |
+| clinical trial results | 500 | −\$7,550 | −\$15 | 49% | −\$13,374 | | | −0.33 |
+| offering proposed | 81 | −\$6,372 | −\$79 | 51% | | | | −1.31 |
+| offering priced | 213 | −\$24,932 | −\$117 | 52% | −\$11,384 | | | −1.32 |
+| up ≥ 5% at +10 s | 1,432 | −\$219,017 | −\$153 | 59% | −\$29,037 | | | −3.54 |
+
+**Reverse split, entry `take1` 3 s ≤ s − 200 bp: 134 fills, +\$30,803, +\$230 a fill, win 71%, worst −\$479, without the
+top 10 +\$16,949, H1 \$12,652 / H2 \$18,151, t 5.64** — no squeeze tail (a 30% stop never fires) and the spread is the
+tightest of the signals (235 bp median). ⚠ `take1` hits the bid on a one-tick spread: not allowed under SSR (Rule 201,
+the stock 10% below the prior close) — the pure maker step (+\$17.9k) is the SSR-safe floor.
+
+**Stops do not rescue the rest**: covering by taking the ask at entry × (1 + 5 … 30%) makes every signal WORSE (all
+signals: −\$240k → −\$311k at 30%, −\$424k at 5%) — in a 4-5% spread book a stop sells the spread on every whipsaw;
+reverse split at 30% −\$1.3k (one stop), at 10% −\$7.9k. The thin-name fades are real in the mid prices and gone in the
+book: the spread and the squeeze tail eat them.
+
+**No-chase entries and patient covers** (user 2026-11-29: "we don't want to pay the spread"; `pr_fill_sim.py --side
+short --types reverse_split --post 4400` → `data/news/pr_fill_short_rs/`, summary.csv): `join touch` = a sell joining
+the ask that never goes below the signal's ask, `join mid` never below the signal mid; covers taking the ask only after
+15 / 30 / 40 min.
+
+| entry | cover | fills | \$ | per fill | win | worst | w/o top 10 | maker in / out | H1 / H2 | t |
+|---|---|---|---|---|---|---|---|---|---|---|
+| step 3 s ≤ s − 500 bp | take after 5 min | 132 | \$17,923 | \$136 | 64% | −\$1,091 | \$4,340 | 81 / 61% | 12,277 / 5,646 | 3.48 |
+| step 3 s ≤ s − 500 bp | step 60 s, take after 40 min | 132 | \$21,002 | \$159 | 70% | −\$1,052 | \$6,666 | 81 / 83% | 13,258 / 7,744 | 3.91 |
+| **join touch, 300 s** | step 30 s, take after 30 min | 57 | \$16,613 | **\$291** | **82%** | −\$362 | \$4,588 | **100 / 88%** | 6,078 / 10,535 | 3.94 |
+| join mid, 300 s | step 60 s, take after 40 min | 74 | \$18,431 | \$249 | 76% | −\$553 | \$5,007 | 100 / 86% | 8,107 / 10,324 | 3.96 |
+| take1 3 s ≤ s − 200 bp (⚠ SSR) | step 60 s, take after 40 min | 134 | \$34,249 | \$256 | 77% | −\$324 | \$19,781 | 47 / 73% | 14,007 / 20,242 | 5.85 |
+
+The patient cover adds ~\$3k on every entry (83-96% of covers made). The no-chase entries are pure maker and sell
+ABOVE the signal mid (+55 … +105 bp) — half the fills, twice the profit a fill. The 3 s step chases the fade (it sells
+154 bp below the signal mid): the cost there was the chase, not the spread.
+
+
+### 14. The big SQUEEZES and the post-market dormant long — not tradeable (2026-11-29)
+
+The user: "is there anything in the reports for some of these big squeezes that indicates they would rip 5x? … take
+advantage of these on the long side". 38 of 8,552 tradeable small-name releases doubled from +5 s to +30 min (SCKT ×6.3,
+GMM ×4.1 "Indirect Investment in Anthropic", ROLR ×3.7 "Partners with Crypto.com", RADX ×3.4, PPCB ×3.1, …): almost all
+DORMANT names (ADV mostly < \$0.5M, often < \$0.1M), under \$5, flat before (prior 30 min ≈ 0), released premarket
+07:00-09:00, often up 5-35% at +10 s. **Nothing in the release separates them**: among the 567 dormant (< \$250k ADV)
+releases up ≥ 5% at +10 s, 7.8% ran ≥ 50%, and every feature stays at 6.7-13% (named counterparty 8.2%, big name 7.7%,
+deal value 9.3%, partnership 6.7%, acquisition 9.9%, trial 7.7%, "hot" words AI / crypto / quantum / defence no better;
+first 10 s ≥ 15%: 10.5%, ADV < \$50k: 9.9%). A lottery.
+
+**The post-market pocket was a VWAP artifact.** Model (unclipped, +5 s → +30 min \$5k VWAPs): post-market releases of
+names < \$100k ADV +11.2% (n 110, median +3.7%, win 58%, both halves), falling with liquidity (\$100-250k +4.1%, \$250k-1M
++3.5%, \$1-20M +1.0%). Real fills (`pr_fill_sim.py --side long --types all --sess post --adv-max 1e6` →
+`data/news/pr_fill_post/`, 5,080 post-market releases < \$1M ADV): the spread is **10.1% at the signal and 9.3% at the
+exit** for < \$100k names (7% for \$100k-1M) — every rule LOSES: < \$100k −\$6.6k … −\$20.5k (win 22-30%, t −1.7 …
+−3.4), \$100k-1M −\$25.6k … −\$102k; the pure-maker `join` entries buy below the mid (−190 … −340 bp) and still lose —
+they fill on the way down.
+
+### 15. Earnings: acceleration, profitability, guidance (2026-11-29)
+
+The user: "look for acceleration. If a stock has a sharp increase in either sales or earnings in the latest quarter that
+could be a positive surprise". A second Haiku pass on the earnings / preliminary releases (`pr_llm_earnings_batch.py`
+→ `data/news/pr_llm/earnings_haiku55/facts.parquet`; 7,666 releases of the 1,985 tickers with a tradeable earnings
+release, \$1.57): revenue / net income / diluted EPS for the period and a year earlier, stated growth, guidance.
+`pr_earnings_tape.py` → `data/news/pr_study/earnings_tape.md`: growth = the stated numbers; ACCELERATION = this quarter's
+YoY revenue growth − the same company's in its previous quarterly release 60-130 days earlier (3,095 have one). Buy +5 s
+→ +30 min, the \$5k VWAPs, UNCLIPPED (a model return, not a fill sim).
+
+| fact | < \$20M | \$20-100M | > \$100M |
+|---|---|---|---|
+| **guidance LOWERED** | −5.07% (72, win 26%) | **−6.14% (69, win 30%; H1 −7.86 / H2 −5.10)** | **−3.82% (68, win 25%; −5.77 / −3.17)** |
+| guidance raised | +2.29% (158; +2.88 / +2.07) | +0.58% (233) | +0.06% (506) |
+| net income TURNED positive | **+3.66% (124, win 61%; +3.74 / +3.59)** | +1.16% (72; +1.17 / +1.16) | +0.32% (68) |
+| revenue growth > 50% YoY | +1.1% (272) | +2.1% (108; both halves +) | +0.2% (202) |
+| revenue growth ≤ 0 | −2.0% (249) | −1.6% (156) | −0.4% (132) |
+| revenue accel +10 … +25 pp | +3.32% (57, win 70%; +4.84 / +3.04) | +0.38% (40) | +0.21% (70) |
+| revenue accel ≥ +25 pp | +1.4% (57) | +1.2% (32) | +0.7% (48) |
+| revenue DECEL ≤ −20 pp | −4.19% (64; −5.46 / −4.05) | −0.2% (34) | −0.5% (43) |
+| revenue decel 0 … −20 pp | −1.17% (177) | −2.07% (188; −2.47 / −1.91) | −0.75% (314) |
+
+Acceleration helps at the margin but sharp acceleration (≥ 25 pp) is no better than moderate; the cleanest facts are
+**profitability turning** (thin names) and **GUIDANCE LOWERED** — negative in every tier, both halves, 70-75% losers,
+the only one that survives into > \$100M names (borrowable, tight books: a short candidate for a fill sim).
+
+**Real fills (2026-11-29).** Borrow: IBorrowDesk daily + intraday for the 258 guidance-lowered tickers (407 units; 1,071
+left) — 98-99% borrowable before the release in EVERY tier, fee median 0.3-0.4% (ETB-like). `pr_fill_sim.py --side
+short --short-events data/news/borrow/guidance_lowered_short.parquet` → `data/news/pr_fill_gl/` (266 signals);
+`--side long --events data/news/pr_study/earnings_long_events.parquet` → `data/news/pr_fill_earn/` (648). \$5k a signal,
+signal + 3 s, unclipped dollars, fees in.
+
+**⭐ GUIDANCE LOWERED short — survives in every tier, no squeeze tail** (entry NBBO step 3 s ≤ s − 500 bp, cover maker
+step 30 s, the ask taken after 30 min):
+
+| tier | fills | \$ year | per fill | win | worst | w/o top 5 | H1 / H2 | t |
+|---|---|---|---|---|---|---|---|---|
+| < \$20M | 47 | \$4,933 | \$105 | 72% | −\$548 | \$2,239 | 2,360 / 2,573 | 3.09 |
+| \$20-100M | 47 | \$9,547 | \$203 | 72% | −\$206 | \$4,291 | 4,392 / 5,155 | 3.60 |
+| > \$100M | 43 | \$6,059 | \$141 | 72% | −\$359 | \$2,065 | 2,454 / 3,605 | 2.72 |
+| **all** | **137** | **\$20,539** | \$150 | **72%** | −\$548 | **\$14,533** | **9,206 / 11,333** | **4.60** |
+
+(Taking the bid ≤ s − 100 bp: \$17.7k but one −\$3,030 fill; the no-chase `join mid` 300 s: 103 fills, \$14.8k, win 74%.)
+
+**The earnings LONGS die on the book** (spreads ~5% below \$100M, ~3% above): turned profitable \$20-100M at best
++\$4,439 (47 fills, t 1.24, −\$1,245 without the top 5), < \$20M ≈ 0, > \$100M +\$2,184 (t 0.76); revenue acceleration
++10 … 25 pp −\$2.7k … +\$0.9k in every tier. The model's +3.7% / +3.3% was the spread.
+
+
+**Sales breakout vs the last 4 quarters** (user 2026-11-29: "sales acceleration works better than earnings … sales exceed
+the last 4 quarters by 50% or more"; `pr_sales_breakout.py` → `data/news/pr_study/sales_breakout.md`; the quarter's
+revenue from the release, the prior 4 from Massive `/stocks/financials/v1/income-statements` FILED before the release;
+4,538 USD quarterly releases with 4 prior quarters). Long, unclipped: revenue vs the MAX of the last 4 quarters ≤ −20%:
+R30 −1.72% (382); 0 … 20%: −0.22% (976); 20-50%: +0.86% (250); **≥ 50%: +1.3% (139; 50-100% +1.36%, > 100% +1.31%)**.
+By tier for ≥ 50%: \$20-100M **+2.54%** (33, win 58%, H1 +2.75 / H2 +2.18), < \$20M +2.52% (40, H1 +5.97 / H2 +0.44),
+> \$100M +0.02% (66). Monotone and the right sign, but ~1-2.5% at 30 min — under the 3-5% spread of the names where it
+shows; the earnings longs already failed on the book (above). The sales test is cleaner than EPS, as the user expected
+(EPS acceleration was mixed), but not tradeable on its own.
+
+### 16. Offerings priced and trials NOT met as shorts — no out of hours; ⭐ the RTH offering yes (2026-11-29)
+
+The same pipeline (borrow for 173 more tickers + intraday, 233 units, 838 left; `data/news/borrow/offer_trial_short.parquet`;
+`pr_fill_sim.py --side short` → `data/news/pr_fill_ot/`; 501 signals borrowable before the release). Borrowable: offerings
+76-79% below \$100M (fee median 6.5% under \$20M), 95% above; failed trials 92-100%. Cover: maker step 30 s, the ask
+taken after 30 min. \$ for the year at \$5k a signal:
+
+| signal × tier | spread | take ≤ s − 100 bp | take1 3 s | step 3 s ≤ s − 500 bp | join mid 300 s |
+|---|---|---|---|---|---|
+| offering priced < \$20M (304) | 379 bp | −\$13,951 | −\$7,026 | −\$22,086 (worst −\$11,384) | −\$13,141 |
+| offering priced \$20-100M (63) | 132 bp | +\$10,122 (46 fills, win 50%, t 2.08) | **+\$12,250** (47, win 57%, t 2.19; w/o top 5 +\$1,090) | +\$2,583 | +\$1,134 |
+| offering priced > \$100M (38) | 60 bp | −\$3,853 | −\$2,498 | −\$2,643 | −\$2,523 |
+| trial not met < \$20M (36) | 365 bp | +\$1,093 | +\$1,410 | +\$2,218 (t 1.20) | +\$790 |
+| trial not met \$20-100M (40) | 391 bp | −\$4,470 | −\$3,508 | −\$3,583 | −\$2,835 |
+| trial not met > \$100M (20) | 138 bp | −\$78 | −\$85 | +\$7 | −\$373 |
+
+The model's −8% (offerings, \$20-100M) and −5% (failed trials, \$20-100M) are not there for a short entered at +3 s:
+the drop is in the first seconds. Only the priced offering in \$20-100M names pays — and only by TAKING the bid (the
+makers miss the fall), carried by its top 5, with SSR in the way once the stock is 10% under the prior close. Not a system.
+
+**⭐ But the REGULAR-HOURS offering is a short** (user: "what about offerings during RTH?"; the same sim, sess = rth): 47
+borrowable signals a year (38 under \$20M, 6 at \$20-100M, 3 above). The book is tight in RTH (spread median 80 bp under
+\$20M, 22 bp at \$20-100M), no news halt at the release (0%), and the fall is SLOWER than out of hours — median −1.1% at
++10 s, −5.2% at +60 s, −8.8% at +5 min, −10.2% at +30 min — so an entry at +3 s is in time. Model (+5 s → +30 min,
+unclipped): < \$20M +19.7% (49, median +15.7%, win 76%, worst −12.5%), \$20-100M +16.3% (13).
+
+| RTH priced offerings, entry | cover | fills | \$ year | per fill | win | worst | w/o top 5 | H1 / H2 | t |
+|---|---|---|---|---|---|---|---|---|---|
+| take the bid ≤ s − 500 bp | maker, take after 30 min | 47 | **\$23,532** | \$501 | 60% | −\$1,054 | \$9,652 | 17,639 / 5,893 | 3.47 |
+| take1 3 s ≤ s − 200 bp | maker, take after 30 min | 44 | **\$20,548** | \$467 | 64% | −\$776 | \$7,639 | 16,100 / 4,448 | 3.41 |
+| step 3 s ≤ s − 500 bp | maker, take after 30 min | 36 | \$10,825 | \$301 | 58% | −\$776 | \$641 | 10,467 / 358 | 2.16 |
+| join mid 300 s | maker, take after 30 min | 22 | \$7,905 | \$359 | 59% | −\$195 | −\$231 | 6,937 / 968 | 1.84 |
+
+Extended-hours offerings, the same rules: −\$17.8k … −\$33.0k (worst −\$11.4k). In RTH the bid is cheap to hit and the
+maker misses the slide. ⚠ Small (47 a year) and the second half is much weaker (H2 \$4-6k vs H1 \$16-18k); SSR — Rule 201
+is triggered by a 10% drop from the PRIOR CLOSE, and a stock already down that much on the day cannot have its bid hit
+(not checked yet: the prior close is not in the event table).
+
+
+**SSR checked** (`pr_ssr_state.py`: the prior close = the last 1 s VWAP ≤ 16:00 of the previous tape day; SSR on if a
+second today up to the signal traded ≤ 90% of it, or the previous day did vs its own prior close →
+`data/news/borrow/offer_trial_rth_ssr.parquet`): **SSR was ON at 49% of the RTH offering signals** (36% of failed
+trials) — and the money was there: hitting the bid made \$20,237 on the 23 SSR-on signals (not allowed) and \$3,295 on the
+24 SSR-off ones (t 1.10). SSR-AWARE (hit the bid when allowed, else the maker rule):
+
+| rule | fills | \$ year | per fill | win | worst | w/o top 5 | H1 / H2 | t |
+|---|---|---|---|---|---|---|---|---|
+| take1 3 s / SSR: step 3 s ≤ s − 500 bp | 39 | \$13,334 | \$342 | 62% | −\$776 | \$3,151 | 11,267 / 2,067 | 2.62 |
+| take ≤ s − 500 bp / SSR: step 3 s | 39 | \$12,610 | \$323 | 56% | −\$1,054 | \$1,866 | 11,397 / 1,213 | 2.32 |
+| take ≤ s − 500 bp / SSR: join mid 300 s | 34 | \$11,471 | \$337 | 56% | −\$1,054 | \$1,757 | 9,265 / 2,207 | 2.26 |
+
+On SSR days the MAKER works (join mid / touch 300 s: 10 fills, \$8.2-8.3k, \$820 a fill, win 70%) — a stock already
+10% down that prices an offering keeps sliding into the resting offer. **Verdict: marginal** — ~\$13k a year, carried by
+its top 5, and the second half is nearly flat (\$1-2k). A watch-list item, not the book.
+**Failed trials in RTH: no** — 22 signals a year, every rule −\$1.3k … −\$2.1k (win 35-53%), SSR or not.
+
+
+**SSR-AWARE rules** (user 2026-11-29: "let's give this a try" — hit the bid when allowed, rest an offer under SSR;
+`data/news/borrow/ssr_aware_rules.csv`). The reverse-split shorts were SSR-on at 46% of their signals too (today 26%,
+carried 28%; `reverse_split_ssr.parquet`). Pre-specified rule ★ = `take1 3 s` / SSR: `join touch 300 s`; neighbours
+shown so the choice is not fitted. Cover: maker step 30 s, the ask after 30 min.
+
+| set | rule | fills | \$ year | per fill | win | worst | w/o top 5 | H1 / H2 | t |
+|---|---|---|---|---|---|---|---|---|---|
+| RTH offerings (47) | take1 everywhere — ILLEGAL under SSR | 44 | \$20,548 | \$467 | 64% | −\$776 | \$7,639 | 16,100 / 4,448 | 3.41 |
+| | ★ take1 / SSR: join touch | 34 | \$12,324 | \$362 | 62% | −\$776 | \$3,150 | 9,307 / 3,017 | 2.61 |
+| | take1 / SSR: step 3 s | 39 | \$13,334 | \$342 | 62% | −\$776 | \$3,151 | 11,267 / 2,067 | 2.62 |
+| reverse splits (254) | take ≤ s − 500 bp everywhere — ILLEGAL | 225 | \$47,158 | \$210 | 64% | −\$832 | \$39,213 | 21,968 / 25,190 | 6.58 |
+| | ★ take1 / SSR: join touch | 90 | \$17,682 | \$196 | 74% | −\$362 | \$9,728 | 8,489 / 9,193 | 3.98 |
+| | **take ≤ s − 500 bp / SSR: join mid** | **162** | **\$34,534** | \$213 | 66% | −\$743 | **\$25,464** | **17,750 / 16,784** | **5.58** |
+| | take ≤ s − 500 bp / SSR: join touch | 153 | \$32,910 | \$215 | 67% | −\$743 | \$24,232 | 15,980 / 16,929 | 5.44 |
+| | take ≤ s − 500 bp / SSR: step 3 s | 182 | \$33,197 | \$182 | 63% | −\$743 | \$24,159 | 19,564 / 13,633 | 5.47 |
+| | maker only (join mid, legal always) | 74 | \$18,387 | \$248 | 76% | −\$553 | \$9,811 | 7,998 / 10,388 | 3.94 |
+
+**The reverse-split short, SSR-legal: ~\$33-35k a year** — hit the bid down to the mid − 5% when SSR is off, rest a
+maker offer when it is on; the three SSR fallbacks agree within \$1.6k, the halves are even and the top 5 carry little
+(\$24-25k without them). The RTH offering stays marginal (\$12-13k, second half \$2-3k).
+
+
+**Under SSR: an offer ONE TICK ABOVE THE BID** (user 2026-11-29; `pr_fill_sim.py` rule `peg inside`: the sell re-pegged to
+bid + 1 tick on every quote, never below the mid − 5%, live 60 / 300 s — inside the spread with no queue ahead when it
+is wider than a tick, on the ask when it is one tick; `data/news/borrow/ssr_peg_rules.csv`):
+
+| set | SSR-on signals: rule | fills | \$ | per fill | win |
+|---|---|---|---|---|---|
+| reverse splits (118 SSR-on) | **peg inside 300 s** | 94 | **\$22,280** | \$237 | 69% |
+| | join mid 300 s | 44 | \$14,307 | \$325 | 82% |
+| | step 3 s | 64 | \$12,970 | \$203 | 69% |
+| RTH offerings (23 SSR-on) | peg inside 300 s | 17 | \$10,850 | \$638 | 65% |
+| | join mid 300 s | 10 | \$8,176 | \$818 | 70% |
+
+**Reverse split, SSR-aware: take the bid ≤ s − 500 bp / SSR: peg inside 300 s — 212 fills, \$42,507 a year, win 64%,
+worst −\$1,335, w/o top 5 \$33,521, H1 \$22,190 / H2 \$20,317, t 5.66** (peg 60 s: \$38,531, worst −\$743). The RTH
+offering with the peg: \$14.1-14.9k (H2 \$2.3-3.1k) — still marginal.
+
+
+### 17. ⭐ The DEEPLY DISCOUNTED offering is a short; the mild one is a squeeze trap (2026-11-29)
+
+The user: "analyze the offerings to see which ones are heavily dilutive like the WFF one … isolate the really heavily
+dilutive offerings". `pr_dilution.py` → `data/news/pr_study/dilution.md`, `dilution_events.parquet`: 1,120 priced
+offerings, every tier and session; shares outstanding point-in-time from Massive `/v3/reference/tickers/{T}?date=` the day
+before (100% found; cached `data/news/pr_study/shares_out/`), the price in 78%. dilution = (offered shares + warrants ×
+the zero-price multiplier) / shares outstanding; discount = offer price / the last trade − 1; effective discount counts
+the zero-price shares (WFF: \$1.50 / 9 shares = \$0.167 → −90%).
+
+**Model** (short +5 s → +30 min, \$5k VWAPs, unclipped): dilution ≤ 10% −0.1% (119), > 100% **+15.9%** (106, win 75%,
+H1 +15.5 / H2 +16.3); discount 0 … −10% +0.5% (123), ≤ −30% **+20.2%** (83, win 77%, +20.2 / +20.2); effective discount
+≤ −50% **+26.7%** (41). By session: RTH +18.1% (65), premarket +4.6%, post −1.9%, overnight +0.9%.
+
+**Real fills** (the SSR-aware short: hit the bid ≤ s − 500 bp, under SSR the `peg inside` 300 s offer; maker cover 30 s,
+the ask after 30 min; `data/news/pr_study/dilution_fills_discount.csv`). The DILUTION test alone fails — it lets in
+big placements at little or no discount, which squeeze (CNSP priced at \$2.30 vs \$2.36 → \$8.25: −\$11,296; SWVL −\$4,760;
+ZBAO a placement at a 112% PREMIUM −\$3,701). The DISCOUNT is the separator:
+
+| filter | sessions | signals | fills | \$ year | per fill | win | worst | w/o top 5 | H1 / H2 | t |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **effective discount ≤ −30%** | all | 48 | 38 | **\$20,811** | \$548 | **76%** | −\$2,211 | \$8,657 | 13,763 / 7,048 | **3.38** |
+| | extended | 35 | 28 | \$9,598 | \$343 | 75% | −\$2,211 | \$1,385 | 4,486 / 5,112 | 2.21 |
+| | RTH | 13 | 10 | \$11,213 | \$1,121 | 80% | −\$564 | \$900 | 9,277 / 1,936 | 2.69 |
+| effective discount ≤ −20% | all | 76 | 62 | \$21,954 | \$354 | 71% | −\$2,211 | \$9,800 | 14,336 / 7,618 | 3.27 |
+| eff. discount ≤ −20% & dilution ≥ 25% | all | 41 | 31 | \$20,569 | \$664 | 81% | −\$2,211 | \$8,414 | 14,174 / 6,394 | 3.54 |
+| CONTROL: effective discount > −10% | all | 208 | 186 | **−\$50,409** | −\$271 | 38% | −\$11,298 | | −28,279 / −22,129 | −2.95 |
+
+The deep discount works in and out of hours; the mild discount loses \$50k a year — that is where the offering
+squeezes live. ⚠ ~50-75 signals a year; the offer price must be read from the text (the LLM's ~3 s, or a regex on
+"priced at \$X").
+
+### 18. MRNA 2026-08-19 — one of the year's best news trades, and why it is not a rule (2026-11-29)
+
+Lance named it (the user: "16th August"; 08-16 was a Sunday). The release: **Wed 2026-08-19 06:45 ET, "Merck and Moderna
+Announce Phase 3 INTerpath-001 Trial of Intismeran Autogene Plus KEYTRUDA® Met Endpoints of Recurrence-Free Survival"**
+— tagged MRK and MRNA, so outside the single-ticker study. MRNA (prior ADV ~\$240M, prior close \$62.96) on the 1 s
+tape: +2.0% at +10 s, +9.2% at +60 s, **+10.5% at +5 min**, +41.7% at +10 min, +57.6% at 07:00, +83.6% at the open,
++135% at 11:00, **+177.5% at 15:59** (\$174.74; Business Insider's "Soars 177%"), high \$194.72 at 16:32; \$28.4 bn traded.
+Buy at +5 min, sell at the close: **+151%**. Next closes \$133-145.
+
+**Does a liquid name that is already up at +5 min keep going to the close?** (595 releases in \$20M+ names, pre/RTH,
+up ≥ 5% at +5 min; buy at the \$5k VWAP from +5 min, sell at the 16:00 last; `momentum_to_close`): NO — the opposite.
+\$20-100M up ≥ 20%: **−13.45%** to the close (49, win 18%, H1 −10.0 / H2 −15.5); > \$100M up 10-20%: −3.48% (44, win 27%).
+Heavy early volume marks the FADES, not the Modernas: first-5-min dollar volume 10-30% of ADV −9.0% (42), > 30% −19.4%
+(15); "still rising from +1 to +5 min" ≥ 5% −3.2% (201). Phase-3 successes (430, single-ticker) up ≥ 10% at +5 min: >
+\$100M +3.4% to the close (5, win 80%), \$20-100M +5.4% mean / −7.5% median (8) — KOD 2026-09-28 +117% after +5 min,
+CYTK −9.5%. One event does not make a rule; what made MRNA was the readout itself (a pivotal Phase 3 of an mRNA cancer
+vaccine with Merck, in a name the market had written off) — judgement, not a tape feature. The data's repeatable
+side is the mirror: **big early pops in liquid names fade into the close** (a short candidate — liquid, borrowable).
+
+### 19. A trial's opportunity vs the market cap — priced in the first seconds (2026-11-29)
+
+The user: "see how much a successful phase 3 trial could add in sales to the company and compare that to the market cap".
+A third Haiku pass on 2,373 phase-2/3 readouts (`pr_llm_trial_batch.py` → `data/news/pr_llm/trials_haiku55/`, \$0.40):
+STATED facts (indication, market size / patients / peak sales as the release states them, pivotal, endpoint type, HR,
+p, filing plan, a large-pharma partner, approved products) and ONE judgement, the model's peak-sales estimate.
+`pr_trial_value.py` → `data/news/pr_study/trial_value.md` (market cap: Massive the day before).
+
+- Releases almost never state the opportunity: market size 2%, peak sales 1%, patients 18%. The model's estimate: 88%.
+- **Phase 3 MET, by estimate / market cap** (long; R30 = +5 s → +30 min; day = the last trade before → close):
+  ≤ 0.1× R30 +0.4% (379), day +0.2%; 0.1-0.3× R30 +5.4% (115), day +4.7%; 1-3× R30 **−5.6%** (50), day **+8.7%**;
+  > 3× R30 **−12.4%** (33), day +4.1%. The bigger the opportunity vs the company, the bigger the instant jump — and the
+  harder it fades after +5 s. The ratio is priced in the first seconds; after that it is a fade signal, not a buy.
+- Overall survival as the endpoint: day +9.3% (52), R30 +2.1%, to the close +1.4% (H1 +6.1 / H2 −0.7) — small, unstable.
+- A large-pharma partner, pivotal design, approved products: none separates the post-entry return (±1%).
+MRNA (the motivating case) is not in this set — a joint MRK/MRNA release (multi-ticker).
+
+### 20. ⭐ Multi-ticker releases: M&A targets close the gap to the deal price (2026-11-29)
+
+The user: "why were multi ticker releases excluded?" — `pr_tape_report.load()` keeps n_tickers == 1 (attribution: Benzinga
+tags every company MENTIONED; the LLM mask hides one company; law-firm spam tags dozens). That dropped 17,636 of 216,825
+releases — most M&A ("Vertex to Acquire Crinetics": CRNX +101% at +5 min; "EnerSys to Acquire Ultralife … All-Cash": ULBI
++144%), contracts with listed counterparties (EDBL × Walmart +136%) and joint readouts (MRK/MRNA). A fourth Haiku pass
+(`pr_llm_multi_batch.py` → `data/news/pr_llm/multi_haiku55/`, 15,259 releases with 2-5 tickers, \$2.19, NOT masked):
+each ticker's ROLE (issuer, target, acquirer, merger partner, customer, supplier, partner, investor, mentioned only, not
+in text) and the deal / contract / readout facts. `pr_multi_tape.py` → `data/news/pr_study/multi_tape.md`
+(26,814 ticker-day rows; 8,241 "mentioned only", 2,510 "not in text" — the attribution problem was real).
+
+⚠ Target rows are dominated by follow-ups (votes, closings) and by merger-investigation spam the ad filter missed ("Are
+AUUD, CZR, AIRI Obtaining Fair Deals for their Shareholders?" — old deals, 200%+ "gaps" that never close).
+
+**Cash takeover ANNOUNCEMENTS** (the target, a stated per-share cash price, a definitive agreement, premium ≥ 10% over the
+last trade, spam / litigation out, the first release per target): 28 a year (16 premarket, 6 post, 3 overnight; median
+premium +30%). **79% of the premium is priced by +5 s**; the median gap LEFT to the deal price is 3.7%. Long +5 s → +30 min:
+
+| gap left at +5 s | n (tradeable) | +5 min | +30 min | win | share of the gap captured |
+|---|---|---|---|---|---|
+| ≤ 2% | 5 (3) | | −0.9 … +6.0% | | — |
+| 2-5% | 9 (3) | +1.2% | +1.2% | 100% | 21% |
+| 5-10% | 5 (4) | +5.3% | +3.9% | 75% | 57% |
+| **≥ 10%** | 9 (5) | +9.6% | **+10.6%** | **100%** | **88%** |
+
+(Gilead / Arcellx: the gap 27.5% at +5 s, +26.2% by +30 min; Vertex / Crinetics 12.3% → +10.8%; onsemi / Synaptics 11.9% →
++11.1%.) Merger arbitrage on fast-forward: a known price to converge to, in a book that cannot reprice in five seconds.
+Tiny (15 tradeable a year) — a rule to wire, not a book. Other roles: acquirers ±1% (stock deals −1.5% median);
+issuers naming a listed customer, < \$20M R30 +3.3% (110) but −0.25% without the top 3; joint Phase 3 MET in > \$100M names
+to the close +16.0% (10 — MRNA dominates).
+
 ### Scripts
 
 ```bash
@@ -414,4 +857,26 @@ cd research && python3 scripts/news/pr_tape_report.py > data/news/pr_study/repor
 cd research && python3 scripts/news/pr_rth.py > data/news/pr_study/rth.md 2> logs/news_pr_rth.log
 cd research && ~/venvs/vllm/bin/python scripts/news/pr_llm_haiku_batch.py submit|status|collect --inp data/news/pr_llm/full_input.parquet --out data/news/pr_llm/full_haiku55
 cd research && python3 scripts/news/pr_llm_tape.py > data/news/pr_study/llm_tape.md 2> logs/news_pr_llm_tape.log
+cd research && python3 -u scripts/news/pr_fill_sim.py > logs/news_pr_fill_sim.log 2>&1                    # ~6 min
+cd research && python3 scripts/news/pr_fill_report.py > data/news/pr_fill_v2/report.md 2> logs/news_pr_fill_report.log
+cd research && python3 scripts/news/pr_pullback.py > data/news/pr_study/pullback.md 2> logs/news_pr_pullback.log     # ~10 min
+cd research && python3 scripts/news/borrow_fetch.py --plan          # then without --plan (spends IBorrowDesk units)
+cd research && python3 scripts/news/pr_borrow_join.py > data/news/borrow/report.md 2> logs/news_pr_borrow_join.log
+cd research && python3 -u scripts/news/pr_fill_sim.py --side short --types all --cache data/news/pr_fill_short \
+    --out data/news/pr_fill_short/sim.parquet --delays 3 > logs/news_pr_fill_sim_short.log 2>&1                 # ~14 min
+cd research && python3 scripts/news/pr_short_report.py > data/news/pr_fill_short/report.md 2> logs/news_pr_short_report.log
+cd research && python3 scripts/news/pr_short_stops.py > data/news/pr_fill_short/stops.md 2> logs/news_pr_short_stops.log
+cd research && python3 -u scripts/news/pr_fill_sim.py --side short --types reverse_split --cache data/news/pr_fill_short_rs \
+    --post 4400 --out data/news/pr_fill_short_rs/sim.parquet --delays 3 > logs/news_pr_fill_sim_short_rs.log 2>&1
+cd research && python3 -u scripts/news/pr_fill_sim.py --side long --events data/news/pr_study/llm_tape_events.parquet --types all \
+    --sess post --adv-max 1e6 --cache data/news/pr_fill_post --post 4400 --out data/news/pr_fill_post/sim.parquet --delays 3
+cd research && ~/venvs/vllm/bin/python scripts/news/pr_llm_earnings_batch.py submit|status|collect          # ~\$1.6
+cd research && python3 scripts/news/pr_earnings_tape.py > data/news/pr_study/earnings_tape.md 2> logs/news_pr_earnings_tape.log
+cd research && python3 scripts/news/pr_ssr_state.py data/news/borrow/offer_trial_rth.parquet data/news/borrow/offer_trial_rth_ssr.parquet
+cd research && python3 scripts/news/pr_dilution.py > data/news/pr_study/dilution.md 2> logs/news_pr_dilution.log
+cd research && ~/venvs/vllm/bin/python scripts/news/pr_llm_trial_batch.py submit|status|collect           # ~\$0.40
+cd research && python3 scripts/news/pr_trial_value.py > data/news/pr_study/trial_value.md 2> logs/news_pr_trial_value.log
+cd research && python3 scripts/news/pr_sales_breakout.py > data/news/pr_study/sales_breakout.md 2> logs/news_pr_sales_breakout.log
+cd research && python3 scripts/news/pr_llm_multi_batch.py inputs; ~/venvs/vllm/bin/python scripts/news/pr_llm_multi_batch.py submit|status|collect
+cd research && python3 scripts/news/pr_multi_tape.py > data/news/pr_study/multi_tape.md 2> logs/news_pr_multi_tape.log
 ```
