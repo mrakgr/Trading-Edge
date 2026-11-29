@@ -651,6 +651,25 @@ By tier for ≥ 50%: \$20-100M **+2.54%** (33, win 58%, H1 +2.75 / H2 +2.18), < 
 shows; the earnings longs already failed on the book (above). The sales test is cleaner than EPS, as the user expected
 (EPS acceleration was mixed), but not tradeable on its own.
 
+**Real fills for the sales breakout** (user 2026-11-29; `pr_fill_sim.py --side long --events
+data/news/pr_study/sales_breakout_sim_events.parquet` → `data/news/pr_fill_sales/` — the 607 releases ≥ 20% plus 700 random
+< 20% as the control; \$5k, entry + 3 s, maker exit step 10 s / take after 5 min; `summary.csv`). Model ≥ 20% by tier:
+\$20-100M +3.20% @30m (85, w/o top 3 +2.46%, median +1.75%, win 68%, H1 +3.26 / H2 +3.11), < \$20M +1.96% (84, H2 +1.18),
+> \$100M −0.28% (217). With fills (spreads ~490 bp below \$100M, 285 bp above):
+
+| set (entry step 3 s ≤ s + 500 bp) | fills | \$ year | per fill | win | worst | w/o top 5 | H1 / H2 | t |
+|---|---|---|---|---|---|---|---|---|
+| **\$20-100M, breakout ≥ 20%** | 67 | **\$8,001** | \$119 | 61% | −\$499 | \$3,322 | 4,235 / 3,766 | **2.93** |
+| — and GUIDANCE RAISED | 22 | \$6,048 | **\$275** | **86%** | −\$303 | \$1,545 | 3,241 / 2,807 | 3.00 |
+| — guidance not raised | 45 | \$1,952 | \$43 | 49% | | −\$1,258 | | 1.08 |
+| \$20-100M control (< 20%) | 73 | −\$677 | −\$9 | 58% | | | | −0.18 |
+| < \$20M, ≥ 20% | 78 | −\$1,815 | | | | | | ≈ −0.6 |
+| > \$100M, ≥ 20% | 177 | −\$6,070 | | | | | | ≈ −1.3 |
+
+The first 10 s do not help (up ≥ 0.5%: \$4.1k on 29; down: \$3.2k on 22; flat: \$0.7k). **A sales breakout with raised
+guidance in a \$20-100M name is the earnings long** — small (~22 a year) but clean; the rest of the earnings longs do not
+pay the spread.
+
 ### 16. Offerings priced and trials NOT met as shorts — no out of hours; ⭐ the RTH offering yes (2026-11-29)
 
 The same pipeline (borrow for 173 more tickers + intraday, 233 units, 838 left; `data/news/borrow/offer_trial_short.parquet`;
@@ -845,6 +864,34 @@ Tiny (15 tradeable a year) — a rule to wire, not a book. Other roles: acquirer
 issuers naming a listed customer, < \$20M R30 +3.3% (110) but −0.25% without the top 3; joint Phase 3 MET in > \$100M names
 to the close +16.0% (10 — MRNA dominates).
 
+### 21. The FAST burst fade in names under \$20M — no: the time-stopped half chases the squeeze (2026-11-29)
+
+The user: "for stocks that are under 20m dollar volume, but up 10% in 1-10s … selling them on the ask … halfway to the
+pre-burst level as the target with a 5m time stop … after the time stop … a ratchet maker order to exit … getting in at the
+ask only for 10-30s". `pr_burst_fade.py` → `data/news/pr_study/burst_fade.md`, `burst_fade_sim.parquet`: the 1,042
+borrowable short candidates (IBKR before the release) whose last trade at +1 / 2 / 5 / 10 s was ≥ 10% over p_0; 899 with
+cached quotes + prints (`data/news/pr_fill_short`). Entry: a sell resting AT the ask (following it up, never below the
+signal's ask) for 10 / 20 / 30 s — SSR-legal; target a resting buy at entry − H × (entry − p_0); at the stop the NBBO-step
+ratchet maker (3 / 10 s), never crossing; open at the end of the data → taken. \$5k, unclipped. Spread at the signal
+median 645 bp; the burst at the signal +16.7%.
+
+**Every one of 54 variants loses: −\$48.8k … −\$75.4k a year, win 61-79%, t −1.7 … −3.2.** The spec (H 0.5, stop 5 min,
+ratchet 10 s, live 30 s): 484 fills, −\$60,262; **272 hit the target (+\$339 each, +10%), 209 reach the stop and the
+ratchet covers a rising stock (−\$730 each; the cover 6.5% above the entry median, 49% at p90; worst −\$9,750)**. A wider
+stop (10 min) or a smaller target (⅓) lifts the win rate to 79% and still loses \$49-56k; the tight-spread names (< 500 bp)
+lose most (−\$235 a fill) — real interest keeps running. Bursts ≥ 25% at the signal are positive in 52 of 54 variants
+(spec live 30 s: 69 fills, +\$11,860, win 80%, H1 \$5.3k / H2 \$6.6k, t 1.85) but ≥ 20% loses in all 54 and ≥ 30% is
+weaker — a threshold cliff found after the fact, not a rule. The < \$20M burst stays a guard, not a trade.
+
+**The FADER exit instead** (user: "solely use the 5m-10m lows as our trailing exit as in the fader systems … remove the
+timestop and the halfway"; `pr_burst_trail.py` → `data/news/pr_study/burst_trail.md`): the same entries; the only exit a
+resting buy at the trailing 5 / 10-min low of the 1 s tape, covered when a second trades below it, held to 20:00 if never.
+**Every variant loses again: −\$62.5k … −\$79.5k a year** (win 69-71%, t −2.1 … −3.0, worst −\$14.2k; none reached the end of
+the day — median hold 5 / 10 min). A squeeze is not escaped, only realised later: the trailing low rises with the stock
+and the first pullback covers far above the entry. Post-market bursts are the worst (−\$257 a fill, win 51%), premarket
+−\$113 (win 76%); bursts ≥ 25% again positive (+\$7.9k on 69) — the same post-hoc slice. Verdict unchanged: in names
+< \$20M the burst's tail beats any exit tested (time stop + ratchet, the half-way target, the trailing low).
+
 ### Scripts
 
 ```bash
@@ -879,4 +926,6 @@ cd research && python3 scripts/news/pr_trial_value.py > data/news/pr_study/trial
 cd research && python3 scripts/news/pr_sales_breakout.py > data/news/pr_study/sales_breakout.md 2> logs/news_pr_sales_breakout.log
 cd research && python3 scripts/news/pr_llm_multi_batch.py inputs; ~/venvs/vllm/bin/python scripts/news/pr_llm_multi_batch.py submit|status|collect
 cd research && python3 scripts/news/pr_multi_tape.py > data/news/pr_study/multi_tape.md 2> logs/news_pr_multi_tape.log
+cd research && python3 scripts/news/pr_burst_fade.py > data/news/pr_study/burst_fade.md 2> logs/news_pr_burst_fade.log
+cd research && python3 scripts/news/pr_burst_trail.py > data/news/pr_study/burst_trail.md 2> logs/news_pr_burst_trail.log
 ```
