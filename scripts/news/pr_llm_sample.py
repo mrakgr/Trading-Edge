@@ -100,12 +100,15 @@ def main():
     ap.add_argument('--n', type=int, default=500)
     ap.add_argument('--maxchars', type=int, default=18000)
     ap.add_argument('--all', action='store_true', help='every small-name release (the full run), not the 500 pilot sample')
+    # 2026-11-29: the liquid tiers too (upside follow-through is best at \$20-100M ADV) — --adv-min 20e6 --adv-max inf
+    ap.add_argument('--adv-min', type=float, default=0)
+    ap.add_argument('--adv-max', type=float, default=20e6)
     a = ap.parse_args()
     liq = R.liquidity()
     ev = R.load('data/news/pr_study', liq)
     must = ev[((ev.ticker == 'WFF') & (ev.day == '2026-10-14')) | ((ev.ticker == 'AMOD') & (ev.day == '2026-10-21'))]
     must = must[must.title.str.contains('Offering')]          # taken BEFORE the size filter (both sat above \$20M ADV)
-    ev = ev[(ev.adv20_prior < 20e6) & ~ev.ad].copy()
+    ev = ev[(ev.adv20_prior >= a.adv_min) & (ev.adv20_prior < a.adv_max) & ~ev.ad].copy()
     off = ev.title.str.contains(r'(?i)registered direct|public offering|private placement|at[- ]the[- ]market|warrant inducement')
     rng = np.random.default_rng(20261128)
     pick = lambda d, k: d.iloc[rng.choice(len(d), size=min(k, len(d)), replace=False)]
@@ -113,7 +116,7 @@ def main():
     offs = pick(ev[off & ~ev.id.isin(big.id)], 100)
     rest = ev[~ev.id.isin(set(big.id) | set(offs.id) | set(must.id))]
     if a.all:
-        s = pd.concat([must, ev]).drop_duplicates('id').sort_values(['day', 't0'])
+        s = pd.concat([must, ev] if a.adv_min == 0 else [ev]).drop_duplicates('id').sort_values(['day', 't0'])
         s['stratum'] = 'all'
     else:
         s = pd.concat([must, big, offs, pick(rest, a.n - len(must) - len(big) - len(offs))]).drop_duplicates('id')

@@ -321,6 +321,87 @@ cd research && PATH=~/venvs/vllm/bin:/usr/local/cuda/bin:$PATH ~/venvs/vllm/bin/
     >> logs/news_pr_llm_full_qwen3_14b.log 2>&1
 ```
 
+### 8. The LLM facts × the tape — can the content pick LONGS? (2026-11-29)
+
+Facts from **Claude Haiku 5.5** on all 60,147 small-name releases (`pr_llm_haiku_batch.py`, Batch API, ~25 min, ~\$11.5;
+thinking off, the fixed 3.2k-token prefix cached). Haiku vs Qwen3-14B on the 12,000 both did: event type agrees 76%
+(the misses are mostly fuzzy neighbours — other / shareholder letter / product launch); offering proceeds 95% and price
+97% within 1%. Both models file asset SALES as "being acquired" (no divestiture category): a takeover here = "being
+acquired" WITH a per-share price, the rest = asset_sale_or_divestiture. `pr_llm_tape.py` → `data/news/pr_study/llm_tape.md`.
+
+Trade: buy at the \$5k VWAP from release + 5 s (the label is ready ~2-3 s after the release), sell at the \$5k VWAP from
+release + 30 min; filled within 60 s; first release per ticker-day; 8,552 tradeable of 57,415.
+
+| | n | mean | without top 5 | H1 / H2 mean | note |
+|---|---|---|---|---|---|
+| all releases | 8,552 | −1.34% | | | buying after a release loses on average |
+| reverse split | 275 | −10.8% | | −13.4 / −8.4% | win 25%, both halves |
+| offering priced | 347 | −9.9% | | −9.8 / −10.0% | RTH −27% (n 49) |
+| clinical trial results | 467 | −3.9% | | −3.5 / −4.3% | phase 3 −3.3% |
+| FDA / regulatory | 260 | −3.0% | | −3.1 / −2.8% | even approvals ≈ −0.9% |
+| acquires a business | 711 | −1.5% | | −1.3 / −1.7% | |
+| contract (large well-known counterparty) | 121 | −0.8% | | | the "big name" label does not help |
+| **definitive partnership, extended hours** | 225 | **+2.6%** | +1.0% | +3.7 / +1.4% | 15% gain ≥ 20%, 5% lose ≥ 20% |
+| non-binding LOI / MOU partnership, extended | 122 | −1.4% | | | |
+| share buyback | 117 | +1.5% | −0.4% | | five names carry it |
+| takeover with a price | 87 | +1.1% | | +1.2 / +1.0% | merger-arb convergence, too small after costs |
+
+**Following the first burst** (up ≥ 2/5/10% at +5/10/30 s, entry then): +0.4 … +0.9% to +30 s, ≈ 0 by +2 min, then
+fades — −2 … −7% by 30 min, the bigger the pop the harder (extended hours; RTH n too small). The content does not change
+that: "good-news" types fade like the rest. **Verdict on longs: the event type alone does not find buyable news** — the
+one candidate is the signed (definitive) partnership in extended hours, a right-skewed lottery (~1 a trading day) that
+needs costs and a second year before it is anything. The content's strength is the SHORT / AVOID side: reverse splits,
+priced offerings, trial readouts and FDA news fall in both halves of the year.
+
+### 9. ⭐ The LIQUID tiers: contracts in \$20-100M names are a long (2026-11-29)
+
+The user's focus: names we can size up on (a low-float fade may be real, but there is no borrow). Haiku 5.5 on the
+63,117 releases of names with prior-20-day ADV ≥ \$20M too (`full_haiku55_liquid`, ~\$12). `pr_llm_tape.py --adv-min
+20e6 --adv-max 100e6` → `data/news/pr_study/llm_tape_20_100.md`; `--adv-min 100e6 --adv-max inf` → `llm_tape_100plus.md`.
+
+**Up-burst follow-through by liquidity, no labels** (first move ≥ +2% at +10 s, buy +10 s, extended hours):
+
+| ADV | n | +30 s | +2 min | +5 min | +30 min | win @5 min | +30 min H1 / H2 |
+|---|---|---|---|---|---|---|---|
+| < \$1M | 1,362 | +0.53% | −0.73% | −2.16% | −4.13% | 33% | −2.99 / −5.06% |
+| \$1-5M | 765 | +0.63% | +0.11% | −0.42% | −2.57% | 39% | −2.55 / −2.59% |
+| \$5-20M | 674 | +0.84% | +1.21% | +1.09% | −0.05% | 48% | +0.88 / −0.71% |
+| **\$20-100M** | 646 | +0.62% | +1.32% | +1.43% | **+1.04%** | 54% | **+1.05 / +1.04%** |
+| > \$100M | 667 | −0.01% | −0.02% | +0.06% | −0.03% | 49% | +0.31 / −0.32% |
+
+**By event type, \$20-100M, extended hours** (buy +5 s → +30 min, clipped ±50%; all releases −0.31%, win 50%):
+
+| event | n | +1 min | +5 min | +30 min | win | PF | H1 / H2 |
+|---|---|---|---|---|---|---|---|
+| **contract / purchase order** | 172 | +1.79% | +2.22% | **+2.57%** | 60% | 3.29 | +2.94 / +2.21% |
+| acquires a business | 152 | +1.04% | +1.71% | +1.40% | 53% | 1.86 | +0.32 / +2.25% |
+| partnership | 250 | +1.12% | +0.93% | +0.94% | 53% | 1.60 | +1.66 / +0.27% |
+| earnings results | 919 | −0.37% | −0.47% | −0.74% | 49% | 0.74 | |
+| clinical trial results | 125 | +0.49% | −0.99% | −2.15% | 48% | 0.60 | |
+| offering priced | 85 | −3.45% | −5.14% | −6.22% | 46% | 0.31 | −5.68 / −6.63% |
+
+**> \$100M is efficient:** every type within ±0.9% at 30 min (contracts +0.54%, PF 1.82).
+
+**Contracts, \$20-100M, inside** (172 trades, 105 tickers; without the top 5 +1.51%, without the top 10 +0.79%):
+- **unknown counterparty +3.93% (n 111, win 65%) vs large well-known +0.12% (n 61)** — the "big name" contract is priced;
+- value stated +3.28% vs not +1.77%; premarket +3.41% (n 139) vs post-market −1.39% (n 24);
+- the first 10 s up ≥ 1%: +4.95% (n 80); flat: +0.87% (n 90).
+
+**Speed matters** (premarket contracts; buy at release + L s; clip mean, win):
+
+| L | → +5 min | → +30 min | → +60 min |
+|---|---|---|---|
+| 2 s | +2.71% (68%) | +3.37% (61%) | +2.87% |
+| 5 s | +2.69% (68%) | +3.41% (61%) | +2.92% |
+| 10 s | +2.38% (64%) | +3.15% (58%) | +2.62% |
+| 30 s | +1.78% (56%) | +2.59% (49%) | +1.84% |
+| 60 s | +0.82% (53%) | +1.58% (51%) | +0.83% |
+| 120 s | 0.00% (50%) | +0.77% (46%) | +0.19% |
+
+A latency-sensitive long: worth it inside ~10 s (a feed + an LLM call ≈ 2-5 s), half gone by 60 s, gone by 2 min.
+⏭ Before anything is built: the spread / real fill in premarket, a second year (the trial has one), the year table by
+month, and whether a headline keyword rule ("secures … order / contract / award") gets the same trades without an LLM.
+
 ### Scripts
 
 ```bash
@@ -331,4 +412,6 @@ cd research && python3 scripts/news/pr_tape_study.py --placebo-lag 5 --out data/
     > logs/news_pr_tape_study_placebo5.log 2>&1
 cd research && python3 scripts/news/pr_tape_report.py > data/news/pr_study/report.md 2> logs/news_pr_tape_report.log
 cd research && python3 scripts/news/pr_rth.py > data/news/pr_study/rth.md 2> logs/news_pr_rth.log
+cd research && ~/venvs/vllm/bin/python scripts/news/pr_llm_haiku_batch.py submit|status|collect --inp data/news/pr_llm/full_input.parquet --out data/news/pr_llm/full_haiku55
+cd research && python3 scripts/news/pr_llm_tape.py > data/news/pr_study/llm_tape.md 2> logs/news_pr_llm_tape.log
 ```
