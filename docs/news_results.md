@@ -892,6 +892,232 @@ and the first pullback covers far above the entry. Post-market bursts are the wo
 −\$113 (win 76%); bursts ≥ 25% again positive (+\$7.9k on 69) — the same post-hoc slice. Verdict unchanged: in names
 < \$20M the burst's tail beats any exit tested (time stop + ratchet, the half-way target, the trailing low).
 
+### 22. The PROFIT FACTORS of the book (user 2026-11-30: "for each of our news trading systems, what were their profit factors?")
+
+`pr_book_pf.py`: each candidate's fills recomputed per fill with the exact rules above (the dollar totals match §10-17).
+Real fills, venue fees in, \$5k a signal, one year (2025-12 → 2026-11). PF w/o top 5 = the year without its 5 best fills;
+H1 / H2 split at 2026-05-25.
+
+| system | fills | \$ year | PF | PF w/o top 5 | win | avg win / loss | PF H1 / H2 |
+|---|---|---|---|---|---|---|---|
+| reverse split short (SSR-aware: take ≤ s − 500 bp / SSR: peg inside 300 s) | 212 | \$42,507 | **3.85** | 3.25 | 64% | \$422 / −\$196 | 7.80 / 2.75 |
+| — maker only (join mid 300 s; legal always) | 74 | \$18,431 | 10.6 | 6.15 | 76% | \$363 / −\$106 | 36.5 / 7.13 |
+| guidance-lowered short (step 3 s ≤ s − 500 bp) | 137 | \$20,539 | **5.61** | 4.26 | 72% | \$252 / −\$117 | 8.54 / 4.50 |
+| deep-discount offering short (eff. discount ≤ −30%, SSR-aware) | 38 | \$20,811 | **4.59** | 2.49 | 76% | \$918 / −\$644 | 180 / 2.23 |
+| — CONTROL: mild discount (> −10%) | 186 | −\$50,409 | 0.36 | 0.24 | 38% | \$411 / −\$682 | 0.22 / 0.48 |
+| RTH offering short (SSR-aware) | 39 | \$13,334 | 4.99 | 1.94 | 62% | \$695 / −\$223 | 8.34 / 2.14 |
+| contract long, premarket (step 3 s ≤ s + 500 bp, maker exit) | 117 | \$17,738 | **5.83** | 2.67 | 50% | \$369 / −\$62 | 9.63 / 4.29 |
+| sales breakout long, \$20-100M | 67 | \$8,001 | 2.97 | 1.82 | 61% | \$294 / −\$156 | 2.57 / 3.75 |
+| — with guidance raised | 22 | \$6,048 | 16.2 | 4.89 | 86% | \$339 / −\$132 | 37.2 / 10.1 |
+
+The M&A gap (§20) has no fill sim (15 tradeable a year; the model's ≥ 10% gap won 5 of 5).
+
+- **High, as expected: 3-6 for the main books** — the news shorts and the contract long are small-loss / large-win
+  books (the contract long wins only half its trades but loses \$62 on the average loser).
+- **⚠ Read them as upper bounds.** One year, and each rule (the SSR fallback, the −30% discount, the 500 bp ceiling,
+  guidance raised) was chosen on that same year. Without the top 5 the PFs fall to 1.8-4.3, and **H2 is lower than H1
+  in every book but the sales breakout** (the reverse split 7.8 → 2.75, the deep discount 180 → 2.2). The second year
+  of history (Benzinga's archive back to 2010, after a license) is the out-of-sample test.
+- PFs of 10-16 on 22-74 fills are small samples, not edges of that size.
+
+### 23. NewsWare vs Benzinga — the same wires, side by side (2026-11-30, the NewsWare trial)
+
+NewsWare's trial key reaches back only to **2026-05-30** (a rolling ~6 months); the archive depth of a paid plan is
+unknown. `newsware_download.py` (184 UTC days, 608 MB, PR Newswire / GlobeNewswire / Accesswire / Business Wire /
+Newsfile) → `newsware_vs_benzinga.py` (match = same wire + normalized headline, nearest within ±2 h) → `compare.md`;
+`newsware_tape_check.py` → `tape_check.md`; `newsware_clock_split.py` → `clock_split.md`; `newsware_book_gap.py`.
+All in `data/news/newsware/` (⚠ the trial's terms: delete when it ends).
+
+**Coverage, 2026-05-31 → 11-26** (NewsWare's 14,083 PR Newswire continuation chunks "… -2-" set aside):
+
+| wire | NewsWare | Benzinga | matched | Benzinga's in NewsWare |
+|---|---|---|---|---|
+| Business Wire | 51,786 | 51,792 | 50,436 | 97% |
+| GlobeNewswire | 79,356 | 76,541 | 73,314 | 96% |
+| PR Newswire | 147,874 | 100,730 | 98,403 | 98% |
+| Accesswire | 70,528 | 6,448 | 6,328 | 98% |
+| Newsfile | 11,151 | 10,017 | 3,111 | 31% |
+
+- NewsWare's extras are noise for us: Accesswire / GlobeNewswire law-firm ads (90%+), PR Newswire's UK RNS
+  ("REG-… Net Asset Value"), foreign-language and international releases, Canadian Newsfile listings.
+- Benzinga alone: 13,936, 94% of its Newsfile part law-firm ads. Non-ad, US-style ticker, nothing at NewsWare within
+  10 min on the same wire + ticker: **1,676 in six months** (~1.5% of the matched), mostly Canadian juniors and
+  foreign ADRs (HUTCHMED, Roche), "NYSE Content Update" fluff; Benzinga's "/C O R R E C T I O N" items carry a
+  different headline.
+- Tickers: identical sets on 87% of the pairs; NewsWare tags more (56% vs 47% of items). Body: NewsWare 6,320 chars
+  median vs 8,023 — long PR Newswire releases come in chunks, to be stitched before an LLM reads them.
+
+**The clocks.** NewsWare carries three: `publicationTime` (the wire's stamp), `receivedTime` and `creationTime`
+(its own, nanoseconds). Benzinga's `created` is a whole minute on 90% (100% PR Newswire / Business Wire / Accesswire /
+Newsfile). NewsWare received − Benzinga created, matched pairs: Business Wire p50 0.08 s, p95 1.8 s; GlobeNewswire
+0.03 / 0.8 s — the same instant. **PR Newswire: only 31% within 2 s, 35% ≥ 30 s** (p50 11 s, p95 89 s); Newsfile
+p50 28 s.
+
+Who is right where they differ — the 1s tape, 10,535 single-ticker extended-hours releases (≥ \$20k in the window):
+
+| g = NW received − BZ created | n | mean share of the window's \$ per second: in [−g, 0) | [0, +2] | peak second (vs NW receipt) |
+|---|---|---|---|---|
+| < 2 s | 8,781 | — | 5.49% | 0 |
+| 2-10 s (705 of 1,008 PR Newswire) | 1,008 | 3.92% | 1.45% | **−2** |
+| 10-30 s | 386 | 1.04% | 1.40% | 0 |
+| ≥ 30 s | 358 | 0.28% | 3.59% | 0 |
+
+Per release, g ≥ 20 s (405): the tape moved first in the 20 s after Benzinga's stamp on 13.8%, after NewsWare's
+receipt on ~50% — placebo (stamps agree, a fake stamp 40 / 60 s earlier) 7.1% / 63%. So:
+1. **g ≥ 10 s: Benzinga's stamp is EARLY** — the wire's dated minute, not the dissemination; the market reacts at
+   NewsWare's receipt (~7 pp excess at the Benzinga stamp: a minority where NewsWare was genuinely late).
+2. **g 2-10 s: NewsWare is LATE** — the tape peaks 2 s before its receipt, i.e. somebody had PR Newswire ~2-8 s
+   sooner. A live-latency cost on PR Newswire, ~10% of its tradable releases.
+3. Seconds-precision is not the issue: `receivedTime` is nanoseconds, the tape is 1 s.
+
+**By month (the vendor said its feed was optimized from August 2026):** PR Newswire `receivedTime − publicationTime`
+p75 56 s / 53 s in June / July (22-23% over 60 s), 10.5 s in August, **0.7 s from September on** (0% over 60 s). But
+the gap to Benzinga's stamp did not close the same way (≥ 2 s on 91% → 56%, ≥ 30 s 44% → 30%; Benzinga's dated minute
+remains), and on the tape the "NewsWare late" bin is only slightly better: g 2-10 s is 23-32% of the tradable PR
+Newswire releases every month; Sep-Nov peak at −1 s (Jun-Jul −2 s), the share of the window's \$ per second in [−g, 0)
+3.45% vs 1.61% in [0, +2] (Jun-Jul 3.85% vs 1.14%). Somebody still has ~8% of tradable PR Newswire releases 1-4 s
+before NewsWare.
+
+**Lookahead, or a slow market?** (user 2026-12-01; `newsware_clock_frame.py` → `clock_frame.md`). A slow reaction to
+a release public at Benzinga's stamp would sit at a fixed lag after that stamp; it has no reason to land on the second
+NewsWare received it. Volume profiles in both frames, extended-hours single-ticker releases:
+
+| g | n | NW frame: peak s | peak, % of the window's \$ /s | [−g, 0) /s | baseline /s | BZ frame: peak s | peak % |
+|---|---|---|---|---|---|---|---|
+| 10-20 s | 238 | 0 | 2.39 | 0.97% | 0.15% | +1 | 2.66 |
+| 20-40 s | 177 | 0 | 4.54 | 0.43% | 0.15% | +17 | 1.34 |
+| 40-60 s | 121 | 0 | 6.77 | 0.27% | 0.12% | +50 | 2.49 |
+| 60-90 s | 157 | 0 | 7.97 | 0.20% | 0.15% | −17 | 0.91 |
+
+From 20 s up the reaction is pinned to NewsWare's receipt, gets SHARPER as the gap grows, and wanders with g in the
+Benzinga frame; the seconds before the receipt trade near baseline. So the release was not public at Benzinga's stamp:
+a sim that enters at stamp + 3 s trades before the news exists — a lookahead, not a slow market. Below ~15 s it is the
+other way round (the Benzinga-frame peak at +1 s, heavy trading before NewsWare's receipt): the stamp is about right and
+NewsWare is late — there the NewsWare-keyed arm understates. The live race (`live_news_race.py`) will show when
+Benzinga's stream actually DELIVERS these releases relative to its `created`.
+
+⚠ **The research consequence — measured** (2026-12-01; `newsware_rekey.py build` → `run.sh` → `report` →
+`data/news/newsware/rekey/report.md`). Every book's events NewsWare also has (the overlap), simulated twice with the same
+selection, rules and code: t0 = Benzinga `created` (bz) vs NewsWare `receivedTime` (nw). The bz arm reproduces the
+book's overlap numbers exactly (reverse split 134 fills, \$20,129).
+
+| system | bz fills | bz \$ | bz PF | nw fills | nw \$ | nw PF | \$ change |
+|---|---|---|---|---|---|---|---|
+| reverse-split short (SSR-aware) | 134 | 20,129 | 2.76 | 129 | 16,500 | 2.27 | **−18%** |
+| guidance-lowered short | 94 | 11,328 | 4.50 | 96 | 12,505 | 4.89 | +10% |
+| deep-discount offering short | 20 | 7,198 | 2.29 | 20 | 6,910 | 2.54 | −4% |
+| RTH offering short | 17 | 1,283 | 1.71 | 17 | 1,280 | 1.70 | 0% |
+| contract long (premarket) | 58 | 8,759 | 4.61 | 60 | 9,301 | 4.85 | +6% |
+| sales breakout long | 27 | 3,763 | 3.75 | 29 | 3,283 | 3.10 | −13% |
+| control: mild-discount offering | 91 | −20,482 | 0.50 | 91 | −19,789 | 0.52 | |
+| **the six systems** | | **52,460** | | | **49,779** | | **−5%** |
+
+The lookahead is real but small: the book keeps ~95% of its dollars and every PF stays well above 1. It concentrates in
+the reverse split (its gapped fills \$3,848 → \$2,084; PF 2.76 → 2.27). The nw arm is itself slightly pessimistic:
+on the 2-15 s gaps NewsWare was LATE (above), so its later clock enters after the market moved. ⏭ For the months
+NewsWare does not cover: haircut the reverse split ~20% and the sales breakout ~15%; the rest stand.
+
+### 24. Bankruptcy (8-K 1.03) and delisting (8-K 3.01) filings as shorts — a first look (user 2026-12-01)
+
+`bk_delist_study.py` → `data/news/pr_study/bk_delist.md` (+ `bk_delist_events.parquet`). The EDGAR tape pilot's 8-Ks,
+2024-01 → 2026-11, one event per ticker × day: **226 bankruptcy filings (127 tickers), 5,937 listing-rule filings (2,125
+tickers)**. PRICES, not fills; the short's return (+ = the short made money). Intraday: short 5 s after the acceptance
+time. Days: short at the first close after the filing, `daily_adjusted` (causal splits). CONTROL: the same tickers, 30
+trading days before the event (⚠ itself selected by the future event — the base drift of a dying stock, not a tradeable
+rule).
+
+⚠ **Data trap found:** a reorganized company keeps the ticker — WW (gone 53 days, back at \$40), WOLF (\$1.21 → \$22.10 the
+next session), OPI, VRM read as −2,000…−10,000% shorts. Rule: an ERA BREAK (a gap > 20 calendar days, or a ≥ 8× jump that
+holds 5 days) ends the old equity; the short covers at its last close (`cut`), as when the ticker just ends (`gone`:
+delisted, then OTC). Conservative — a cancelled equity is worth ~0 — but it is an assumption: 62 of the 91 bankruptcies
+had no exchange price 20 days later.
+
+| | n | +60 min intraday | +1 day | +5 days | +20 days |
+|---|---|---|---|---|---|
+| **bankruptcy**: mean / median / PF | 94 / 93 | +9.4% / +2.2% / 5.43 | +3.3% / +5.6% / 1.47 | +10.5% / +14.5% / 2.21 | +18.5% / +16.9% / 4.45 |
+| control (30 d before) | 75 | | +0.8% / 1.32 | +5.1% / 2.39 | +16.3% / 4.27 |
+| bankruptcy, only stocks still listed at the horizon | | | 89: PF 1.47 | 67: 1.32 | 26: **0.60** |
+| **listing-rule notice** | 4,730 / 4,712 | +0.2% / 0.0% / 1.10 | +1.1% / 1.42 | +2.0% / 1.33 | +3.9% / 1.35 |
+| control | 3,983 | | +0.3% / 1.14 | +2.0% / 1.48 | +7.2% / 1.91 |
+
+- **Listing-rule notices: no edge.** The day returns equal the control (a distressed stock drifts down anyway); the
+  intraday tape does not move (median 0). Pre-market notices +5 d PF 2.14 (653) vs control 1.73 — mild. 3.01 mixes the
+  routine "below \$1" notice with delisting determinations and suspensions; only the latter can matter — needs the text.
+- **Bankruptcy: the intraday reaction is the only thing beyond the drift** — +60 min mean +9.4%, PF 5.4, win 61%, but n
+  94 and prices, not fills. The day horizons only match the control (+5 d PF 2.21 vs 2.39), and the 20-day result is
+  the delisting assumption: the bankruptcies still listed 20 days later LOSE (PF 0.60 — the survivors squeeze).
+- ⏭ If pursued: (1) the bankruptcy press release is usually earlier than the 8-K — time the intraday short from the
+  wire; (2) real fills + IBKR borrow (bankrupt names: HTB, fees matter for multi-day holds); (3) what happens to a short
+  when the stock is delisted to OTC (the Q ticker); (4) 3.01 subtypes from the filing text.
+
+### 25. Bankruptcy and delisting PRESS RELEASES as intraday trades, held ≤ 60 min (user 2026-12-01)
+
+User: hold news trades at most an hour, trade the press release, not the 8-K. `pr_bk_delist.py` →
+`data/news/pr_study/pr_bk_delist.md` (+ `pr_bk_delist_events.parquet`). Benzinga's trial year, single-ticker non-ad
+releases of all three liquidity files (109k); entry = the \$5k VWAP from release + 5 s (filled within 60 s), exits the
+\$5k VWAP from +5 / +30 / +60 min; no fees, no borrow. Kinds: the LLM's `listing_compliance_or_delisting_notice` split by
+title/topic into SUSPENSION/DELISTING DECIDED, DEFICIENCY NOTICE, REGAINED COMPLIANCE; bankruptcy by keywords and,
+better, by the company's later 8-K 1.03 (the first release of the ticker in the 3 days before it — titles are
+euphemistic: "strategic transaction", "strengthen capital structure"; live, the LLM must read the text).
+
+**The release leads the 8-K:** 6 of 6 same-day pairs, median 150 min earlier (p25 23 min).
+
+| kind (short) | releases / yr | entry fills | +5 min mean / PF | +30 min | +60 min mean / median / PF | +60 min H1 / H2 PF |
+|---|---|---|---|---|---|---|
+| suspension / delisting decided | 56 | 17 | **+14.8% / 8.1** | +10.7% / 2.31 | +0.3% / +6.1% / 1.01 | 1.19 / 0.94 |
+| deficiency notice (bid, equity, late filing) | 499 | 62-76 | +2.2% / 1.78 | +5.4% / 2.87 | +7.5% / +0.8% / 3.61 | **11.7 / 1.33** |
+| regained compliance | 284 | 93-103 | −3.5% / 0.27 | −5.0% / 0.27 | **−6.2%** / +0.1% / 0.26 | 0.10 / 0.34 |
+| bankruptcy (by the 8-K) | 14 | 7 | +2.9% / 1.26 | +9.2% / 2.45 | +11.3% / +2.8% / 2.78 | inf / 0.63 |
+| control: other releases, same liquidity × session | | | | | ~0 / PF 0.9-1.1 | |
+
+- **Suspension / delisting decided: a fast short** — +5 min PF 22.7 / 5.45 by half, +30 min 2.2 / 2.4; gone by +60 min
+  (squeezes). ~17 fillable a year. Exit ≤ 30 min.
+- **Regained compliance: a LONG** — the short loses in both halves (+60 min mean −6.1% / −6.2%), ~95 fillable a year;
+  the mean is the right tail (median ~0).
+- **Deficiency notices: unstable** — PF 11.7 in the first half, 1.33 in the second.
+- **Bankruptcy: too few to judge** — 14 announcements a year in single-ticker releases, half not fillable (the overnight
+  ones open at 04:00 with no \$5k inside 60 s: FAT, TWNP, GOCO, PLCE, MERC); halves opposite. A real test needs the paid
+  Benzinga archive (2010+).
+- The early-Benzinga-stamp lookahead (§23) barely touches these: mostly GlobeNewswire; 0-2 per kind with g ≥ 10 s.
+- ⏭ Borrow (IBKR, IBorrowDesk) for the suspension short; fills with quotes; the regained-compliance long.
+
+**Borrow + a headline regroup** (`pr_bk_delist_borrow.py` → `pr_bk_delist_borrow.md`, 41 IBorrowDesk units;
+`pr_dl_hard_soft.py` → `pr_dl_hard_soft.md`). The keyword split above was polluted (uplistings, dual listings, index
+adds in "deficiency"; "Announces Nasdaq Delisting", "Delisting Decision", "Transition to OTC" missed). By the headline,
+the 101 fillable delisting shorts:
+
+| group | shorts | IBKR borrowable / not / no data | +5 min mean / median / PF | +30 min | +60 min | +5 min PF H1 / H2 |
+|---|---|---|---|---|---|---|
+| **HARD**: delisting notice / determination / decision, to OTC, suspension, Form 25 | 33 | 16 / 3 / 14 | +15.6% / +10.8% / 7.77 | +18.7% / +18.4% / 4.43 | +15.4% / +22.8% / 2.27 | 11.0 / 5.0 |
+| ↳ HARD, borrowable only (fee median 56%/yr — not charged intraday) | 16 | | +12.5% / +2.5% / 5.23 | +11.0% / +5.7% / 2.74 | +10.6% / +11.5% / 2.06 | 3.0 / 12.6 |
+| SOFT: bid price, late filing, plan, extension | 34 | 22 / 3 / 9 | −1.8% / +0.1% / 0.50 | +1.8% / 2.26 | +1.6% / 1.90 | 1.5 / 0.4 |
+| positive / irrelevant | 34 | 27 / 1 / 6 | −0.8% / 0.65 | −2.2% / 0.51 | −0.2% / 0.96 | |
+
+- **The HARD delisting release is the short** (~33 a year): the stock keeps falling for 30 minutes (median +18% for the
+  short) and both halves hold. The routine deficiency notice is nothing.
+- **Half of the best are not in IBorrowDesk at all** (CREV, CASI, CAPT, CMBM, ABVE, BHAT: "no data" — likely not
+  lendable at IBKR). The borrowable half still works (+30 min PF 2.7), at a lower median.
+- Bankruptcy borrow: 4 of 10 borrowable (fees 6-60%); the rest no data — still too few.
+- ⚠ The HARD/SOFT rule was written after reading these titles (n 33): it needs confirming out of sample — the paid
+  Benzinga archive or the live feed. ⏭ SSR-aware real fills (these stocks trip the short-sale rule within minutes).
+
+**Real fills for the HARD delisting short** (`pr_fill_sim.py --side short` on `delisting_hard_short.parquet` →
+`data/news/pr_fill_dl/`; `pr_ssr_state.py` → SSR on at the signal for 20 of 32; `pr_dl_fill_report.py` → `report.md`;
+\$5k a signal, fees in, exit +30 min):
+
+| rule | fills / 32 | \$ / yr | PF | PF w/o top 3 | win | worst |
+|---|---|---|---|---|---|---|
+| SSR-aware (take ≥ s−5% / SSR: peg inside 300 s), maker exit step30 | 26 | +6,172 | 1.75 | **0.79** | 69% | −2,597 |
+| peg inside 60 s always | 27 | +3,327 | 1.46 | 0.66 | 78% | −2,597 |
+| maker step 3 s | 13 | −3,511 | 0.26 | 0.03 | 62% | |
+| SSR-aware, IBKR-borrowable only | 12 / 15 | +1,876 | 1.43 | 0.13 | 58% | −2,597 |
+
+**Not a system.** The real fills keep a PF of 1.75 only through three trades (ASNS +\$3,472, ABVE +\$2,996, PMNT
++\$1,447); without them it loses. The \$5k-VWAP study overstated it: SSR (on for two thirds at the signal) forbids
+hitting the bid, so the short fills on the upticks; the maker entries fill only when the stock turns against us. The
+borrowable half: +\$1.9k a year. Watch-list: confirm on the paid archive before any build.
+
+
 ### Scripts
 
 ```bash
@@ -928,4 +1154,21 @@ cd research && python3 scripts/news/pr_llm_multi_batch.py inputs; ~/venvs/vllm/b
 cd research && python3 scripts/news/pr_multi_tape.py > data/news/pr_study/multi_tape.md 2> logs/news_pr_multi_tape.log
 cd research && python3 scripts/news/pr_burst_fade.py > data/news/pr_study/burst_fade.md 2> logs/news_pr_burst_fade.log
 cd research && python3 scripts/news/pr_burst_trail.py > data/news/pr_study/burst_trail.md 2> logs/news_pr_burst_trail.log
+cd research && python3 scripts/news/newsware_download.py > logs/news_newsware_download.log 2>&1; echo "exit $?" >> logs/news_newsware_download.log   # ~1.5 h, resumes
+cd research && python3 scripts/news/newsware_vs_benzinga.py > data/news/newsware/compare.md 2> logs/news_newsware_compare.log
+cd research && python3 scripts/news/newsware_tape_check.py > data/news/newsware/tape_check.md 2> logs/news_newsware_tape_check.log
+cd research && python3 scripts/news/newsware_clock_split.py > data/news/newsware/clock_split.md
+cd research && python3 scripts/news/newsware_book_gap.py
+cd research && python3 scripts/news/newsware_clock_frame.py > data/news/newsware/clock_frame.md
+cd research && python3 scripts/news/newsware_rekey.py build && bash data/news/newsware/rekey/run.sh > logs/news_newsware_rekey.log 2>&1   # ~20 min
+cd research && python3 scripts/news/newsware_rekey.py report > data/news/newsware/rekey/report.md
+cd research && python3 scripts/news/live_news_race.py --out data/news/race > logs/news_live_race.log 2>&1      # runs on the VPS: te-newsrace
+cd research && python3 scripts/news/bk_delist_study.py > data/news/pr_study/bk_delist.md 2> logs/news_bk_delist.log
+cd research && python3 scripts/news/pr_bk_delist.py > data/news/pr_study/pr_bk_delist.md 2> logs/news_pr_bk_delist.log
+cd research && python3 scripts/news/pr_bk_delist_borrow.py > data/news/pr_study/pr_bk_delist_borrow.md 2> logs/news_pr_bk_delist_borrow.log
+cd research && python3 scripts/news/pr_dl_hard_soft.py > data/news/pr_study/pr_dl_hard_soft.md
+cd research && python3 scripts/news/pr_ssr_state.py data/news/borrow/delisting_hard_short.parquet data/news/borrow/delisting_hard_ssr.parquet
+cd research && python3 -u scripts/news/pr_fill_sim.py --side short --short-events data/news/borrow/delisting_hard_short.parquet --types all \
+    --cache data/news/pr_fill_dl --post 4400 --out data/news/pr_fill_dl/sim.parquet --delays 3 > logs/news_pr_fill_sim_dl.log 2>&1
+cd research && python3 scripts/news/pr_dl_fill_report.py > data/news/pr_fill_dl/report.md
 ```
