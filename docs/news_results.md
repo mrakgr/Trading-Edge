@@ -1117,6 +1117,113 @@ the 101 fillable delisting shorts:
 hitting the bid, so the short fills on the upticks; the maker entries fill only when the stock turns against us. The
 borrowable half: +\$1.9k a year. Watch-list: confirm on the paid archive before any build.
 
+## §26 The live race — RTPR vs NewsWare vs Benzinga on one host (2026-12-02)
+
+`live_news_race.py` on the VPS (te-newsrace) records the three live sockets with one host clock; `live_race_report.py`
+matches each RTPR release to the same headline (HTML entities decoded) in the other feed within ±15 min.
+Window 2026-12-01 05:49 → 12-02 07:15 ET (one trading day + two premarkets): 1,705 RTPR releases, 3,857 NewsWare
+items, 2,835 Benzinga. NewsWare and RTPR never dropped; Benzinga reconnected 7 times (385 s down, two HTTP 429 waits).
+
+| other feed − RTPR arrival (s; + = RTPR first) | matched | p10 | p25 | median | p75 | p90 | RTPR first |
+|---|---|---|---|---|---|---|---|
+| Benzinga (news WebSocket, trial key) | 1,132 | +0.02 | +0.26 | **+1.18** | +14.3 | +23.4 | 92% |
+| NewsWare | 1,341 | −1.05 | −0.34 | **−0.12** | +0.23 | +1.35 | 36% |
+
+- **RTPR is never ≥ 10 s behind either feed.** Its worst vs NewsWare: 61 releases 2–10 s later (median 2.5 s), almost all
+  in the top-of-the-minute bursts (08:00:03, 09:00:03: NewsWare p10 −1.7 s when ≥ 5 releases land within ±5 s, −0.18 s
+  quiet).
+- **By wire vs Benzinga:** GlobeNewswire +0.35 s, Business Wire +1.1 s, ACCESS +0.7 s, **PR Newswire +14.6 s, Newsfile
+  +24 s** (RTPR first in 100% of both). Benzinga delivers PR Newswire 10–25 s late — the same wire whose `created`
+  stamp is EARLY (§23): late delivery, early stamp.
+- **By wire vs NewsWare:** NewsWare leads on Business Wire (−0.29 s, RTPR first 0%) and GlobeNewswire (−0.16 s, 5%);
+  RTPR leads on PR Newswire (+0.21 s, 81%) and Newsfile (+10.6 s, 100%); ACCESS a tie.
+- RTPR's own latency: arrival − its `article_published_at` median 0.10 s, p90 0.42, p99 1.5.
+- **Coverage gaps in RTPR:** Benzinga releases with a US ticker 1,137, RTPR missed 89 — mostly law-firm class-action
+  ads (fine) and PR Newswire Canada releases of dual-listed names (Scotiabank Q4 results, TD, ABBV/HLT Canadian items),
+  but also **Berkshire's Business Wire release of Warren Buffett's death (BRK.A / BRK.B — a dotted class ticker)**, an
+  iHeart and an AEP release. ⏭ Ask RTPR about class-share tickers and PRN Canada.
+- ⚠ Benzinga ran on the TRIAL key's news WebSocket; the paid PR Feed product may be faster. One day only.
+- **The recorder is not the cause** (one asyncio loop, CPUQuota 20%: 33 throttled periods of 14,121, ~66 ms each): RTPR
+  frames arrive a median 4 ms after RTPR's own `dispatched_at_ms` (p99 14 ms), also in the 61 cases it trails NewsWare
+  (max 10 ms) — there RTPR's dispatch − its `article_published_at` is only 0.4 s, so the lag is at its intake from the
+  wire. Benzinga frames arrive ~110 ms after the frame `timestamp`; its `updated_at − created_at` is 18 s on PR Newswire,
+  37 s on Newsfile — the delay is in Benzinga's pipeline.
+
+**Reading:** RTPR is not slower than Benzinga — it is faster, by seconds on the main wires and 10–25 s on PR Newswire.
+Against NewsWare it is a tie within ~0.3 s outside the bursts. RTPR is the live feed; the gaps above are the check list.
+
+**Update 2026-12-04 — three days (12-01 05:49 → 12-04 05:20 ET), all three pairs** (`live_race_report.py` now also matches
+NewsWare ↔ Benzinga directly and prints a per-day table; every pair is stable day to day):
+
+| other − reference (s) | matched | p10 | p25 | median | p75 | p90 | reference first | reference ≥ 10 s ahead | ≥ 10 s behind |
+|---|---|---|---|---|---|---|---|---|---|
+| NewsWare − RTPR | 3,018 | −0.89 | −0.30 | **−0.12** | +0.24 | +1.53 | 36% | 8% (Newsfile) | 0.1% |
+| Benzinga − RTPR | 2,587 | +0.03 | +0.27 | **+1.19** | +13.4 | +23.0 | 93% | 31% | 0.2% |
+| Benzinga − NewsWare | 6,274 | +0.20 | +0.54 | **+7.92** | +14.7 | +20.2 | 99% | 43% | 0.2% |
+
+NewsWare vs Benzinga by wire: PR Newswire +14.1 s, Newsfile +18.6 s, Business Wire +1.0 s, GlobeNewswire +0.5 s,
+ACCESS +0.6 s. Connections: NewsWare and RTPR never dropped; Benzinga 12 reconnects, 517 s down. NewsWare items with a US
+ticker found in RTPR: 73% — the rest mostly law-firm class-action ads, NewsWare's own continuation parts ("… -2-") and PR
+Newswire Canada; a few genuine misses (asked RTPR 12-02).
+
+## §27 Dilution awareness for FlushFader — the OFFERING DAY at a deep discount, not the filing (2026-12-04)
+
+**Trigger:** JEM 2026-12-03, live −\$656. FlushFader bought the dips at \$16.38, \$9.41, \$3.52 and \$2.45 while the
+company's own paper priced the stock at \$0.53–2.60: a 424B4 on 11-13 (self-directed best-efforts units at \$2.60, each
+with four warrants at \$0.24 = par; 663k Class A shares before it; two consolidations earlier in the year, a third on
+the 12-14 ballot) and a Reg S PIPE 6-K accepted **10:30:01 ET** (67k shares at \$2.00 + 335k warrants at \$0.24, all-in
+\$0.53 a share, cashless exercise allowed; the stock was ~\$16). The wires carried only promotional PRs (three MOU / pilot
+releases at 03:50 ET, GlobeNewswire); the dilution was EDGAR-only. The two losing entries (11:18 −\$277, 13:11 −\$386)
+came AFTER the 6-K; the 10:18 and 14:15 entries made +\$1 / +\$6.
+
+**1. The filing FORM is no signal** (`dilution_flag_ff.py` → `data/news/dilution/ff_2024.md`). FlushFader reference book
+2024-03-28 → 2026-08-21, 13,881 trips (97.9% mapped to a CIK); a trip is flagged when the issuer had a filing of the
+category accepted before the entry second within W days:
+
+| flag (all trips) | W | flagged | PF flagged | PF rest |
+|---|---|---|---|---|
+| any dilutive form (424B1/3/4/5/7, EFFECT, S-1/F-1/S-3/F-3, 8-K item 3.02) | 30 d | 37% | 1.420 | 1.369 |
+| prospectus 424B* | 30 d | 21% | 1.446 | 1.373 |
+| 8-K item 3.02 (PIPE) | 30 d | 14% | 1.409 | 1.385 |
+| registration S-1/F-1/S-3/F-3 | 7 d | 4% | 1.064 | 1.408 |
+| 6-K (foreign issuer, any) | 30 d | 18% | 1.234 | 1.434 |
+
+Small caps file dilutive paper all the time (37% of trips within 30 days); removing them never beats random removal
+(27th percentile for the 30-day "any" flag). The 6-K line is the foreign small-cap issuer, not the filing.
+
+**1b. 2020 → 2026** (index extended: `data/news/edgar_2020`, 3.3M filings, 9,480 issuers; 37,243 trips, PF 1.480; →
+`data/news/dilution/ff_2020.md`). The forms are, if anything, GOOD: any dilutive form ≤ 30 d PF 1.542 vs 1.452 rest
+(prospectus ≤ 30 d 1.582 vs 1.459). The one bad cell, in both halves: **a registration statement (S-1 / F-1 / S-3 / F-3,
++ /A) accepted ≤ 1–3 days before the entry** — an offering about to price:
+
+| registration ≤ W before entry | trips | PF flagged | PF rest | worse in | removal vs random |
+|---|---|---|---|---|---|
+| ≤ 1 d, 2020–23 / 2024–26 | 165 / 118 | 1.034 / 1.059 | 1.560 / 1.393 | 6 / 7 years | 96th / 85th pct |
+| ≤ 3 d, all | 619 (1.7%) | 1.148 | 1.487 | 7 / 7 years | 99th pct |
+
+Real but small: removing 1.7% of the book moves PF 1.480 → 1.487 (proportionate, no disproportion alarm). A cheap
+metadata-only veto; the expensive question remains the priced DISCOUNT below.
+
+**2. The deep-discount offering DAY is** (§17's 1,120 wire-priced offerings, 2025-11-25 → 2026-11-25, effective discount =
+offer price incl. zero-price warrants / last trade − 1; 4,075 book trips in the overlap, PF 1.339):
+
+| offering priced ≤ W days before the entry | W | trips | PF | mean |
+|---|---|---|---|---|
+| eff. discount ≤ −50% | 1 d | 5 | **0.070** | −10.0% |
+| eff. discount ≤ −30% | 1 d | 11 | **0.282** | −3.5% |
+| any priced offering | 1 d | 62 | 0.919 | −0.1% |
+| mild, discount > −10% | 1 d | 36 | 3.127 | +1.2% |
+| eff. discount ≤ −30% | 3 d / 30 d | 33 / 73 | 1.213 / 1.382 | |
+| eff. discount ≤ −50% | 3 d / 30 d | 15 / 40 | 0.438 / 0.838 | |
+
+The damage is on the day the deep discount is known (HAO 2026-07-10, −64%: one trip −51%); from the next day the trips
+are ordinary (BATL −80% offer: 31 trips over the following month, PF > 1). A mild offering is a GOOD dip to buy (the
+squeeze of §17). ⚠ 11 trips in nine months — a direction, not a rule.
+
+**Next (to make it a rule):** (a) the event set over 3 years — NewsWare's PR history from 2023-09 (§24) through the §17
+offer-price extraction; (b) EDGAR text for the issuers that do not press-release (6-K PIPEs like JEM, 8-K item 3.02);
+(c) then the gate "no FlushFader entry after a priced offering at effective discount ≤ X% today" against the three controls.
+
 
 ### Scripts
 
@@ -1171,4 +1278,12 @@ cd research && python3 scripts/news/pr_ssr_state.py data/news/borrow/delisting_h
 cd research && python3 -u scripts/news/pr_fill_sim.py --side short --short-events data/news/borrow/delisting_hard_short.parquet --types all \
     --cache data/news/pr_fill_dl --post 4400 --out data/news/pr_fill_dl/sim.parquet --delays 3 > logs/news_pr_fill_sim_dl.log 2>&1
 cd research && python3 scripts/news/pr_dl_fill_report.py > data/news/pr_fill_dl/report.md
+rsync -az Trading-Edge-VPS:te/newsrace/out/ data/news/race/   # the live race recordings
+cd research && python3 scripts/news/dilution_flag_ff.py --edgar data/news/edgar --out data/news/dilution/ff_trips_flags_2024.parquet \
+    > data/news/dilution/ff_2024.md 2> logs/news_dilution_flag_ff_2024.log      # §27, ~1 min
+cd research && python3 -u scripts/news/edgar_filings_index.py --out data/news/edgar_2020 --since 2020-01-01 \
+    > logs/news_edgar_filings_index_2020.log 2>&1; echo "exit $?"     # §27, ~19 min
+cd research && python3 scripts/news/dilution_flag_ff.py --edgar data/news/edgar_2020 --out data/news/dilution/ff_trips_flags_2020.parquet \
+    > data/news/dilution/ff_2020.md 2> logs/news_dilution_flag_ff_2020.log      # §27 1b
+cd research && python3 scripts/news/live_race_report.py > data/news/race/report.md 2> logs/news_live_race_report.log
 ```
