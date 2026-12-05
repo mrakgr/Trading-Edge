@@ -19494,3 +19494,51 @@ S49al's sim.parquet on all 37,200 trips in all four fill models.** Model +\$188,
   t ≈ 3) and nearly flat in the lit model (−\$0.3k); fast steps lose in the lit model (S3 −\$2.8k, t −6.3).
 - **Candidate: S30** — the same 30 s step as GapFader's exit, so one exit rule for both: after the exit signal (or the
   time stop), every 30 s without a fill, one tick below min(our price, the ask); no floor. Not built.
+
+## S49aq — IBKR borrow for the EXIT SHORTS (user, 2026-11-30: "we could put the FlushFader exit shorts into production … the sharp bounce from the bottom variants")
+
+The two strong §S49am variants, over the LAST YEAR of the reference book (user: "the last year worth of them would be
+enough"): the short starts > 465 bp above the 5m low (`bounce>465`), or the long made > 300 bp (`long>300`), or both.
+1,932 signals 2025-08-21 … 2026-08-21, 665 tickers. Borrow = IBKR's lendable shares from IBorrowDesk (API v2;
+`scripts/equity/borrow_check.py --system exitshort`, report `borrow_report.py exitshort_strong` →
+`data/borrow_ibkr/report_exitshort_strong.md`). `known` = D's first snapshot (~08:50 ET), else the previous evening's;
+a day missing inside a line's span = ZERO available (see SpringFlyer S19). 1,755 resolved (158 no line, 12 not requestable, 7 no data).
+
+**The fee does not matter here: the short covers the same day** (the 5m-low target or the close), and IBKR charges borrow
+only on settled overnight positions, with no locate fee. The question is only whether the shares exist.
+
+| snapshot | zero | ≥ \$5k | ≥ \$25k |
+|---|---|---|---|
+| previous evening | 20.3 % | 70.9 % | 63.8 % |
+| D's first (~08:50) = `known` | 47.9 % | 47.9 % | 43.5 % |
+| D's lowest | 43.6 % | 30.9 % | 26.0 % |
+| D's close | 43.6 % | 44.2 % | 35.4 % |
+
+| group | n | win | mean bp | median bp | PF |
+|---|---|---|---|---|---|
+| all signals | 1,932 | 68 % | +51 | +146 | 1.37 |
+| ≥ \$5k known | 840 | 66 % | +42 | +124 | **1.30** |
+| < \$5k or none | 915 | 70 % | +66 | +176 | 1.49 |
+| ≥ \$5k, fee < 20 % | 327 | 64 % | +2 | +73 | **1.01** |
+| ≥ \$5k, fee ≥ 20 % | 513 | 68 % | +67 | +152 | **1.50** |
+
+| variant | borrowable (≥ \$5k) n / PF | the rest n / PF |
+|---|---|---|
+| both | 240 / 1.38 | 346 / 1.76 |
+| bounce > 465 bp only | 361 / 1.17 | 351 / 1.38 |
+| long > 300 bp only | 239 / **1.57** | 218 / 1.26 |
+
+By year (the borrowable part): 2025 (Aug–Dec) PF 1.13, 2026 1.42; fee median 37 % / 53 %.
+
+- **About half is borrowable at the open, and that half is the weaker one** (1.30 vs 1.49): the names nobody can lend
+  are the best shorts, as with SpringFlyer (S19).
+- **Inside the borrowable half, the EXPENSIVE names carry it all:** fee ≥ 20 % = PF 1.50, the cheap-to-borrow ones are
+  break-even (1.01). At IBKR that fee costs nothing intraday, while a per-share locate (Lightspeed, Alpaca) would charge
+  most on exactly these names. **This is the case for IBKR for this system.**
+- **`long > 300` is the one variant where borrowability helps** (1.57 vs 1.26); `bounce > 465` alone is weak once borrowable (1.17).
+- **⚠ Not yet live-grade:**
+  - the availability is a ~08:50 snapshot; the short comes hours later on a name that just flushed and bounced, and D's
+    lowest snapshot gives only 31 % ≥ \$5k;
+  - one year, 840 borrowable trades, gross of commissions;
+  - the entry is the long's exit fill (the same event; see §S49am Execution).
+- **Candidate book:** the borrowable signals with fee ≥ 20 % (513/yr, PF 1.50, +67 bp mean), or `long > 300` borrowable (239/yr, PF 1.57).

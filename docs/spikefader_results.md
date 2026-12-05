@@ -4360,3 +4360,52 @@ B 110 @ 5.02 · X 112 @ 4.42 · C 30 @ 4.29 · D 518 @ 3.20 · E 2,224 @ 1.79 �
 | full period `--from-bars --system spikefader` on `spikefader_s44_whitelist` 2020-01-02..2026-07-17 (21 min), SPEC trips | 63,435 | 63,435 | **zero-diff, all 26 shared columns** (a first pass differed on ret_exit by 1.1e−16 — expression order; the sink now writes the TripSink's `(entry − exit)/entry`) |
 | same, BOOK (mc=1, grade, weight) | 3,067 | 3,067 | zero-diff (tol 1e−9) |
 | 10d trades tape `--gate --ms-precision --system spikefader` vs research `spikefader_base_10d` (full universe, 5,907 trips) | 232 / 15 | 232 / 15 | gate exact 10/10 days; SPEC trips 0 key-exclusive (ret_exit within 1.1e−16 before the expression fix); book zero-diff |
+
+## §S51 — IBKR borrow for the reference book (user, 2026-11-30: "with IBKR we could put the ShortSnoozer and SpikeFader back into production")
+
+The §S50 reference book (`data/flushfader_gate_review/spikefader_reference_book.parquet`, 3,067 trades 2020-01-03 …
+2026-07-17, 1,258 tickers) × IBKR's lendable shares from IBorrowDesk (API v2; `scripts/equity/borrow_check.py --system
+spikefader`, report `borrow_report.py spikefader` → `data/borrow_ibkr/report_spikefader.md`; 1,175 units).
+`known` = D's first snapshot (~08:50 ET), else the previous evening's; a day missing inside a line's span = ZERO
+available (SpringFlyer S19). 2,728 resolved (267 no line, 56 not requestable, 16 no data). **The book is intraday, so
+IBKR's fee is zero** (borrow is charged only on settled overnight shorts; no locate fee).
+
+| snapshot | zero | ≥ \$5k | ≥ \$25k |
+|---|---|---|---|
+| previous evening | 13.5 % | 84.3 % | 82.3 % |
+| D's first (~08:50) = `known` | 21.8 % | **76.7 %** | 75.2 % |
+| D's lowest | 20.3 % | 38.1 % | 34.9 % |
+| D's close | 20.3 % | 76.5 % | 72.7 % |
+
+Fee where ≥ \$5k was available: median 6.6 %/yr, p75 37 %, p90 92 %.
+
+| group | n | win | mean bp | PF | PF sized |
+|---|---|---|---|---|---|
+| all | 3,067 | 74 % | +203 | 2.33 | 2.88 |
+| ≥ \$5k known | 2,093 | 74 % | +175 | **2.27** | **2.81** |
+| < \$5k or none | 635 | 75 % | +289 | 2.42 | 3.01 |
+| ≥ \$5k, fee < 20 % | 1,378 | 73 % | +132 | 1.98 | 2.24 |
+| ≥ \$5k, fee ≥ 20 % | 715 | 77 % | +257 | 2.78 | **3.84** |
+
+| grade | borrowable n / PF | the rest n / PF |
+|---|---|---|
+| A | 45 / 10.35 | 18 / 2.10 |
+| B | 53 / 2.30 | 41 / 10.13 |
+| C | 10 / 23.6 | 11 / 2.89 |
+| D | 226 / 4.19 | 223 / 2.85 |
+| E | 1,691 / 1.82 | 317 / 1.52 |
+| X | 68 / 4.02 | 25 / 6.74 |
+
+By year, the borrowable part's PF: 2020 2.29 · 2021 2.24 · 2022 1.38 · 2023 2.18 · 2024 2.68 · 2025 2.85 · 2026 2.36
+(≥ \$5k share 64–85 %).
+
+- **SpikeFader survives IBKR intact:** three quarters of the book is borrowable at the open, and that part keeps the
+  edge (PF 2.27 / 2.81 sized vs 2.33 / 2.88 for the whole book). Every year is above 1.38.
+- **The hard-to-borrow names are again the better shorts** (fee ≥ 20 %: sized PF 3.84 vs 2.24), and intraday at IBKR
+  that costs nothing.
+- **Grades:** D is better when borrowable (4.19 vs 2.85); E is 1.82. A/B/C/X cells are
+  10–94 trades each, so read them as noise.
+- **⚠ Caveats:**
+  - the availability is the ~08:50 snapshot, and the fade enters on a spike later in the day; D's lowest snapshot is only 38 % ≥ \$5k;
+  - gross of commissions;
+  - the book ends 2026-07-17.

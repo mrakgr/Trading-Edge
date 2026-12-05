@@ -1833,3 +1833,46 @@ closing spread is a median **6 ticks** wide (p25 2, p75 13; one tick in only 16 
 mid) — room to post INSIDE the spread (ask − 1 tick ≈ 83 % of a 6-tick spread). Queue: on many options exchanges a
 PRIORITY CUSTOMER order (a non-broker-dealer averaging < 390 orders a day) has priority at its price over market-maker
 quotes, so a retail offer at the ask is not necessarily last in line — the broker's options routing decides which venue.
+
+## S19 — did IBKR have the borrow? (user, 2026-11-30)
+
+`scripts/equity/springflyer_borrow.py` → `data/equity/springflyer/borrow.md`, per signal `borrow_signals.parquet`. IBKR's
+stock-loan feed as archived by IBorrowDesk (daily open / low / close of shares available and the fee, from 2015-07-13; API v2,
+312 units). SPEC v2 signals from 2015-07 (phantoms out): 655, **395 in the book** (mc=1, 10-day hold).
+
+**Data notes (each one changed the answer).** (1) A ticker resolves to the line *most recently* quoted under it, so old
+signals need the right LINE: the free `/securities` lookup gives every line's span; the line quoted around D is picked
+(the newest one starting before D — CAST 2026 is FreeCast, not a stale ChinaCast line), retired lines are requested as
+`<T>.OLD`. (2) A renamed line keeps its history under the LATER symbol (VTNR → VTNRQ, ADAP → ADAPY, SES → SYNE, SWIN → AXG):
+28 signals rescued by a name search (Massive's name on D; the line's symbol = ticker + one letter Q/F/Y/D/I, or the same
+first word — never preferreds or units). (3) **A day missing from a line = nothing available all day** (no row is ever
+zero): a series is missing on D 34 % of the time vs 9 % on D−25…D−4 and 16 % after, while a median 50 other series have
+D — the climax day BORROWS THE NAME OUT, not a feed gap. Result: 352 of 395 book trades resolved; 28 no line around D (not
+in IBKR's file — BTAI / SAVA are not in today's file either), 14 a line with no requestable id, 1 missing.
+
+| snapshot (book, resolved) | n | zero | ≥ \$5k | ≥ \$25k | ≥ \$100k |
+|---|---|---|---|---|---|
+| the evening before D (~16:39, known at the signal) | 350 | 32 % | **62 %** | 58 % | 53 % |
+| D's close (~16:39, after the 15:59 short) | 352 | 42 % | **53 %** | 51 % | 46 % |
+
+So at \$5k a trade IBKR could have filled roughly **half to 60 %** of the book (the truth for a 15:59 short is between the
+two snapshots; the intraday 15-min feed only starts 2026-07-17). By year the ≥ \$5k share at the evening snapshot runs
+43-78 %, with no trend. **Fees** (≥ \$5k available, D's close): median 15 %/yr, p75 76 %, p90 198 %; 22 % over 50 %/yr.
+Over the 10-day hold that is a median 125 bp, mean 384 bp.
+
+| book, 10-day short (bp) | n | win | mean | median | PF | borrow cost mean | mean net | PF net |
+|---|---|---|---|---|---|---|---|---|
+| all | 395 | 75 % | +2,016 | +2,458 | 3.60 | | | |
+| ≥ \$5k available the evening before | 218 | 71 % | +1,501 | +1,560 | **2.93** | 384 | +1,117 | **2.30** |
+| < \$5k or none | 177 | 81 % | +2,661 | +3,447 | 4.45 | | | |
+| no data (no line / not requestable) | 43 | 70 % | +2,028 | +2,523 | 3.96 | | | |
+| ≥ \$5k, fee < 20 %/yr | 93 | 62 % | +665 | +601 | 1.64 | 36 | +629 | 1.60 |
+| ≥ \$5k, fee ≥ 20 %/yr | 70 | 74 % | +1,918 | +2,024 | 4.44 | 638 | +1,281 | 2.84 |
+
+**Reading.** (a) The short-sale constraint again (S12's no-chain result): the trades IBKR could NOT lend are the best ones
+(median +34 % vs +16 %). (b) The borrowable half is still a real short: PF 2.9 gross, **2.3 after the fee**, +11 % a trade
+net. (c) The FEE grades it: cheap borrow (< 20 %/yr) is the weak cell (PF 1.6); an expensive borrow marks crowded short
+demand and the bigger fall — the fee eats a third of it but it stays the better trade (net 2.84). (d) 42 % are borrowed out
+by D's evening, so the locate has to be taken BEFORE the close (a 15:5x locate at the screen; the Oms's SpringFlyer locate
+logger already asks at 15:58 on Lightspeed). ⏭ the 2026-07-17+ signals on the 15-min feed (is it gone by 15:45?); IBKR vs
+the Lightspeed locate log since 11-06.

@@ -2185,3 +2185,32 @@ per-trade parquet `snoozer_liquidity.parquet`):
 Short book: holding the 15:59 limit until 16:10 fills 69.9 % → 83.6 % (trade-through model), filled PF 3.44 → 3.45,
 captured weighted return +23 %. The shorts the limit misses are the BEST ones (missed PF 5.04 → 7.99: a short limit
 needs the price to come up to it). After-hours capacity is thin: lit \$ through the limit on late fills p25 1k / p50 16k.
+
+## §S53 — IBKR BORROW on the production short book (user, 2026-11-30)
+
+`scripts/equity/borrow_check.py --system shortsnoozer` (the shared IBorrowDesk checker; data notes in
+`docs/springflyer_results.md` S19: the line quoted around D, renamed lines by name, a missing day = borrowed out) →
+`data/borrow_ibkr/signals_shortsnoozer.parquet`; report `scripts/equity/borrow_report.py shortsnoozer` →
+`data/borrow_ibkr/report_shortsnoozer.md`. 439 units. The §S50 book (634 shorts, 2016-09 … 2026-08; 634 @ PF 3.34, 3.95 sized —
+reproduced): 558 resolved, 54 no IBKR line around D, 22 a line with no requestable id.
+
+| snapshot (resolved 558) | zero | ≥ \$5k | ≥ \$25k |
+|---|---|---|---|
+| D's first (~08:50; else the evening before) | 21 % | **77 %** | 74 % |
+| D's last (~16:39, after the 15:59 entry) | 19 % | 76 % | 72 % |
+
+Fees where ≥ \$5k: median 5 %/yr (p75 43, p90 104); one night (Friday = 3) costs a mean **17 bp**.
+
+| part | n | win | mean bp | PF | PF sized | PF sized, net of fee |
+|---|---|---|---|---|---|---|
+| ≥ \$5k available | 432 | 73 % | +303 | 2.92 | 3.44 | **3.27** |
+| < \$5k or none | 126 | 80 % | +481 | 3.80 | 4.75 | 4.45 |
+| no IBKR data | 76 | 76 % | +540 | 5.36 | 6.80 | |
+| ≥ \$5k, fee < 20 % | 284 | 75 % | +376 | 4.91 | 5.66 | 5.63 |
+| ≥ \$5k, fee ≥ 20 % | 148 | 70 % | +162 | 1.59 | 1.68 | 1.49 |
+
+By cell, ≥ \$5k: **S 119 of 133 at PF 5.28 (5.10 net)**, A 89 of 95 at 3.05, B 224 of 330 at 2.27 (2.08 net; B's unlendable
+106 are the better ones, 3.31). Every year from 2016 has the borrowable part above PF 1 net (2017 the weakest, 1.07).
+**Reading:** ShortSnoozer is shortable at IBKR as specified — S and A almost entirely — and the overnight fee is small.
+Unlike SpringFlyer, CHEAP borrow is the better short here (a fee ≥ 20 % marks the weak trades): a fee cap is a candidate
+gate (fit it on a split before using it).
