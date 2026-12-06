@@ -1142,7 +1142,9 @@ items, 2,835 Benzinga. NewsWare and RTPR never dropped; Benzinga reconnected 7 t
   ads (fine) and PR Newswire Canada releases of dual-listed names (Scotiabank Q4 results, TD, ABBV/HLT Canadian items),
   but also **Berkshire's Business Wire release of Warren Buffett's death (BRK.A / BRK.B — a dotted class ticker)**, an
   iHeart and an AEP release. ⏭ Ask RTPR about class-share tickers and PRN Canada.
-- ⚠ Benzinga ran on the TRIAL key's news WebSocket; the paid PR Feed product may be faster. One day only.
+- Benzinga ran on the TRIAL key's news WebSocket. ✅ Benzinga (Emily, 2026-12-02): the trial key "gets the same feed with
+  the same latency as a paid subscription" — the only difference is historical data; the PR Newswire / Newsfile timing
+  and the disconnects are what a paid licence gets. These numbers are final for Benzinga.
 - **The recorder is not the cause** (one asyncio loop, CPUQuota 20%: 33 throttled periods of 14,121, ~66 ms each): RTPR
   frames arrive a median 4 ms after RTPR's own `dispatched_at_ms` (p99 14 ms), also in the 61 cases it trails NewsWare
   (max 10 ms) — there RTPR's dispatch − its `article_published_at` is only 0.4 s, so the lag is at its intake from the
@@ -1165,6 +1167,20 @@ NewsWare vs Benzinga by wire: PR Newswire +14.1 s, Newsfile +18.6 s, Business Wi
 ACCESS +0.6 s. Connections: NewsWare and RTPR never dropped; Benzinga 12 reconnects, 517 s down. NewsWare items with a US
 ticker found in RTPR: 73% — the rest mostly law-firm class-action ads, NewsWare's own continuation parts ("… -2-") and PR
 Newswire Canada; a few genuine misses (asked RTPR 12-02).
+
+**Bursts, day by day (2026-12-05; `live_race_bursts.py` → `data/news/race/bursts.md`, 12-01 → 12-04).** Burst = ≥ 5 RTPR
+releases arriving within ±5 s (the top-of-the-minute wave); quiet = ≤ 2. NewsWare − RTPR (s; + = RTPR first):
+
+| day | burst: n | median | p10 | RTPR first | RTPR ≥ 2 s behind | quiet: n | median | RTPR first | RTPR ≥ 2 s behind |
+|---|---|---|---|---|---|---|---|---|---|
+| 12-01 | 619 | −0.22 | −1.76 | 31% | 7.9% | 406 | −0.10 | 42% | 0.5% |
+| 12-02 | 464 | −0.21 | −1.27 | 27% | 5.8% | 354 | −0.05 | 49% | 2.0% |
+| 12-03 | 426 | −0.26 | −1.21 | 26% | 6.1% | 378 | −0.10 | 43% | 0.8% |
+| 12-04 (Fri) | 191 | −0.21 | −0.70 | 14% | 3.1% | 224 | −0.10 | 35% | 2.2% |
+
+NewsWare leads RTPR in bursts on every day (median 0.2 s, the tail 0.7–1.8 s). RTPR's ≥ 2 s lags fall in bursts 94% /
+68% / 87% / 50% of the time against a base rate of 54% / 49% / 47% / 40% — concentrated on three days, barely on the
+lighter Friday (12 lags); 108 of 134 in all (81%). Benzinga stays last in bursts too (NewsWare first 99%, RTPR first 94%).
 
 ## §27 Dilution awareness for FlushFader — the OFFERING DAY at a deep discount, not the filing (2026-12-04)
 

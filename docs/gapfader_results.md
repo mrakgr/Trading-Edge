@@ -2741,3 +2741,410 @@ model on the \$5k-VWAP exits. GF-67's file is kept as `gf_coefficients_pre_gf69.
 - **AMAT 2026-10-30's NoEdge pin:** PF−1 moves from −0.0292 to −0.0203, still below 0, so still skipped (pf1 ≤ 0 → NoEdge since 2026-11-04).
 - **The standing rule from now on (user):** every modelled entry and exit fill, in every system, is the \$5k VWAP after
   the signal. The Fader systems' existing models stay as they are.
+
+## GF-71 — the research model FORWARD over the live period (2026-12-05, user)
+
+**User:** "how would the research model have done during this period?" (the Oms's own record is distorted: no rotation
+until 11-10, no cushion until 11-21). `scripts/equity/gapfader_forward.py` → `data/equity/gapfader/forward.md`: the book's
+definition rebuilt from a forward census (`gapfader_census.py --from 2026-08-03 --to 2026-12-04 --out-dir
+data/equity/gapfader/forward`): GF-54's gates, the production model as `models/gapfader/gf_coefficients.json` specifies it,
+GF-69's exit. The book's auction-noise draw is NOT reproduced (the exact open gap is used; see below).
+
+**Control:** on 08-03 … 09-04 (in the book) the rebuild has 305 trades against the book's 309, 284 in common, identical
+returns on the common ones (|Δr| median 0) and the same exit type on all; mean +0.89 % vs +0.94 %.
+
+| period | trades | days | mean | PF | units PF | target share | target / 10:00 mean |
+|---|---|---|---|---|---|---|---|
+| 08-03 … 09-04 (in the book) | 305 | 24 | +0.89 % | 2.02 | 2.19 | 56 % | +2.87 / −1.64 |
+| 09-08 … 10-23 (after the book, before live) | 364 | 32 | +0.23 % | 1.25 | 2.17 | 33 % | +2.72 / −1.01 |
+| **10-26 … 12-04 (live)** | **1,080** | 28 | **+0.36 %** | 1.33 | 1.77 | 40 % | +2.97 / −1.40 |
+
+The live period by pf1: < 0.5 +0.02 % (552) · 0.5–1 +0.22 % (344) · 1–1.5 +1.44 % (127) · ≥ 1.5 +1.98 % (57); by depth:
+dv60_med < \$2M +1.24 % (target 64 %) … ≥ \$50M −0.05 % (target 26 %). The daily mean was positive on 21 of 28 days.
+
+**Where the live system's trades sat in it** (the forward book's 1,080 live-period trades, by what the Oms did with them):
+
+| the Oms | trades | research mean | PF | target | median pf1 | median dv60_med |
+|---|---|---|---|---|---|---|
+| traded | 121 | **−0.03 %** | 0.98 | 45 % | 0.68 | \$6.3M |
+| refused: the cap (Cap) | 374 | +0.25 % | 1.22 | 35 % | 0.43 | \$25M |
+| refused: TooSmall | 121 | −0.29 % | 0.80 | 23 % | 0.13 | \$206M |
+| sent, the LOO unfilled | 6 | +2.93 % | inf | 100 % | 1.19 | \$0.7M |
+| never a candidate: not watched (no GapDecisionRow) | 231 | +0.71 % | 1.71 | | | \$13M |
+| never a candidate: InCushion (−5 % limit, from 11-21) | 90 | −0.20 % | 0.80 | | | \$24M |
+| never a candidate: **GapTooSmall** (indicator gap > −4 % at 09:29:25) | 78 | **+1.78 %** | 5.86 | | | \$7.5M |
+| never a candidate: NoAuctionPrice (XASE: IBKR gives none) | 55 | +0.79 % | 2.37 | | | \$3.9M |
+
+- **GapTooSmall is the rebuild's lookahead:** the indicator showed −3.2 % (median) and the stock OPENED at −4.5 %.
+  Without those 78 the forward mean is ≈ +0.25 %. ⚠ **The book's auction noise is too small:** over 1,155 watched
+  gap-downs, |open / indicator − 1| has median 0.48 pp and p90 1.96 pp live, against the book's draw (median 0.10, p90
+  0.65). The open gap minus the indicator gap: median +0.21 pp, p90 +1.49 pp. So the book selects on a gap closer to the
+  realised open than live can — a mild lookahead in its favour, to be quantified.
+- **The research exit is more optimistic than the live review's model ON THE SAME TRADES:** on the 121 traded ticker-days,
+  research −0.03 % vs exec_day's model −0.38 % vs live −0.45 % (live ≈ its model: execution is not the gap). 8 trades
+  "hit the target" in research's 1s corpus but not in Massive's 1s aggregates nor live — BUUU 12-04 research +2.0 % vs
+  live −13.7 %; INVZ 12-04 +2.0 % vs −17.5 % — and BBNX 10-28 / GIBO 12-02 have a research "open" that is not the cross
+  (a print before it). GF-70 (lit-only targets on the whole book) is the test of the first.
+- **Reading so far:** in the live period the research model was positive (+0.25 … +0.36 % a trade) but at half the
+  book's 2024–26 rate (+0.75 %); its edge sits in the thin, high-pf1 names whose target fills are exactly what GF-70
+  questions; the live system took a weak slice of it (−0.03 % in research's own terms), refusing the deep names and never
+  seeing 231 + 55 of its trades (the watch list, XASE).
+
+## GF-70 — the execution-realistic target: LIT prints, and lit volume ≥ our size (2026-12-05, user)
+
+The study GF-51/52 named and never ran. `scripts/equity/gapfader_lit_target.py` → `data/equity/gapfader/lit_target.md`
+(`lit_target/scored.parquet`): every book trade's 09:30–10:30 tape (bulk trades; lit = exchange ≠ 4, the fill sims'
+condition rule), the target re-scored four ways; a missed target exits at the \$5k VWAP from 10:00. The reconstruction of
+the book's own rule (r1) agrees with its exits on 99.62 % of the 38,052 trades.
+
+| target rule | target share | mean | PF |
+|---|---|---|---|
+| the book (a 1s VWAP above the target) | 47.2 % | +0.63 % | 1.56 |
+| any fillable print above (TRF included) | 51.2 % | +0.81 % | — |
+| **a LIT print above** | 45.3 % | **+0.60 %** | 1.53 |
+| **lit shares above ≥ our size** (\$1,500 / open) | 39.3 % | **+0.41 %** | 1.35 |
+
+By depth (book → lit → litvol, mean %): dv60_med < \$2M 1.02 → 0.91 → 0.56 · \$2–10M 0.58 → 0.55 → 0.31 · \$10–50M
+0.49 → 0.49 → 0.37 · ≥ \$50M 0.50 → 0.50 → 0.49. By year, litvol stays positive in every year but 2023 (−0.25 %);
+2025 +0.31 %, 2026 (to 09-04) +0.50 %.
+
+- **Off-exchange prints are NOT the book's problem** (lit-only costs 0.03 pp). **Odd lots and thin volume are:** requiring
+  lit volume for our size costs 0.21 pp overall and 0.46 pp in the thinnest band — the thin names stay the best band, at
+  about half their book rate. The liquid names are untouched.
+- **The live-period mismatches (GF-71) are exactly this class:** BUUU 12-04's research "target" was ONE 1-share lit print
+  at 4.29 (our size 348); INVZ 12-04's 57 lit shares, mostly in the opening second before our sell existed (size 232);
+  GANX 11-12 TRF only (117 sh, no lit print); BBNX 10-28 research's "open" was a print before the cross. TANH / USDE were
+  real (lit volume ≥ our size; live sold at the target).
+- Litvol is conservative (a fill AT the target from the queue is not counted; our sell rests from 09:30:01), so the
+  realistic book is between +0.41 and +0.60 % a trade.
+
+**The live period against it** (GF-71's forward book; live = the private repo's gf_live.py):
+
+| | research, all | research, gap ≤ −5 % | live |
+|---|---|---|---|
+| 10-26 … 11-20 | 746 · +0.42 % · PF 1.35 | 431 · +0.51 % | 103 · −0.44 % · PF 0.77 |
+| 11-23 … 12-04 (the −5 % cushion live) | 334 · +0.21 % | 145 · +0.58 % · PF 1.77 | 30 · −0.76 % · PF 0.60 |
+
+The live trades trail research's same-period book by ≈ 1 pp a trade; the fill realism explains ≈ 0.2–0.5 pp of it, the
+open-vs-indicator lookahead (GF-71) some more, and the rest is the live SELECTION (research scores the 121 trades live
+took at −0.03 %).
+
+## GF-72 — the book WITHOUT the open-gap lookahead (2026-12-05, user)
+
+**Why.** The book selects and sizes on the gap at the OPEN; the Oms decides at 09:29:25 on the auction indicator, and its
+LOO at the −4 % price fills only if the stock opens there. GF-71: the book's noise for that (median 0.10 pp) is a fifth
+of the live indicator's error (0.48 pp), and on the live period's eligible names research's outcome was +0.06 %.
+
+**The proxy** for the indicator (which has no history): the VWAP of the 1s bars 09:28:25 … 09:29:25 (else the last
+premarket 1s vwap). On the live days (1,555 watched Nasdaq gap-downs with a real auction price), the error against the
+OPEN: the proxy median 0.43 pp / p90 1.66, the live indicator 0.44 / 1.75, the last print 0.66 / 2.92. The indicator is
+biased deep (−0.21 pp vs the open; the proxy +0.06); the two agree on "≤ −5 %" on 82 % of names.
+
+`scripts/equity/gapfader_preopen.py` → `data/equity/gapfader/preopen.md` (`preopen/pool.parquet`): the census to 12-04
+(+ the forward census), the GF-54 gates and the production model on the same pipeline for all three selections; the
+book's exit (1s-vwap target; GF-70: lit-volume fills cost ≈ 0.2 pp).
+
+| selection | trades | mean | PF | 2024 … 2026-09 | 09-08 … 12-04 (after the book) |
+|---|---|---|---|---|---|
+| A — the open gap ≤ −4 %, pf1 on it (the book's lookahead) | 29,331 | +0.76 % | 1.76 | +0.76 % · 1.82 | +0.32 % · 1.31 |
+| **B — pre-open ≤ −5 %, LOO −4 % (the Oms since 11-21)** | 10,335 | **+0.57 %** | 1.43 | **+0.78 % · 1.70** | +0.35 % · 1.31 |
+| C — pre-open ≤ −4 %, LOO −4 % (the Oms before) | 16,147 | +0.50 % | 1.42 | +0.58 % · 1.54 | +0.09 % · 1.08 |
+
+(A on this pipeline has 27,887 trades to 09-04 against the book's 38,052, 22,779 in common, mean +0.78 % vs +0.63 %: a
+different pool construction, the same trade; the A/B/C comparison is on one pipeline.) By year B is positive in all but
+2023 (−0.82 %, as the book's weakest year). pf1 still ranks without the lookahead: B's top quartile 2024–26 +1.29 %,
+after the book +1.05 %. The cushion is confirmed: B beats C in every era.
+
+**The edge survives realistic information** — B ≈ the book in 2024–26 — and the per-day pick the Oms makes, top N by pf1
+from B: 2024–26 top 5 +0.65 % · top 8 +0.71 % · top 12 +0.71 %; after the book +0.75 / +0.49 / +0.63 %; **the live period
+(10-26 … 12-04) top N = live's daily count: +0.61 %, PF 1.41 (112 trades)** — against live −0.45 %. Only 61 of the 133 live
+trades are in B (B's outcome for them +0.06 %, live −0.31 %): deciding on the INDICATOR picks other names than deciding on
+the premarket VWAP — on the live days the indicator-eligible pool made +0.06 % (GF-71's Trade verdicts), the
+proxy-eligible pool +0.40 %. ⏭ The decision input (indicator, the 1-minute premarket VWAP, or both) is the next test.
+
+## GF-73 — today's rule (GF-72 B) with REALISTIC target fills: the pf1 pick is the problem (2026-12-05, user)
+
+`scripts/equity/gapfader_preopen_lit.py` → `data/equity/gapfader/preopen_lit.md` (`preopen_lit/scored.parquet`): GF-72's
+B trades (10,335) with the target re-scored on the bulk tape (GF-70's rules; `litvol1s` = lit shares above the target ≥
+our \$1,500 size, counting only prints from 09:30:01, after our sell can exist).
+
+| B | n | book (1s vwap) | lit | litvol | **litvol1s** | PF book → litvol1s |
+|---|---|---|---|---|---|---|
+| all | 10,335 | +0.56 % | +0.54 % | +0.42 % | **+0.41 %** | 1.43 → 1.30 |
+| 2016–20 | 3,628 | +0.64 % | +0.69 % | +0.60 % | +0.59 % | 1.51 → 1.46 |
+| 2021–23 | 2,465 | +0.18 % | +0.16 % | +0.01 % | **+0.00 %** | 1.11 → 1.00 |
+| 2024 … 2026-09 | 3,641 | +0.78 % | +0.70 % | +0.58 % | +0.56 % | 1.70 → 1.48 |
+| 09-08 … 10-23 | 130 | +0.19 % | | | +0.10 % | |
+| 10-26 … 12-04 (live) | 471 | +0.40 % | +0.28 % | +0.11 % | +0.08 % | 1.34 → 1.06 |
+
+**By depth (litvol1s): the gradient REVERSES** — dv60_med < \$2M +0.08 % (book +0.48 %, target 50 % → 32 %) · \$2–10M
++0.37 % · \$10–50M +0.47 % · ≥ \$50M **+0.55 %, PF 1.57** (book +0.57 %: untouched).
+
+**The Oms's pick, top N a day by pf1 (litvol1s):**
+
+| era | top 5: book → realistic | top 8: book → realistic |
+|---|---|---|
+| 2016–20 | +0.38 → +0.32 % | +0.45 → +0.39 % |
+| 2021–23 | −0.39 → **−0.60 %** | −0.27 → **−0.48 %** |
+| 2024 … 2026-09 | +0.65 → +0.40 % | +0.71 → +0.45 % |
+| **10-26 … 12-04 (live)** | +0.69 → **−0.44 %** (PF 0.78) | +0.41 → **−0.47 %** (PF 0.77) |
+
+- **The realistic model reproduces live:** the pick on the live period −0.44 / −0.47 % vs live −0.45 % (133 trades).
+- **The pick is worse than the pool** under realistic fills (2021–23: −0.5 % vs 0.0 %; live −0.45 % vs +0.08 %): pf1
+  ranks thin names first (its depth term), and the thin names' edge was mostly fills a resting sell cannot get. The model
+  was FITTED on those fills (GF-54 … GF-69), so its ranking inherits the artefact.
+- **What survives:** the deep names (≥ \$10M dv60_med: +0.47 … +0.55 %, untouched by the fill rule) and the whole
+  pool at +0.41 % (2024–26 +0.56 %). ⏭ Refit pf1 on the realistic outcome, out of sample (fit ≤ 2023, test 2024 → live).
+
+## GF-74 — model v4 refit on realistic fills: pf1 does not hold out; the gap and the CROWD do (2026-12-05, user)
+
+`scripts/equity/gapfader_refit_v4.py` → `data/equity/gapfader/refit_v4.md` (`v4/trades_dv{2,10}M.parquet`, `v4/models.json`):
+today's rule without a pf1 gate (pre-open ≤ −5 %, LOO −4 %), dv60_med ≥ \$2M / ≥ \$10M, outcome = GF-73's litvol1s; v3's
+machinery with the gap continuous (M1: lm60, lrv60, rv5_60, g = −gap_pre; M2: + QQQ's pre-open gap); fit 2016–23, test
+2024 … 2026-09 and the live period. (231 rows v3 had at pf1 ≤ 0, all ≥ \$10M, fill-scored here.)
+
+- **The refit pf1 does not hold out:** within-day top half − bottom half of M2: fit +0.32 … +0.39 pp, 2024–26 −0.05 pp,
+  live −0.52 pp; its test quintiles are not monotone (≥ \$10M: Q1 +0.24 · Q2 +0.83 · Q3 +0.57 · Q4 +0.17 · Q5 +0.18 %).
+  v3 picks no better than random either.
+- **The gap does:** within a day the deeper half beats the shallower by +0.60 pp (fit, ≥ \$2M) / +0.22 pp (2024–26),
+  positive on ≈ 58 % of days; top N by depth beats a random N in every era (top 5, ≥ \$2M, 2024–26: +0.51 vs +0.38 %).
+- **The edge is on CROWDED days** (the day's eligible count; ≥ \$10M, per trade): 1–2 +0.07 / +0.24 % · 3–5 −0.07 /
+  −0.17 % · 6–10 +0.44 / +0.47 % · > 10 +0.89 / +0.58 % (2016–23 / 2024–26). A market-wide gap reverts; a lone gap
+  (news) does not.
+- ⚠ Pick vs pool: the pool's mean is trade-weighted (crowded days dominate); a daily top-N is day-weighted — compare a
+  pick with a RANDOM N a day, never with the pool.
+
+## GF-75 — the market-gap system: trade crowded days, the deepest gaps first (2026-12-05, user)
+
+`scripts/equity/gapfader_crowd.py` → `data/equity/gapfader/crowd.md`. Candidates at 09:29:25: dv60_med ≥ the floor, pre-open
+≤ −5 %; n = the day's count (filled or not); the deepest M get a LOO at −4 %; GF-74's realistic outcome; a fixed daily
+budget split over the filled picks.
+
+**dv60_med ≥ \$10M, n ≥ 6, the deepest 12, by year** (trades · mean · PF): 2018 58 · +2.04 % · 5.11 · 2019 19 · +1.41 · 10.7 ·
+2020 263 · +1.53 · 2.79 · 2021 151 · +1.44 · 2.86 · **2022 265 · −0.00 · 1.00 · 2023 60 · −0.27 · 0.86** · 2024 84 · +0.75 ·
+1.59 · 2025 254 · +0.65 · 1.57 · 2026 476 · +0.41 · 1.32. 2026 by month: Feb +1.90 · Mar +0.61 · Apr +1.21 · May −0.84 ·
+Jun +0.11 · Jul +0.01 · Aug +1.69 · Sep +0.93 · Oct +0.27 · Nov +0.01 · Dec (to 12-04, 12 trades) −1.77.
+Ungated (n ≥ 1) the same pick: 2020 +1.02 · 2021 +0.78 · 2022 −0.27 · 2023 −0.56 · 2024 +0.49 · 2025 +0.42 · 2026 +0.24.
+
+- **The gate chosen on 2016–23 holds in 2024–26:** n ≥ 6 lifts the per-trade mean and PF in both (≥ \$10M, M = 12: 2016–23
+  +0.39 % / 1.27 → +0.93 % / 1.82; 2024–26 +0.40 / 1.30 → +0.65 / 1.58), at fewer days (2024–26: 335 → 74 days) — on a
+  fixed daily budget the ungated book makes more in total (its quiet days are ≈ +0.2 %), the gated one far more per trade
+  and per unit of risk. QQQ's pre-open gap ≤ −0.5 % is a similar gate (2016–23 +0.87 %, 2024–26 +0.62 %).
+- **Regimes:** flat in 2022–23 even gated; the live period (10-26 … 12-04) ≈ flat for every setting (gated, ≥ \$10M, M = 12:
+  +0.19 %, PF 1.12, 140 trades) — the system's current stretch is a weak one, like 2022–23, not a broken model.
+- **Against today's Oms (v3 pf1 top N, realistic fills):** 2021–23 −0.5 … −0.6 %, live −0.45 %.
+
+## GF-76 — the market-gap system on a POINT-IN-TIME universe: + NYSE, + delisted names, rvol and depth variants (2026-12-05, user)
+
+⚠ **Survivorship in GF-72 … GF-75:** their pools joined `listing_2026-10-17.parquet` with an INNER join, dropping every
+ticker no longer listed in 2026-10 (54,911 of the census's gap-downs ≤ −4 %; the GF-54 book had kept unknown listings).
+`scripts/equity/gapfader_ext.py` → `data/equity/gapfader/ext.md` (`ext/candidates.parquet`) takes the listing from the
+TAPE of each candidate's own prints that day (bulk trades 09:30–09:40, the mode: A = NYSE, B = NYSE American, C = Nasdaq),
+so delisted names stay in and NYSE is testable. NYSE decides at 09:28:00 (its LOO cutoff: volume to 09:28, the proxy VWAP
+09:27–09:28). Otherwise GF-75: n ≥ 6 candidates that day in the variant's universe, the deepest 12, realistic fills.
+53,908 candidates (pre-open ≤ −5 %, dv60_med ≥ \$2M): XNAS 30,666 · XNYS 23,210 · XASE 32.
+
+| variant (Nasdaq + NYSE American unless said) | 2016–23 mean · PF · n | 2024 … 2026-09 | live 10-26 … 12-04 |
+|---|---|---|---|
+| **≥ \$10M, rvol < 0.02 (GF-75's design)** | **+0.68 % · 1.51 · 1,051** | **+0.65 % · 1.55 · 673** | +0.19 % · 1.12 · 140 |
+| ≥ \$10M, rvol < 0.05 | +0.30 · 1.18 | +0.30 · 1.20 | +0.30 · 1.19 |
+| ≥ \$10M, no rvol gate | +0.01 · 1.00 | +0.20 · 1.11 | +0.25 · 1.13 |
+| \$5–10M alone, rvol < 0.02 | +1.16 · 2.30 · 240 | +1.32 · 2.91 · 115 | +1.51 · 2.49 · 15 |
+| \$2–5M alone, rvol < 0.02 | +0.77 · 1.53 · 295 | +0.96 · 2.09 · 111 | −0.44 · 0.35 · 9 |
+| ≥ \$5M merged, rvol < 0.02 | +0.42 · 1.26 | +0.54 · 1.39 | +0.08 · 1.05 |
+| ≥ \$2M merged, rvol < 0.02 | +0.10 · 1.05 | +0.55 · 1.37 | −0.10 · 0.95 |
+| + NYSE, ≥ \$10M, rvol < 0.02 | +0.08 · 1.05 | +0.04 · 1.03 | −0.15 · 0.92 |
+| NYSE only, ≥ \$10M, rvol < 0.02 | +0.16 · 1.11 · 950 | −0.02 · 0.99 · 523 | +0.46 · 1.39 · 96 |
+
+- **The design survives the survivorship fix:** 2024–26 unchanged (+0.65 %), 2016–23 +0.93 → +0.68 % (the bias sits in the
+  older years, when more names delisted).
+- **The premarket rvol gate is load-bearing:** < 0.05 halves the edge, no gate erases it — the weak premarket is the premise.
+- **NYSE does not revert like Nasdaq:** adding it pulls both eras to ≈ 0; NYSE alone is flat across 2016–26.
+- **\$5–10M is strong ALONE** (both eras PF 2.3–2.9) but merging it into the ≥ \$10M pool HURTS (2016–23 +0.68 → +0.42 %):
+  merged, the bands compete for the 12 slots and change the crowd count. ⏭ A separate \$5–10M sleeve (its own gate and
+  slots) is the next test. \$2–5M is weaker and negative live (9 trades): left out.
+
+## GF-77 — the FLUSH-DAY TIER: the \$5–10M names only when the whole market flushes (2026-12-05, user)
+
+**Why GF-76's merge hurt** (user: "Why wouldn't merging them improve the edge?"): the \$5–10M band's +1.16 / +1.32 % ALONE
+came from its own gate (≥ 6 in the band) opening only on extreme days — the median such day had 51–54 eligible gap-downs
+over all depths (a normal gated day 9–10); 34 days in 2016–23, 17 in 2024–26. On ordinary gated days its names were worse
+and, being thinner, deeper — so they won the depth ranking and DISPLACED better ≥ \$10M picks: 2016–23 the merge's \$5–10M
+trades −0.17 % (193) for displaced ≥ \$10M picks worth +1.28 % (160); 2024–26 +0.33 % for +0.82 %. The merge also added
+moderately crowded days (2016–23 +0.25 … +0.30 %).
+
+`scripts/equity/gapfader_flush_tier.py` → `data/equity/gapfader/flush_tier.md`. Base sleeve every gated day (Nasdaq/AMEX
+≥ \$10M, rvol < 0.02, n_hi ≥ 6, the deepest 12); on FLUSH days (n_all ≥ T, every depth ≥ \$2M) either + the deepest K
+\$5–10M names, or the base widened to 20.
+
+| variant | 2016–23 | 2024 … 2026-09 | live 10-26 … 12-04 |
+|---|---|---|---|
+| base only | +0.68 % · 1.51 · 1,051 | +0.65 % · 1.55 · 673 | +0.19 % · 1.12 · 140 |
+| **T 30: + deepest 12 \$5–10M** | **+0.74 % · 1.58 · 1,306** | **+0.76 % · 1.69 · 775** | **+0.33 % · 1.22 · 164** |
+| … the added 12 alone | +0.99 % · 1.98 · 255 | +1.45 % · 3.68 · 102 | +1.13 % · 2.20 · 24 |
+| T 30: + deepest 6 \$5–10M | +0.73 · 1.56 | +0.73 · 1.65 | +0.37 · 1.25 |
+| … the added 6 alone | +1.10 · 2.02 · 156 | +1.65 · 4.09 · 61 | +1.64 · 3.63 · 20 |
+| T 40: + deepest 12 | +0.75 · 1.60 | +0.73 · 1.65 | +0.32 · 1.21 |
+| T 15: + deepest 12 (too loose) | +0.70 · 1.54 | +0.71 · 1.62 | +0.25 · 1.16 |
+| T 30: base widened to 20 | +0.75 · 1.61 | +0.65 · 1.56 | +0.09 · 1.06 |
+| … the added ≥ \$10M slots alone | +1.09 · 2.25 | +0.65 · 1.63 | −0.22 · 0.83 |
+
+- **The flush tier is additive and holds out of sample:** chosen on 2016–23 (T 30–40, K 6–12), its added trades make
+  +1.45 … +1.88 % in 2024–26 and +1.1 … +1.7 % live (small n). Widening the ≥ \$10M sleeve instead does not hold (2024–26
+  +0.65, live −0.22 %): on a flush day it is the THINNER names that rebound hardest.
+- **Spec candidate (GF-77):** Nasdaq/AMEX, rvol < 0.02, the pre-open VWAP gap ≤ −5 %, LOO at −4 %; base = ≥ \$10M on days
+  with ≥ 6 eligible, the deepest 12; flush tier = + the deepest 12 \$5–10M when the day has ≥ 30 eligible (every depth
+  ≥ \$2M); equal weight; the target at 50 % of the gap from 09:30:01, else the 10:00 exit. Realistic-fill expectancy:
+  +0.74 % / PF 1.58 (2016–23), +0.76 % / 1.69 (2024 … 2026-09), +0.33 % / 1.22 (the live period).
+
+## GF-78 — the production model on the new design: ln(gap) is the only term that holds out (2026-12-05, user)
+
+`scripts/equity/gapfader_model_v5.py` → `data/equity/gapfader/model_v5.md`. Rows: every FILLED candidate of GF-77's base days
+(≥ \$10M) and flush days (≥ \$5M), pre-open ≤ −5 %, realistic outcome — 6,351 (fit 2016–23 3,944 · 2024 … 2026-09 2,012 ·
+live 395). v3's GLM machinery (logit p, log W, log L; the prediction = p·W − (1 − p)·L, the expected %) and a plain OLS,
+on T1 ln g · T2 + lm60, lrv60, rv5_60 · T3 + ln n_all (the crowd) · T4 gap bands (−7/−10/−15) + depth, rvol, crowd.
+
+| model (fit 2016–23) | 2024–26 Q1 → Q5 realised | live Q1 → Q5 | within-day top − bottom (2024–26 · live) | Sharpe/day 2024–26 (equal · sized) |
+|---|---|---|---|---|
+| **T1 ln gap (GLM = OLS = depth ranking)** | **+0.23 → +1.71 %** | **+0.15 → +0.91 %** | **+0.38 · +0.19 pp** | **0.263 · 0.267** |
+| T2 + depth, rvol (GLM) | +0.69 → +0.82 | +0.77 → −0.19 | +0.35 · −0.07 | 0.240 · 0.251 |
+| T3 + crowd (GLM) | +0.58 → +0.92 | +0.67 → −0.11 | +0.42 · +0.24 | 0.254 · 0.255 |
+| T4 bands + depth, rvol, crowd (GLM) | +0.51 → +0.94 | +1.04 → +0.39 | +0.38 · −0.41 | 0.223 · 0.252 |
+
+- **Only the gap generalises;** depth, rvol and the crowd help in the fit years and flatten or invert the ranking after
+  (they stay as GATES — GF-76/77 — not as rankers). A linear model in ln(gap) ranks exactly like sorting by the gap.
+- **Its calibration drifts:** fitted on 2016–23 it predicts +0.64 … +0.85 % across the quintiles; 2024+ realised +0.23 …
+  +1.71 % — the gap's payoff steepened (as GF-77's threshold table: −7 % ≫ −5 % in 2024–26, ≈ in 2016–23).
+- **Model sizing adds nothing** (Sharpe/day 0.263 equal vs 0.267 sized).
+- **Production:** rank by the gap; equal weight; threshold −7 % (GF-77 follow-up: per trade +0.97 / +1.24 / +0.63 % in
+  2016–23 / 2024–26 / live vs −5 %'s +0.76 / +0.70 / +0.30; on a fixed daily budget +11 / +21 %/yr vs +10 / +16 %, Sharpe/day
+  0.23–0.25 vs 0.27). If L2 needs an expected value per signal: a per-gap-band table of the realistic mean, refit on a
+  rolling recent window, not a feature model.
+- **AMEX** (GF-73's scored pool, realistic, no crowd gate; 310 trades in 10 years): ≥ \$5M +0.26 % (Nasdaq +0.52), \$2–5M
+  +0.54 % (Nasdaq +0.19); 2016–23 −0.08 %, 2024+ +0.74 % — no distinct edge either way; with the pre-open VWAP as the
+  estimator they cost nothing, so they trade under the same rules.
+
+## GF-79 / GF-80 — capacity, ranking and sizing by gap band; one crowd gauge (2026-12-05, user)
+
+`scripts/equity/gapfader_capacity.py` → `capacity.md` (GF-79) · `scripts/equity/gapfader_pf1_bands.py` → `pf1_bands.md` (GF-80).
+GF-77's universe, the pre-open gap ≤ −7 % to trade (the counts at −5 %), capacity K names a day, a fixed daily budget split
+by the weights (per year = Σ day returns / years; Sharpe/day over the days traded). Bands −7…−10, −10…−15, < −15 %.
+
+**The base gate — one gauge?** (user: "Does the base sleeve also use every depth ≥ \$2M?" — no: n_hi counts ≥ \$10M names,
+the flush gauge n_all every depth ≥ \$2M). K = 12, depth, equal: n_hi ≥ 6 9.95 %/yr · 0.21 (2016–23), 21.0 · 0.25 (2024–26);
+n_all ≥ 6 14.0 · 0.13 → 13.0 · 0.10 (best in-sample by %/yr, fails out of sample: it admits thin-only crowds); n_all ≥ 20
+8.3 · 0.53 → 8.4 · 0.35 (best Sharpe, rare). **n_hi ≥ 6 stays.**
+
+**Kelly (μ/σ²) by band** (GF-79; user: "Forget the Kelly criterion. It's too affected by big losses"): it ranks −7…−10 %
+first and stakes < −15 % least; dropped.
+
+**pf1 = PF − 1 by band** (GF-80; units = pf1 UNCLIPPED — L2 has no floor since 11-19, no ceiling here; pf1 ≤ 0 = no
+position, no slot). Fixed (2016–23): −7…−10 % 0.98 · −10…−15 % 0.55 · < −15 % 0.19. Rolling (the 730 days before each day):
+−10…−15 % 0.25 (2024-01) → 3.48 (2025-01) → 3.00 (2026-01); < −15 % 0.18 … 0.30 since 2021.
+
+| K = 4 (%/yr · Sharpe/day) | 2016–23 | 2024 … 2026-09 | live (0.11 yr) |
+|---|---|---|---|
+| depth rank, equal | 8.3 · 0.16 | 22.3 · 0.26 | 103 · 0.23 |
+| depth rank, pf1 fixed | 8.8 · 0.17 | 22.0 · 0.27 | 119 · 0.28 |
+| **pf1 rank + pf1 size, fixed** | **12.6 · 0.26** | 22.1 · 0.27 | 81 · 0.23 |
+| pf1 rank + pf1 size, rolling (unclipped) | 11.1 · 0.24 | 25.8 · 0.28 | 103 · 0.25 |
+| **pf1 rank (rolling), equal size** | 11.1 · 0.23 | **27.7 · 0.33** | 107 · 0.26 |
+
+K = 6 … 12 the same shape, the gaps narrower (K ≥ 8: the ranking barely matters).
+
+- **Ranking by band pf1 is what pays when capacity is tight:** it keeps the slots from the < −15 % names (pf1 0.18–0.30 in
+  every window since 2021).
+- **pf1 sizing needs a STABLE band pf1:** fixed values help a little (+0.01 … 0.03 Sharpe); the raw rolling ones are noisy
+  (a 2-year band pf1 of 3.48 puts 3–4× the capital there) and cost 2 %/yr and 0.04 Sharpe vs equal sizing in 2024–26 (with the
+  clip at 2 the rolling version was 27.2 · 0.32). ⏭ The rolling pf1 shrunk toward the long-run (50/50, or by band n).
+- On the user's "larger gaps have much higher edge": in pf1, −10…−15 % beats −7…−10 % in the recent regime (rolling 3.0–3.5
+  in 2025–26) but not in 2016–23 (0.55 vs 0.98); < −15 % is weak in every era.
+
+## GF-85 — Nasdaq's indicative opening price (NOII) is near-exact at 09:29:55 in every volume band (2026-12-06, user)
+
+> ⏭ GF-81 … GF-84 (depth-sized metrics, QQQ-relative + share gauge, the universe gauges and `share (0%) >= 50%`, the LOO at
+> the pre-open price) are still to be written up here; their outputs are in `data/equity/gapfader/`.
+
+User: *"I'd like to know if higher volume stocks have more reliable indicative auction price compared to the 2-10m ones we
+were focusing on in the old GapFader?"* — and the worry: are the good setups in stocks that open BELOW the indicated price?
+Data: 22 Nasdaq TotalView-ITCH sample days 2019-01 … 2026-06 (`data/noii/`, the NOII 'I' and cross 'Q' messages; 2022-05-09
+is NOII-only and left out), 61,604 Nasdaq stock-days with an opening cross. `scripts/equity/gapfader_noii.py` →
+`data/equity/gapfader/noii.md`. err = NOII near price / the cross − 1 (> 0 = opened below the indication); bands by dv60_med;
+pre = the 1s VWAP 09:28:30 … 09:29:30 (the v4 window).
+
+**The indication at 09:29:55 vs the cross** (|err| median / p90, %; share opened below / above the indication):
+
+| band | every stock | gap-downs ≤ −5 % | v4 depth ≤ −7 % |
+|---|---|---|---|
+| < \$2M | 0.00 / 0.36 · 13 % / 15 % | 0.00 / 0.85 · 12 % / 21 % | 0.00 / 1.02 · 14 % / 20 % |
+| \$2–10M | 0.00 / 0.23 · 19 % / 22 % | 0.00 / 0.51 · 14 % / 33 % | 0.00 / 0.70 · 16 % / 29 % |
+| \$10–50M | 0.06 / 0.22 · 24 % / 28 % | 0.13 / 0.62 · 15 % / 46 % | 0.08 / 0.59 · 17 % / 37 % |
+| ≥ \$50M | 0.06 / 0.22 · 27 % / 28 % | 0.13 / 0.48 · 31 % / 31 % | 0.10 / 0.49 · 32 % / 29 % |
+
+- **Every band is reliable at :55; volume buys nothing above \$2M.** \$2–10M and ≥ \$10M have the same tails (p90 ≈ 0.5–0.7 %
+  on the v4 gap-downs, |err| > 1 % in 2–6 %). Only < \$2M has a fat tail (p90 1.0 %, > 1 % in 11 %). 09:29:30 is about 1.5×
+  worse than :55 (p90 0.36 vs 0.22 on every stock); :55 → :59 adds nothing.
+- **The surprise is upward, not downward:** on gap-downs ≥ \$10M the cross opens ABOVE the :55 indication about 2–3× as often
+  as below (late buy interest), but by tiny amounts (median 0.00).
+- **Where volume DOES matter — the pre-open VWAP → the cross (median):** < \$2M **+2.13 %**, \$2–10M +0.23 %, \$10–50M +0.03 %,
+  ≥ \$50M −0.03 %. The thin names open well above their pre-open price, so a limit there misses (the old GapFader's
+  missed-fill problem); the ≥ \$10M names open at it.
+- **A limit at L = pre × (1 − k) sent at 09:29:55, predicted = near ≤ L:**
+
+| sample | k | fills (cross ≤ L) | predicted | precision | recall | cross vs L when filled (median) |
+|---|---|---|---|---|---|---|
+| v4 ≤ −7 %, ≥ \$10M (n 91) | 0 | 51 % | 45 | 93 % | 91 % | −0.48 % |
+| | −0.5 % | 24 % | 24 | 79 % | 86 % | −0.31 % |
+| v4 ≤ −7 %, \$2–10M (n 63) | 0 | 37 % | 24 | 92 % | 96 % | −0.68 % |
+| v4 ≤ −7 %, < \$2M (n 391) | 0 | 29 % | 128 | 89 % | 99 % | −1.31 % |
+| GapFader pool (rvol < 0.02), ≥ \$10M (n 57) | 0 | 35 % | 22 | 91 % | 100 % | −0.62 % |
+
+  ~90 % precision and recall at k = 0, against the IBKR tick 35 we recorded live at 09:29:35 (precision 72 %, recall 85 %):
+  the gain is the LATENESS (and a fresh, held subscription), not the volume band. Deeper limits (k ≥ 1 %) fill rarely in
+  ≥ \$10M (7 %) and the indication is weaker there (precision 50–70 %, n < 20).
+- **Paired dollar volume at :55 (gap-downs):** \$2–10M median \$139k (p10 \$17k); \$10–50M \$450k (p10 \$24k); ≥ \$50M \$3.2M
+  (p10 \$13k). A few-\$k order is small against the median but not against the p10 — our own order's impact on the cross is
+  untested.
+- Caveat: 22 days; the v4 ≥ \$10M cells are 57–91 names.
+
+## GF-86 — the research `open` was Massive's daily bar, not the cross; re-scored on the cross print (2026-12-06, user)
+
+Found checking IBKR's indicative price against the Nasdaq cross: the live setups QLYS 11-10 / EQPT 11-10 / HUT 11-25 had
+research opens +1.96 / +2.74 / +1.13 % above IBKR's 09:29:55 indication, but the actual cross was only +0.19 / +0.69 /
++0.14 % above it (all 14 live setups crossed 0.00 … +0.69 % above the indication; IBKR's tick 14 `open` = the cross print
+every time). The candidates' `open` is Massive's daily-bar open (data/v2/daily_prices), which the book used for the FILL
+(filled iff open ≤ the limit) and the ENTRY. User: *"We need to use the actual cross from here on out."* And (same day): v4
+is **Nasdaq only** — AMEX dropped (a tiny share of the setups, unreliable data).
+
+THE CROSS: the listing market's official-open print, condition 16 on the listing exchange (Massive ids: Nasdaq 12, NYSE 10,
+NYSE American 1), from the trades tape. `scripts/equity/gapfader_cross_px.py` → `ext/cross.parquet` (48,314 of 53,908 pool
+rows; every one of the 3,069 v4 rows) and `data/equity/gapfader/cross_px.md`.
+
+| sample | n | daily open = cross | mean diff | \|diff\| p90 |
+|---|---|---|---|---|
+| pool, Nasdaq | 30,666 | 67 % | +0.04 % | 0.69 % |
+| pool, NYSE | 17,616 | 44 % | +0.13 % | 1.79 % |
+| v4 (Nasdaq, ≥ \$10M, rvol < 0.02, ≤ −7 %) | 3,069 | 79 % | +0.06 % | 0.53 % |
+
+By year (v4): 89–92 % equal in 2016–19, 70–72 % in 2021–23, 63 % in 2026 (p90 0.96 %).
+
+**The v4 book re-scored** (fill and entry at the cross; ⚠ the target and the exit are still those scored from the daily open —
+an approximation; units = depth / 5 %):
+
+| limit | gate | era | fills open → cross | net open → cross | PF open → cross | trade % open → cross |
+|---|---|---|---|---|---|---|
+| LOO at −4 % | none | all | 2,942 → 2,944 | 4,311 → 4,741 | 1.50 → 1.56 | 0.72 → 0.77 |
+| LOO at −4 % | share (0%) ≥ 50% | all | 2,240 → 2,242 | 4,631 → 4,891 | 1.92 → 1.98 | 1.01 → 1.05 |
+| | | 2024–26 | 532 → 533 | 1,315 → 1,332 | 2.52 → 2.58 | 1.23 → 1.24 |
+| pre-open price | none | all | 1,344 → 1,372 | 3,034 → 3,187 | 1.75 → 1.75 | 1.03 → 1.05 |
+| pre-open price | share (0%) ≥ 50% | all | 972 → 979 | 2,947 → 3,039 | 2.34 → 2.32 | 1.37 → 1.40 |
+| | | 2016–23 | 742 | 2,146 → 2,280 | 2.18 → 2.23 | 1.29 → 1.35 |
+| | | 2024–26 | 211 | 684 → 707 | 2.80 → 2.87 | 1.52 → 1.59 |
+| | | live | 17 → 22 | 106 → 44 | 24.4 → 1.55 | 2.92 → 1.26 |
+
+- **The wrong open was NOISE, not a bias in our favour:** on the cross the book is the same or slightly BETTER (the daily
+  open sits +0.06 % above the cross on average, so the cross is a cheaper entry). The LOO at −4 % barely changes its fills
+  (the limit is far from the open); the pre-open-price limit churns ~13 % of its fills (63 only by the daily open, 70 only
+  by the cross, gated) at the same net.
+- The live era's 24.4 → 1.55 is 17 → 22 fills: the 5 fills only the cross gives lost. Too few to read.
+- ⏭ Re-score properly: the target and the exit from the cross (GF-73's lit pass with tgt = cross + ½ (pc − cross)).
