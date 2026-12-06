@@ -3148,3 +3148,258 @@ an approximation; units = depth / 5 %):
   by the cross, gated) at the same net.
 - The live era's 24.4 → 1.55 is 17 → 22 fills: the 5 fills only the cross gives lost. Too few to read.
 - ⏭ Re-score properly: the target and the exit from the cross (GF-73's lit pass with tgt = cross + ½ (pc − cross)).
+
+## GF-87 — v4's entry and sizing: gate on the indication vs the pre-open price; size by it (2026-12-06, user)
+
+User: *"Would we be better of sizing based on the 9:29:55 indicative price as a pure gap, or should we use the difference
+between the pre-open price and the indicative price as our sizing feature ... Maybe we'd be better of raising the threshold
+to -5 or even -4% and combine that with the larger differential."* A new pool built for it (`gapfader_v4data.py` →
+`data/equity/gapfader/v4/pool.parquet`): Nasdaq, dv60_med ≥ \$10M, rvol < 0.02, the pre-open gap (1s VWAP 09:28:30..09:29:30)
+≤ −3 %, 60,417 names; every name ENTERED AT THE ACTUAL CROSS (the official-open print, GF-86) and its target / exit scored
+from the cross (GF-73's rule). The cross stands in for the 09:29:55 indication (GF-85: median error 0.00 %, p90 0.52 %);
+⭐ perturbing the stand-in by the measured NOII error changes nothing (PF and per-unit within ±0.06 in every system).
+g_ind = the gap at the indication, diff = the indication / the pre-open price − 1. `scripts/equity/gapfader_v4_sizing.py` →
+`data/equity/gapfader/v4_sizing.md`.
+
+**The grid (mean trade %, share (0%) ≥ 50 % days):** within every pre-open band the trade improves as diff falls, and
+**diff > +1 % (the auction prices it above the pre-open) loses in every band and both eras**. 2024–26: −10…−7 % runs
++0.15 (diff > +1) → +0.61 / +1.07 / +2.36 / +2.86 (−0.5…0 / −1…−0.5 / −2…−1 / −4…−2); the −4…−3 % band is ≈ 0 whatever
+diff; −5…−4 % pays only at diff ≤ −1 %; < −15 % is weak unless diff < −4 %.
+
+**Least squares (fit 2016–23, gated):** both carry information — g_ind + diff: −0.062 / pp (t −11.4) and −0.064 / pp
+(t −8.3). Out of sample (corr with the 2024–26 trades) g_ind ALONE is best (0.12) and diff alone worst (0.02): diff is a
+GATE more than a slope.
+
+**The systems** (share (0%) ≥ 50 %; units: a −5 % gap or a −1 % diff = 1; no daily cap):
+
+| system | 2016–23 per unit / PF | 2024–26 trades · per unit / PF · months + | live per unit / PF |
+|---|---|---|---|
+| A pure gap g_ind ≤ −5 %, units −g_ind/5 % | 0.65 / 1.52 | 2,177 · 0.71 / 1.69 · 72 % | 0.46 / 1.55 |
+| A pure gap g_ind ≤ −7 % | 0.83 / 1.58 | 599 · 1.33 / 2.13 · 77 % | 0.55 / 1.45 |
+| B pre-open g_pre ≤ −7 %, units −g_pre/5 % (the 12-05 plan) | 0.61 / 1.44 | 798 · 0.89 / 1.99 · 69 % | 0.42 / 1.41 |
+| C g_pre ≤ −4 % & diff ≤ −1 %, units 1 − diff/1 % | 1.49 / 2.22 | 342 · 1.09 / 1.90 · 72 % | 0.71 / 1.50 |
+| C g_pre ≤ −5 % & diff ≤ 0, units 1 − diff/1 % | 1.37 / 2.14 | 863 · 0.94 / 1.85 · 72 % | 0.85 / 2.04 |
+| C g_pre ≤ −7 % & diff ≤ 0 | 2.06 / 2.65 | 261 · 1.93 / 2.72 · 70 % | 1.53 / 2.01 |
+| D g_pre ≤ −5 % & diff ≤ 0, units −g_ind/5 % | 0.99 / 1.80 | 863 · 1.03 / 2.01 · 75 % | 0.56 / 1.61 |
+| D g_pre ≤ −7 % & diff ≤ 0 | 1.37 / 2.03 | 261 · 1.87 / 2.75 · 77 % | 0.63 / 1.36 |
+
+- **The diff ≤ 0 gate is the big lever:** at −7 % it takes the pre-open system from 0.89 to 1.87–1.93 per unit in 2024–26
+  (PF 1.99 → 2.72–2.75). ⭐ A plain limit AT THE PRE-OPEN PRICE is this gate by construction (it fills iff the cross ≤ the
+  pre-open): the "missed fills" were the losers.
+- **Sizing within the gate:** by diff (C) clearly better in 2016–23 (1.37 vs 0.99 per unit at −5 %), a tie in 2024–26
+  (0.94 vs 1.03; 1.93 vs 1.87 at −7 %). Both features matter (the least squares) → ⏭ size on both.
+- **The threshold:** deeper beats a bigger differential — −7 % & diff ≤ 0 (1.93 / 2.72) over −4 % & diff ≤ −1 % (1.09 /
+  1.90) in 2024–26. −3 % does not work (C −3 % & diff ≤ 0: 0.24 / 1.25).
+
+## GF-88 — the v4 model (win rate, mean win, mean loss): the INDICATIVE depth carries it; a cross above the pre-open is penalised (2026-12-06, user)
+
+User: a p / W / L model *"using both of those features ... We should be gating on the mean return. There is no need to have
+a -7% gap with a shallow indicative price differential as the threshold when -4 or -3% with a deep indicative price
+differential would do just as well"*; *"does a pre-open gap of let's say -6% with an indicative price of -9% do better than a
+pre-open gap of -9% and the indicative price of -9%"*; *"use 3 features ... and see ... how much each feature is worth"*.
+`scripts/equity/gapfader_v4_model.py` → `data/equity/gapfader/v4_model.md`. GF-87's pool, share (0%) ≥ 50 % days (43,056
+rows), GF-78's machinery (logit p, log-link W and L by IRLS, standardised terms, fit 2016–23).
+
+**The three features are two:** ln(1 + ind) = ln(1 + pre) + ln(1 + diff) exactly — the third adds nothing a model can use.
+Fitted: li = ln(depth at the indication), the differential split at 0 (dn below the pre-open, dp above it).
+
+**What each is worth (M2, standardised β):** the indicative depth drives W (+0.66) and L (+0.50) — a deeper indication =
+a farther target, bigger wins AND bigger losses, the mean rising with depth; the win rate is flat (~0.61–0.62).
+**dn (indication below the pre-open) adds ~nothing** once the indicative depth is in (p +0.007, W −0.012, L 0.000).
+**dp (indication ABOVE the pre-open) is penalised** (p −0.043, L +0.124). The model's mean (%): pre/ind −4/−4 0.21 ·
+−4/−8 0.58 · −6/−6 0.37 · **−6/−9 0.65 vs −9/−9 0.61** · −12/−12 0.84 · −9/−8 (diff +1.1) 0.36 · −6/−5 0.18.
+
+**The user's −6 / −9 vs −9 / −9, realised** (mean % · PF · n, share (0%) ≥ 50 %):
+
+| indication | era | pre < −8 | pre −8…−6.5 | pre −6.5…−5 | pre −5…−3 |
+|---|---|---|---|---|---|
+| −11…−8 % | 2016–23 | +0.20 · 1.13 · 967 | +0.53 · 1.47 · 294 | −0.01 · 0.99 · 129 | −0.08 · 0.94 · 104 |
+| −11…−8 % | 2024–26 | +1.10 · 1.99 · 180 | +2.10 · 5.31 · 55 | +0.34 · 1.18 · 15 | |
+| −8…−6 % | 2016–23 | +0.02 · 1.01 · 282 | +0.38 · 1.38 · 950 | +0.14 · 1.12 · 924 | +0.19 · 1.18 · 371 |
+| −8…−6 % | 2024–26 | +0.95 · 2.24 · 61 | +0.63 · 1.68 · 301 | +0.69 · 1.77 · 291 | +0.52 · 1.45 · 80 |
+
+→ At the same indication a much shallower pre-open (a big differential) is NOT better — the moderate differential is
+best and the big one no better (worse in 2016–23). The indication's depth is what pays; the pre-open matters through
+one thing: the indication must not sit above it.
+
+**Gating on the predicted mean** (units = PF−1, mean 1 on 2016–23's gated-in trades; 2024–26):
+
+| model | mean ≥ 0.5 %: trades · per unit / PF | mean ≥ 0.75 % | mean ≥ 1.0 % |
+|---|---|---|---|
+| M0 indicative depth only | 425 · 1.49 / 2.26 | 140 · 1.98 / 2.28 | 58 · 2.04 / 2.07 |
+| M2 indicative depth + diff | 364 · 1.55 / 2.34 | 92 · 2.48 / 2.78 | 34 · 3.09 / 3.36 |
+| M3 pre-open depth + diff | 391 · 1.45 / 2.33 | 108 · 2.26 / 2.58 | 45 · 3.22 / 3.82 |
+
+Calibration (2024–26 quintiles): all three alike; M0's Q5 − Q1 is the widest (0.59 pp). M2 at mean ≥ 0.75 % takes shallow
+pre-opens only with a deep differential (−4…−3 % pre: 23 trades, all diff < −4 %) — the user's point, but through the
+indicative depth. ⚠ The pool's floor is the PRE-OPEN gap ≤ −3 %: names shallower pre-open with a deep indication are
+missing; if the indication is what counts, the pool should be cut on it. Live (12 days): all models positive, small.
+
+## GF-89 — the differential as step flags: no step below 0 holds; the "0 % gate" is really a penalty on diff > +1 % at deep indications, and only in 2016–23 (2026-12-06, user)
+
+User: *"try putting some binary variables for differentials at 0.5,1,2,3% and see if the conclusions still hold that only the
+0% differential matters. It's hard to represent the differentials in log space"*. `scripts/equity/gapfader_v4_flags.py` →
+`data/equity/gapfader/v4_flags.md`. GF-88's data and GLM, the indicative depth (li) + nested steps: up (diff > 0), s05
+(≤ −0.5 %), s1 (≤ −1 %), s2 (≤ −2 %), s3 (≤ −3 %); standard errors from the Fisher information (quasi-scale for W / L).
+
+**The steps (fit 2016–23):** li dominates (W t +111, L t +34). Every step is small and mostly insignificant, with mixed
+signs: s1 lowers the win rate (t −2.5), s2 / s3 nudge W up (t +2.3 / +1.9); `up` raises both W and L. The implied mean at
+the median depth by band: up +0.07 · 0…−0.5 +0.07 · −0.5…−1 +0.10 · −1…−2 −0.08 · −2…−3 −0.01 · < −3 +0.13 — no
+ordering. 2024–26 alone and 2016–26 together: the same picture (within ±0.11 pp, no ordering).
+
+**Model-free: the depth-only model's residual (realised − predicted, %) by differential band:**
+
+| era | < −3 | −3…−2 | −2…−1 | −1…−0.5 | −0.5…0 | 0…+0.5 | +0.5…+1 | > +1 |
+|---|---|---|---|---|---|---|---|---|
+| 2016–23 | +0.29 (766) | −0.05 (587) | −0.20 (1493) | +0.06 (2020) | +0.04 (5267) | +0.08 (6060) | +0.05 (3127) | −0.09 (10494) |
+| 2024–26 | +0.15 (51) | +0.27 (121) | +0.04 (501) | −0.02 (899) | −0.17 (2403) | −0.07 (2943) | −0.02 (1370) | +0.01 (3794) |
+| 2016–23, ind ≤ −7 % | +0.28 (727) | −0.01 (384) | −0.17 (554) | −0.13 (418) | −0.05 (566) | −0.10 (476) | +0.06 (247) | **−1.50 (421)** |
+| 2024–26, ind ≤ −7 % | +0.11 (44) | +1.49 (48) | +0.62 (85) | +0.19 (72) | +0.59 (136) | +0.37 (106) | +0.58 (48) | +0.66 (60) |
+
+- **Given the indicative depth, a negative differential adds nothing consistent** at any threshold (flat or non-monotone
+  residuals; the < −3 % band's +0.29 in 2016–23 is not repeated by −3…−2 next to it).
+- **Neither is 0 % itself a step** at the median depth. The penalty GF-88's continuous dp found lives in ONE place: deep
+  indications (≤ −7 %) with diff > +1 % in 2016–23 (−1.50 pp on 421 trades — a pre-open far below the indication: the stock
+  already bounced into the cross). In 2024–26 the same cell is +0.66 on 60 trades.
+- So GF-87's "diff ≤ 0 doubles the per-unit" was mostly the gate selecting DEEPER INDICATIONS at a fixed pre-open threshold.
+  The feature is the indicative depth; the differential is at most a penalty for diff > +1 % at deep indications, era-dependent.
+
+## GF-90 — breadth is BOTH a confound and a real effect: at the same indicative depth, gap-downs work better when the market is weak (2026-12-06, user)
+
+User: *"does the breadth measure `shared(0%) >= 50%` matter if we added it as a feature or does the indicative price explain
+the performance? ... whether the setups work better because there are more deep gappers during selloffs or whether the
+gappers really do work better when the market is weak."* `scripts/equity/gapfader_v4_breadth.py` →
+`data/equity/gapfader/v4_breadth.md`. GF-87's pool on ALL days (59,508 rows), GF-88's GLM, breadth = GF-83's universe median
+pre-open gap; weak = median ≤ 0.
+
+**The confound is real:** names per day 250 on the broadest selloffs (median ≤ −1 %; 43 with an indication ≤ −7 %) vs ~10
+on up days (~1 at ≤ −7 %); and the deeper the indication, the more of it falls on weak days (72 % at −3…−5 % → 83 % at
+≤ −10 %, 2016–23).
+
+**But breadth adds beyond depth** (β (t), fit 2016–23 / 2024–26 alone):
+
+| term (M1: li + weak) | p | W | L |
+|---|---|---|---|
+| weak, 2016–23 | +0.546 (+23.3) | −0.073 (−8.2) | −0.107 (−5.8) |
+| weak, 2024–26 | +0.355 (+10.1) | −0.081 (−7.6) | −0.219 (−8.8) |
+
+— on a weak day a gap-down of the same indicative depth wins more often and loses less. Implied mean (M1, 2016–23): −5 %
++0.31 weak vs −0.31 other; −7 % +0.59 vs −0.18; −10 % +1.02 vs +0.07; −15 % +1.78 vs +0.55.
+**Model-free** (the depth-only model's residual by breadth WITHIN depth bands): 2016–23 every depth band is better on the
+weak side (e.g. ind −7…−10 %: −0.47 … −0.69 weak vs −0.73 … −1.12 other; ≤ −10 %: −0.17 on median ≤ −1 % vs −1.81 on
+0…+0.25); 2024–26 the broadest selloffs carry it (median ≤ −1 %: +0.69 at −7…−10 %, +1.72 at ≤ −10 %) and 0…+0.25 is bad
+(−0.87 / −2.14); **live: +0.06 on the 12 weak days vs −0.95 on the 17 others (599 rows)**.
+- M3's interaction (li × weak < 0: depth pays less on weak days) extrapolates to "deep names do better on up days" at
+  −15 %, which the model-free table contradicts (few deep rows on up days) — a functional-form artefact; not used.
+- The continuous median gauge (M2) mixes signs (p −, W +, L +): the FLAG is the cleaner term.
+→ Keep breadth IN THE MODEL (the weak flag next to the indicative depth) and gate on the predicted mean: on other days only
+the deepest indications clear a mean gate.
+
+## GF-91 — the breadth flag: one flag at 50 % is enough; the indicative-side share beats the pre-open one out of sample (2026-12-06, user)
+
+User: *"should we use the pre-open 1m vwap (at 9:29:30) or the indicative price (at 9:29:55) as the input feature for the
+flag ... a continuous term or maybe even a few binary flag features at 50,55,60 and up to 80"*; *"We should use the cross
+price as the stand in"*. `scripts/equity/gapfader_v4_breadth2.py` → `data/equity/gapfader/v4_breadth2.md`; the universe's
+per-stock prices cached in `universe60/open/`, the day gauges in `universe60/gauges_v4.parquet`.
+
+**The indicative-side gauge's stand-in.** The actual cross for the whole universe (~2,500 stocks a day) means reading every
+tape file whole: 6–8 h from the D: drive (`official_open_build.py`, stopped at 31 days → `cross/official_open_fullscan/`); a
+09:30–09:31 time filter is SLOWER (16–21 s vs 6–12 s a day: the row groups are by ticker, a light ticker's spans the day).
+For a breadth COUNT Massive's daily-bar open is as good as the cross — on the 22 NOII days (Nasdaq universe stocks) its
+share differs from the cross's by a mean 0.67 pp (max 1.9; the per-stock sign agrees 97.1 %) and from Nasdaq's 09:29:55
+indicative by 2.7 pp vs the cross's 2.2. (The first 1s bar after 09:30 is biased: 4.6 pp, max 12.4. The pre-open VWAP:
+8.3 pp, max 19.9.) Never for a fill (GF-86).
+
+**The forms** (GF-90's GLM: the indicative depth + the breadth term(s), all days, fit 2016–23):
+
+| breadth form | p log-lik gain: fit / 2024–26 | corr(pred mean, y): 2024–26 / live |
+|---|---|---|
+| depth only | 0 / 0 | 0.095 / 0.088 |
+| pre-open: weak flag | 277 / 39 | 0.108 / 0.199 |
+| pre-open: continuous | 244 / 42 | 0.112 / 0.184 |
+| pre-open: steps 50 … 80 (7) | 292 / 43 | 0.109 / 0.167 |
+| indicative: weak flag | 283 / **95** | **0.121** / 0.206 |
+| indicative: continuous | 294 / 82 | 0.117 / 0.165 |
+| indicative: steps 50 … 80 (7) | 309 / 96 | 0.122 / 0.214 |
+
+- **One flag at 50 % does it:** the steps add ~nothing out of sample for 6 more terms; above 50 their signs are mixed (the
+  ≥ 80 step shrinks both W and L — the broadest selloffs give smaller wins and smaller losses, not a better mean), and the
+  realised mean by share band (indications ≤ −5 %) is flat-noisy above 50 % with the break at 40–50 %.
+- **The indicative-side input is the better flag** (out-of-sample log-likelihood 95 vs 39; the flags disagree on 11 % of
+  days; weak by the indicative side 45 % of days vs 36 % by the pre-open). ⚠ It cannot be measured live as is: IBKR gives
+  100 auction lines, the universe is ~2,500 stocks. ⏭ Live-feasible candidates to test: the pre-open share measured LATER
+  (the last trade before 09:29:55 from the SIP feed), and the indicative share of a LIQUID SUBSET (the top ~50–100 names,
+  within IBKR's lines).
+
+## GF-92 — the live-feasible breadth flag: the LAST premarket trade before 09:29:55; a liquid subset's indication fails (2026-12-06, user)
+
+User: *"Let's test these two first"* (GF-91's ⏭). `scripts/equity/gapfader_v4_breadth3.py` → `data/equity/gapfader/v4_breadth3.md`;
+day gauges `universe60/gauges_v4_live.parquet`. Each = a weak flag (share at or below the previous close ≥ 50 %) in GF-90's
+model (the indicative depth + the flag, all days, fit 2016–23):
+
+| flag input | agrees with `ind` | log-lik gain: fit / 2024–26 / live | corr(pred, y): 2024–26 / live |
+|---|---|---|---|
+| pre (VWAP 09:28:30..09:29:30) | 89.2 % | 277 / 39 / 30 | 0.108 / 0.199 |
+| **pre_late (the last 1s bar before 09:29:55)** | 90.1 % | 281 / **49** / 30 | 0.110 / 0.199 |
+| pre_late_1m (VWAP 09:28:55..09:29:55) | 90.2 % | 280 / 46 / 30 | 0.108 / 0.200 |
+| ind — the whole universe's indicative side (reference, not live) | 100 % | 283 / 95 / 33 | 0.121 / 0.206 |
+| ind_top25 / top50 / top100 (the most liquid names) | 87–91 % | 258–275 / 8–19 / −4…0 | 0.088–0.098 / 0.04–0.07 |
+
+- **The liquid subset fails:** the top 25–100 names' indicative breadth is WORSE than the pre-open over the whole universe (and
+  inverts live: weak −0.18 vs other +0.71) — the signal is the broad universe's, not the index heavyweights'.
+- **The later pre-open helps a little:** the last trade before 09:29:55 (live: the SIP feed's latest price per stock, which
+  L1 already holds) gains 49 vs 39 out of sample; the rest of the gap to the reference (95) is not reachable live.
+- Model-free (indications ≤ −5 %): weak vs other, pre_late: 2016–23 +0.47 vs −0.05, 2024–26 +0.57 vs −0.04, live +0.43 vs
+  −1.04 — the pre-open flags and the reference agree on the sign of the effect everywhere.
+→ v4's breadth flag: **pre_late ≥ 50 %** (the universe's share at or below the previous close by the last premarket trade
+before 09:29:55).
+
+## GF-93 — the pool rebuilt on the CROSS gap: GF-88..92's conclusions hold; the breadth effect moves from the win rate to the loss size (2026-12-06, user)
+
+User: *"then we will do the rebuild cut on the indicative gap. We'll also rerun the experiment after the rebuild to see if it
+changes the conclusions any."* `scripts/equity/gapfader_v4data2.py` → `data/equity/gapfader/v4b/pool.parquet` (3 h 15 m):
+the universe enters if its pre-open gap ≤ −3 % OR its daily-bar open ≤ −2 % (the cheap net), rvol < 0.05; then the tape
+gives the actual cross (cond 16, the listing exchange) and the pool keeps **the cross gap ≤ −3 %** — 119,902 setups, of
+which 29,076 have a pre-open gap > −3 % (GF-87's pool could never hold them). Exits as GF-87 (scored from the cross).
+GF-87..92 rerun unchanged on it (`GF_POOL=data/equity/gapfader/v4b/pool.parquet`; results in `v4b/results/`), with one
+filter added to all six: **the setup must have a premarket print** (3,790 of the Nasdaq rvol < 0.02 rows have none — no
+pre-open price means no place on a 09:29:30 subscription list; it also left the differential undefined).
+
+**The gate on the predicted mean (GF-88; weak days, units = PF−1): old pool → new**
+
+| model | mean ≥ | 2016–23 trades · PF | 2024–26 trades · PF | live trades · PF |
+|---|---|---|---|---|
+| M0 the indicative depth | 0.50 | 3150 · 1.60 → 2800 · 1.63 | 425 · 2.26 → 337 · 2.40 | 49 · 1.41 → 40 · 1.34 |
+| M0 | 0.75 | 1679 · 1.85 → 1228 · 2.01 | 140 · 2.28 → 85 · 2.36 | 12 · 1.04 → 9 · 1.07 |
+| M2 depth + differential (split at 0) | 0.50 | 2822 · 1.75 → 2882 · 1.76 | 364 · 2.34 → 346 · 2.39 | 42 · 1.35 → 38 · 1.40 |
+| M2 | 0.75 | 1305 · 2.25 → 1303 · 2.25 | 92 · 2.78 → 97 · 2.61 | 8 · 1.48 → 7 · 1.63 |
+
+- **The depth slopes flatten** (W: li β 0.67 → 0.31, L 0.43 → 0.26): the old pool's slopes were set partly by names whose cross
+  was SHALLOWER than −3 % (clipped at 0.5 %). In the gate's range the books are the same.
+- **The differential (GF-89): unchanged.** No step below 0 holds; the depth-only residual by band is flat within ±0.15 % in
+  2016–23 and 2024–26; the diff > +1 % penalty at indications ≤ −7 % is again 2016–23 only (−1.40, n 421; 2024–26 +0.74).
+- **Shallow pre-open, deep cross** (weak days, pre_late): at the same cross depth they trade like the deep pre-open names
+  (e.g. cross −5…−4 %: pre −5…−3 % +0.25 · PF 1.32 · 3553 vs pre −2…−1 % +0.57 · 1.91 · 197 in 2016–23) — consistent with
+  "the differential adds nothing". They are few where the gate trades: of the setups crossing ≤ −5 % (2016–26), the pre-open
+  is ≤ −3 % for **92 %**, ≤ −2 % for 95 %, ≤ −1 % for 97 %; crossing ≤ −7 %: 95 / 97 / 98 %. A list cut at pre ≤ −2 % misses ~4 %.
+
+**Breadth (GF-90/92): the effect is real and holds, but it now works through the size of wins and losses, not the win rate**
+
+| | old pool | new pool |
+|---|---|---|
+| weak flag, fit 2016–23: p β (t) · W β · L β | +0.546 (+23.3) · −0.073 · −0.107 | +0.169 (+6.3) · −0.113 · −0.194 |
+| weak flag, 2024–26 alone: p · W · L | +0.355 · −0.081 · −0.219 | −0.015 · −0.108 · −0.300 |
+| implied mean at −7 % / −10 %: weak vs other | +0.59 vs −0.18 / +1.02 vs +0.07 | +0.39 vs +0.09 / +0.62 vs +0.24 |
+| model-free, indication ≤ −5 %, pre_late flag: 2016–23 · 2024–26 · live | +0.47 vs −0.05 · +0.57 vs −0.04 · +0.43 vs −1.04 | +0.45 vs +0.09 · +0.59 vs +0.05 · +0.45 vs −1.12 |
+| pre_late: win-rate log-lik gain fit / 2024–26 / live | 281 / 49 / 30 | 20 / −8 / 11 |
+| pre_late: corr(pred mean, y) 2024–26 / live (depth only: 0.093 / 0.087) | 0.110 / 0.199 | 0.102 / 0.198 |
+
+- The old pool's huge win-rate effect of breadth came from the shallow-cross names (a pre-open ≤ −3 % that crossed above −3 %
+  wins more often on weak days). Inside the cross ≤ −3 % pool, weak days give **smaller losses** (L β −0.19, 2024–26 −0.30,
+  t −11) and the win rate barely moves. The mean gain is ~+0.3 to +0.4 % at −7 to −10 % and holds in every era.
+- **The live-feasible flag stays pre_late ≥ 50 %**; the liquid-subset indications (top 25/50/100) still fail live (corr
+  0.04–0.07). The win-rate log-likelihood is no longer the right yardstick for the flag (it acts on W and L); the predicted
+  mean's correlation is.
+
+→ **No conclusion changes.** v4 = the indicative depth (≈ the cross) + the pre_late weak flag, gated on the predicted mean;
+the 09:29:30 subscription list cut at the pre-open ≤ −2 to −3 % catches 95–97 % of the setups the gate takes.
