@@ -3403,3 +3403,69 @@ pre-open price means no place on a 09:29:30 subscription list; it also left the 
 
 → **No conclusion changes.** v4 = the indicative depth (≈ the cross) + the pre_late weak flag, gated on the predicted mean;
 the 09:29:30 subscription list cut at the pre-open ≤ −2 to −3 % catches 95–97 % of the setups the gate takes.
+
+## GF-94 — the v4 model: the indicative depth + the pre_late weak flag (+ the cross-above-pre-open penalty), gated on the predicted mean, daily cap (2026-12-07, user)
+
+User: *"let's take care of the model at least."* `scripts/equity/gapfader_v4_final.py` → `data/equity/gapfader/v4b/results/v4_final.md`.
+GF-93's pool on ALL days (48,721 rows, fit 2016–23). Logit p, log-link W and L (IRLS); terms standardised, winsorised 1/99 %
+on 2016–23: **li** = ln(the indicative depth), clipped to 3.0 … 16.1 % (mean −3.0806, sd 0.3921); **weak** = the pre_late
+share ≥ 50 % (GF-92); **dp** = max(ln(1 + diff), 0), clipped to 0 … 3.06 % (mean 0.00219, sd 0.00524).
+Units = PF−1 (pf1, unclipped) on one scale for every book: 1 unit = PF−1 0.478 (model A's mean at the 0.5 % gate, 2016–23).
+The DAILY CAP takes a day's trades by the predicted mean, **ties deepest first** (li's clip ties everything past −16 %; on
+the big days the realised mean keeps rising with depth: −10…−15 % +0.92, −15…−20 % +2.09, −20…−30 % +2.53 — the first run,
+which broke the ties at random, lost 2016–23 PF 1.43 → 1.33 at cap 10).
+
+| model B (fit 2016–23), β (t) | intercept | li | weak | dp |
+|---|---|---|---|---|
+| p (logit) | +0.254 (+10.6) | +0.020 (+1.8) | +0.175 (+6.4) | −0.016 (−1.4) |
+| W (log) | +0.662 (+78.3) | +0.313 (+97.3) | −0.113 (−11.9) | +0.013 (+3.5) |
+| L (log) | +0.935 (+55.2) | +0.254 (+33.2) | −0.194 (−9.9) | +0.063 (+8.7) |
+
+**What the gate means in depth (model B):** weak day, the cross at/below the pre-open: mean ≥ 0.5 % from an indication of
+**−8 %**, ≥ 0.75 % from **−11 %**; the cross +1 % above the pre-open: −10 % / −13.3 %; +2 %: −13 % / never. Other days:
+≥ 0.5 % only from −13 % (and only with the cross at/below the pre-open), ≥ 0.75 % never.
+
+**The books, cap 10 units** (net = Σ units × y, in units·%; PF on the sized book):
+
+| model · gate | 2016–23: trades · net · PF · days+ / months+ | 2024–26 | live (10-26 → 12-04) |
+|---|---|---|---|
+| A · 0.50 % | 663 · 568 · 1.43 · 58 % / 66 % | 273 · 341 · 1.83 · 62 % / 61 % | 38 · 37 · 1.74 · 73 % |
+| A · 0.75 % | 204 · 356 · 1.58 · 61 % / 60 % | 73 · 187 · 2.39 · 70 % / 62 % | 8 · −0.5 · 0.98 · 67 % |
+| **B · 0.50 %** | 739 · 860 · 1.60 · 62 % / 67 % | 298 · 398 · 1.80 · 59 % / 65 % | 45 · 53 · 1.91 · 83 % |
+| **B · 0.75 %** | 232 · 534 · 1.82 · 65 % / 68 % | 91 · 278 · 2.76 · 75 % / 78 % | 8 · 9.7 · 1.41 · 100 % |
+
+- **B beats A** in 9 of 11 years at 0.5 %, 8 of 11 at 0.75 %, and in every era except 2024–26 at 0.5 % (PF 1.80 vs 1.83,
+  more net). The dp term mostly enlarges the LOSSES (L t +8.7): a cross above the pre-open is the market refusing the gap.
+- **The cap matters only on crash days:** the median day has ONE gated trade; 12 days carry 79 % of the uncapped net
+  (2020-03-16 alone: 1,319 trades). Cap 13 / 10 / 6 differ little; the uncapped 2016–23 books are not tradeable numbers.
+- **By year (B, cap 10, 0.5 %):** 2016 +16 · 2017 −45 · 2018 +142 · 2019 −55 · 2020 +461 · 2021 +205 · 2022 +39 · 2023 +97 ·
+  2024 +138 · 2025 +185 · 2026 +128. Two losing years (2017, 2019 — the calm years; 0.75 % loses in the same two).
+- **Calibration (A):** the 0.5–0.75 % band realises +0.29 in 2016–23 (predicted +0.61) but +1.49 in 2024–26 and +2.12 live;
+  the ≥ 0.75 % bands realise MORE than predicted in every era (the deep tail is under-predicted — the clip).
+- Other-day trades at the 0.5 % gate are few and lose (< −15 %: −0.22, n 133); the 0.75 % gate never takes one.
+- Scale: at 1 unit = \$1,200 the book's \$ = 12 × net — B · 0.5 % ≈ \$4.8k over 2024–26 (2.7 years), ≈ \$640 over the 6 live weeks.
+
+**DECIDED (user 2026-12-07): v4 = model B at the 0.5 % gate, cap 10 units.** The entry (the Oms's `LimitIntoCross`): a
+DAY limit on NSDQ at **the 09:29:55 indication + 0.5 %** (not GF-85's + 1 %), capped at the ask − 1 tick when placed;
+the remainder cancelled at the first print after the open (or 09:30:03). User: a bid well above the indication may be
+picked off in the premarket book before the cross (a market maker sells to it and buys back in the cross) — + 0.5 % is
+the most such an arb can take, and enough to deter one (whoever hits us risks missing the cross). Fills on the 21 NOII
+days (dv60_med ≥ \$10M, indication ≤ −3 % / ≤ −5 %): the indication 55 / 52 %, + 1 tick 63 / 60 %, + 0.25 % 80 / 76 %,
++ 0.5 % 90 / 90 %, + 1 % 98 / 97 % (the cross prints above the indication 45–48 % of the time, median 5–6 c when it does).
+⏭ Watch live: entries filled BEFORE 09:30:00 (not in the cross) = being arbed → lower the width to + 0.25 %.
+
+## GF-95 — the breadth flag on STOCKS only (the Oms's universe): nothing moves; the production model (2026-12-07, user)
+
+User: *"Yes"* (re-measure the flag on the Oms's universe rather than subscribe ETF trades live). GF-92's pre_late share
+counted every name with dv60_med ≥ \$10M and close(D−1) ≥ \$1 — ETFs included (SPY, QQQ, TQQQ, SOXL …: 21 % of the names);
+L1 sees only common stock and ADRs. `scripts/equity/gapfader_v4_breadth_cs.py` → `v4b/results/v4_breadth_cs.md`,
+`universe60/gauges_v4_live_cs.parquet` (the names that are a stock ON THE DAY: `data/v2/ticker_types` is_stock).
+
+- The stocks-only share against GF-92's: corr 0.998, mean −0.24 pp; the weak flag agrees on **98.6 %** of 2,597 days (37 differ;
+  live 28 of 29).
+- GF-94 rerun on it (`GF_GAUGE=…_cs.parquet` → `v4_final_cs.md`): model B's coefficients move in the third decimal (weak:
+  p +0.176, W −0.113, L −0.195). The 0.5 % book, cap 10: 2016–23 742 trades · PF 1.60 (was 739 · 1.60); 2024–26 292 · 1.76
+  (298 · 1.80); live 46 · 1.79 (45 · 1.91). 2026 is the year that moves (+98 against +128: the days the flags disagree).
+- **THE PRODUCTION MODEL:** `models/gapfader/gf_v4_coefficients.json` (`GF_MODEL_OUT=…` on gapfader_v4_final.py, fit on the
+  stocks-only flag): the betas, li / dp clips and moments, the gate (mean ≥ 0.5 %), the unit (PF−1 0.4786), the cap (10),
+  the limit width (+ 0.5 %) and 200 pins for the Oms's test.
