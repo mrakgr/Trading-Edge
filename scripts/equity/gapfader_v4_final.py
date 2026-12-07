@@ -189,17 +189,21 @@ if os.environ.get("GF_MODEL_OUT"):
         x = np.array(z); p = 1 / (1 + np.exp(-(x @ oB["p"][0]))); W = np.exp(x @ oB["W"][0]); L = np.exp(x @ oB["L"][0])
         pins.append({"gap": g, "weak": wk, "diff": float(d), "p": float(p), "W": float(W), "L": float(L),
                      "mean": float(p * W - (1 - p) * L), "pf1": float(p * W / ((1 - p) * L) - 1)})
-    M = {"model": "GapFader v4 — GF-94 model B, the breadth flag on stocks only (GF-95)", "fit": "2016-01..2023-12, v4b pool (GF-93)",
+    # GF-104b: the LOO timing (GF_TIMING=loo) — the decision at 09:29:25, the list's pre-open VWAP 09:28:00..09:29:00, the
+    # breadth before 09:29:25 (the pool / gauge given by GF_POOL / GF_GAUGE)
+    LOO = os.environ.get("GF_TIMING") == "loo"
+    M = {"model": "GapFader v4 — GF-94 model B, the breadth flag on stocks only (GF-95)" + (", LOO timing (GF-104b)" if LOO else ""),
+         "fit": "2016-01..2023-12, " + ("v4c pool (GF-104b: pre 09:28:00..09:29:00)" if LOO else "v4b pool (GF-93)"),
          "gauge": os.environ.get("GF_GAUGE", "gauges_v4_live.parquet"),
          "terms": ["intercept", "li", "weak", "dp"],
          "li": {"what": "ln(max(-gap_at_indication, 0.005)), clipped, standardised", "lo": float(lims["li"][0]), "hi": float(lims["li"][1]),
                 "mean": float(mom["li"][0]), "sd": float(mom["li"][1])},
          "weak": {"what": "the universe's share (stocks, dv60_med >= $10M, close(D-1) >= $1) at or below the previous close by each "
-                          "stock's last 1s bar before 09:29:55 >= 50 %"},
-         "dp": {"what": "max(ln(1 + indication / pre - 1), 0), pre = 1s VWAP 09:28:30..09:29:30 (else the last premarket bar); clipped, standardised",
+                          f"stock's last 1s bar before {'09:29:25' if LOO else '09:29:55'} >= 50 %"},
+         "dp": {"what": f"max(ln(1 + indication / pre - 1), 0), pre = 1s VWAP {'09:28:00..09:29:00' if LOO else '09:28:30..09:29:30'} (else the last premarket bar); clipped, standardised",
                 "lo": float(lims["dp"][0]), "hi": float(lims["dp"][1]), "mean": float(mom["dp"][0]), "sd": float(mom["dp"][1])},
          "beta_p": [float(v) for v in oB["p"][0]], "beta_W": [float(v) for v in oB["W"][0]], "beta_L": [float(v) for v in oB["L"][0]],
          "mean_pct": "p W - (1 - p) L (W, L in %)", "pf1": "p W / ((1 - p) L) - 1",
-         "gate_mean_pct": 0.5, "unit_pf1": float(SCALE), "daily_cap_units": 10, "limit_width": 0.005, "pins": pins}
+         "gate_mean_pct": 0.5, "unit_pf1": float(SCALE), "daily_cap_units": 10, "limit_width": 0.02 if LOO else 0.005, "pins": pins}
     with open(os.environ["GF_MODEL_OUT"], "w") as f: json.dump(M, f, indent=1)
     print(f"\n(the production model written to {os.environ['GF_MODEL_OUT']})")

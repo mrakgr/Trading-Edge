@@ -22,7 +22,7 @@ def log(*a): print(f"[{time.time() - T0:7.1f}s]", *a, flush=True)
 NY = zoneinfo.ZoneInfo("America/New_York")
 OUT, TRADES = "data/equity/gapfader/v4fill", "data/bulk/trades"
 EXCL_FILL = "[2, 7, 10, 13, 20, 21, 22, 29, 32, 52, 53, 8, 15, 19]::UTINYINT[]"
-M = json.load(open("models/gapfader/gf_v4_coefficients.json"))
+M = json.load(open(os.environ.get("GF_MODEL", "models/gapfader/gf_v4_coefficients.json")))
 WIDTH, GATE, K, PRE_GATE = 0.005, 0.5, 50, 0.25
 WINDOWS = [3, 10]
 
@@ -47,7 +47,7 @@ def on_grid_buy(px):
 
 
 def pool():
-    P = pd.read_parquet("data/equity/gapfader/v4b/pool.parquet")
+    P = pd.read_parquet(os.environ.get("GF_POOL", "data/equity/gapfader/v4b/pool.parquet"))
     P = P[(P.listing == "XNAS") & (P.rvol < 0.02) & np.isfinite(P.y) & P.gap_pre.notna()].copy()
     ty = duckdb.sql("SELECT ticker, from_date, to_date FROM 'data/v2/ticker_types.parquet' WHERE is_stock").df()
     c = duckdb.connect(); c.register("P0", P[["ticker", "date"]].drop_duplicates()); c.register("ty", ty)

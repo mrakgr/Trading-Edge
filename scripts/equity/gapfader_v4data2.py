@@ -31,7 +31,10 @@ import numpy as np, pandas as pd, duckdb
 
 T0 = time.time()
 def log(*a): print(f"[{time.time() - T0:7.1f}s]", *a, flush=True)
-OUT, TRADES = "data/equity/gapfader/v4b", "data/bulk/trades"
+OUT, TRADES = os.environ.get("GF_V4_OUT", "data/equity/gapfader/v4b"), "data/bulk/trades"
+# GF-104b (user 2026-12-07: the LOO at 09:29:25 needs the list by ~09:29:00): the pre-open VWAP window and the premarket
+# volume's end, in seconds since 00:00 ET (default GF-93's 09:28:30 .. 09:29:30)
+PRE_FROM, PRE_TO = int(os.environ.get("GF_PRE_FROM", "34110")), int(os.environ.get("GF_PRE_TO", "34170"))
 NY = zoneinfo.ZoneInfo("America/New_York")
 EXCL_FILL = "[2, 7, 10, 13, 20, 21, 22, 29, 32, 52, 53, 8, 15, 19]::UTINYINT[]"
 LISTING = {12: "XNAS", 10: "XNYS", 1: "XASE"}
@@ -78,10 +81,10 @@ def bars_day(job):
     con = duckdb.connect(); con.execute("SET memory_limit='1500MB'"); con.execute("SET threads=2")
     con.register("g", g[["ticker"]])
     V = con.execute(f"""SELECT s.ticker,
-            coalesce(sum(s.volume) FILTER (s.bucket >= 14400 AND s.bucket < 34170), 0) AS pmvol,
-            sum(s.vwap * s.volume) FILTER (s.bucket >= 34110 AND s.bucket < 34170)
-              / nullif(sum(s.volume) FILTER (s.bucket >= 34110 AND s.bucket < 34170), 0) AS px_1m,
-            arg_max(s.vwap::DOUBLE, s.bucket) FILTER (s.bucket >= 14400 AND s.bucket < 34170) AS px_last
+            coalesce(sum(s.volume) FILTER (s.bucket >= 14400 AND s.bucket < {PRE_TO}), 0) AS pmvol,
+            sum(s.vwap * s.volume) FILTER (s.bucket >= {PRE_FROM} AND s.bucket < {PRE_TO})
+              / nullif(sum(s.volume) FILTER (s.bucket >= {PRE_FROM} AND s.bucket < {PRE_TO}), 0) AS px_1m,
+            arg_max(s.vwap::DOUBLE, s.bucket) FILTER (s.bucket >= 14400 AND s.bucket < {PRE_TO}) AS px_last
         FROM read_parquet('{p}') s WHERE s.ticker IN (SELECT ticker FROM g) AND s.volume > 0 GROUP BY s.ticker""").df()
     X = con.execute(f"""SELECT ticker, bucket, vwap::DOUBLE v, volume::DOUBLE q FROM read_parquet('{p}')
         WHERE ticker IN (SELECT ticker FROM g) AND bucket >= 36000 AND bucket < 37800 AND volume > 0 ORDER BY ticker, bucket""").df()
@@ -138,7 +141,9 @@ if __name__ == "__main__":
     P = P[((P.gap_pre.between(-0.6, -0.03)) | (P.open_gap.between(-0.6, -0.02))) & (P.rvol < 0.05)].copy()
     log(f"after the bars: (gap_pre ≤ −3 % or the daily open ≤ −2 %) and rvol < 0.05: {len(P):,}")
     T = stage(tape_day, [(d, g[["ticker", "pc_total"]]) for d, g in P.groupby("date")], "tape")
+    n_before = len(P)
     P = P.merge(T, on=["ticker", "date"], how="inner")
+    log(f"rows with no tape row (a reused tape cache lacks the names the new windows added, or no cross): {n_before - len(P):,} of {n_before:,}")
     P["listing"] = P.cross_exch.map(LISTING)
     S = np.ceil(1500.0 / P.cross_px)
     hit = P.lit_above >= S

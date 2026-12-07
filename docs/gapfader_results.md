@@ -3697,3 +3697,149 @@ spread (Nasdaq's price minimizes the distance from the midpoint), above the bid.
   are out of an IO's reach whatever its limit.
 - So the IO is not a replacement for the DAY limit (GF-100: ~85 % of the net, PF flat); it only removes the pre-cross
   exposure. The exposure exists only if Lightspeed's DAY limit is live in the pre-market session (the open question above).
+
+## GF-103 — the DAY limit's exposure BEFORE the cross, and fills from the ASK (2026-12-07, user)
+
+User: *"LOOs cannot be filled before the auction and the day limit orders could. What we should be checking is both for tape
+fills and whether the quotes go below our orders ... If the ask went below our order we should count that as a fill."*
+(GF-99/100 counted prints only, after the cross only.) `scripts/equity/gapfader_v4_precross.py`: the WORST case — the
+DAY limit LIVE in the pre-market book from its placement (09:29:55.5) to 09:30:00 (from 09:30:00 to its own cross it is in
+Nasdaq's opening process; other venues' trades then cannot reach it). Placed at min(ind × 1.005, the ask − 1 tick) on the
+standing NBBO (the Oms's cap). It fills AT THE LIMIT at the first sane NBBO ask at or below the limit, or the first lit
+print (any venue) strictly below it; then the cross; then late fills (the same two tests) within 3 s. ⚠ A pre-market print
+on ANOTHER venue below our Nasdaq bid counts as our fill — an upper bound (whether such a trade-through must reach us
+pre-market is not settled here); the ask-based fills are the firm part.
+
+**⚠ The Oms's cap needs a quote, and Massive's stream sends no snapshot:** the list's quotes are subscribed at 09:29:30, and a
+name with no NBBO update from then to its placement is NOT PLACED — **33 % of the pool's gated draws (41–44 % outside
+2020; their mean at the cross +1.24 %), 59 % of the 616 live names**. A production bug: the cap needs the standing quote
+(IBKR's lines send it on subscription; or a REST NBBO at 09:29:55).
+
+Every order placed (the cap where a quote exists, else ind × 1.005), the order live pre-market:
+
+| | pre-cross fills | their cost vs the cross | at the cross | late | missed | net % | PF | all at the cross |
+|---|---|---|---|---|---|---|---|---|
+| pool, all (133,456 gated draws) | 12.2 % (ask 3.5 %) | 1.25 → 0.94 % (limit +0.31 % above) | 70.1 % | 4.8 % | 12.9 % | 2,207 | 1.65 | 2,659 · 1.70 |
+| pool, ex 2020 | 14.9 % | 1.55 → 1.16 % | 67.6 % | 7.8 % | 9.6 % | 839 | 1.55 | 1,005 · 1.60 |
+| pool, 2024–26 | 16.5 % | 1.98 → 1.57 % | 65.8 % | 8.8 % | 9.0 % | 530 | 2.06 | 619 · 2.16 |
+| live lines (616, unselected) | 28.9 % (ask 3.4 %) | −0.08 → −0.52 % (limit +0.46 %) | 60.2 % | 4.4 % | 6.5 % | −179 | – | −121 |
+
+- Even in the worst case the pre-cross fills cost ~0.3–0.4 pp on 12–17 % of the orders (~4 % of the net); most of the
+  gap to "all at the cross" is the MISSED orders (9–13 %), as in GF-100.
+- The live lines (every gap name, thin ones included) are hit far more often (29 %): the pre-market prints below the
+  limit are in the thin names. v4's gate keeps the liquid deep names.
+
+**GF-103b — ⚠ Nasdaq keeps trading a symbol in EXTENDED HOURS until that symbol's own cross** (user: "I assumed that the
+order would be left in the continuous book until the auction"; check on `participant_timestamp`, user). Nasdaq-listed
+names crossing > 0.3 s after 09:30, Nasdaq's own prints between 09:30:00 and their cross: 2026-12-04 7,458 (663 tickers),
+2025-04-07 ~6,500 — **all but ~10 carry condition 12 (Form T, an extended-hours trade)**, a median 0.3–0.65 s before the
+cross; the few without it print at the cross's instant. So an order eligible for extended hours stays executable in
+Nasdaq's continuous book until the cross; a regular-hours-only order waits for it. (GF-103's first run, which closed the
+window at 09:30:00, was wrong for an extended-hours order.)
+The rerun (`GF_PRE=nasdaq GF_ALWAYS_PLACE=1`): from the placement to its OWN cross, a Nasdaq print (exchange 12) at or
+below our limit fills us at the limit (our bid, ind + 0.5 %, is normally Nasdaq's best: a seller there meets us first):
+
+| order live pre-market (extended hours), every order placed | pre-cross fills | their mean vs at the cross | net % | PF | all at the cross |
+|---|---|---|---|---|---|
+| pool, all | **28.0 %** (limit +0.34 % above the cross) | +0.14 vs +0.53 % | 1,963 | 1.56 | 2,659 · 1.70 |
+| pool, ex 2020 | 33.5 % | +0.48 vs +0.87 % | 726 | 1.47 | 1,005 · 1.60 |
+| pool, 2024–26 | **36.8 %** | +1.34 vs +1.72 % | 486 | 1.97 | 619 · 2.16 |
+| live lines (616, unselected) | 56.7 % | −0.70 vs −0.29 % | −243 | – | −121 |
+
+→ **If Lightspeed's DAY limit is extended-hours eligible, a third of v4's orders are filled before the cross at our limit,
+~0.4 pp worse each: −22 % (2024–26) to −26 % of the net.** If it is regular-hours only, none are. The deciding fact is
+untested (Lightspeed's API has no session flag).
+
+**GF-103c — Nasdaq's rules for an order entered at 09:29:55** (SEC filings SR-NASDAQ-2021-004 = Rule 4752, SR-NASDAQ-2022-069
+= Rule 4703, read 2026-12-07; ⚠ to be confirmed against the current rulebook). Rule 4752(a)(10): *"'Market Hours Orders'
+shall mean any order ... designated with a time-in-force of MIOC, MDAY, MGTC. Market Hours Orders shall be designated as
+'Early Market Hours Orders' if entered into the System prior to 9:28 a.m. and shall be treated as MOO and LOO ... for the
+purposes of the Nasdaq Opening Cross. Orders entered into the System at 9:29:30 a.m. ET or after with a Time-in-Force other
+than an IOC shall be designated as 'Late Market Hours Orders' and shall be treated as imbalance-only orders for the
+purposes of the cross. Beginning at 9:25 a.m., requests to cancel or modify Market Hours Orders shall be suspended until
+after completion of the Opening Cross."* System-hours orders (SDAY, SGTC, …) are "Open Eligible Interest" (they cross like
+the continuous book, and trade in extended hours until the cross, GF-103b). An IOC deactivates "immediately after
+determining whether the Order is marketable" (Rule 4703(a)); the cross-only IOC is an order FLAGGED for the Opening Cross
+(an LOO), and those are rejected from 09:29:30 (Rule 4752: "All other Opening Cross/Market Hours Orders entered at or
+after 9:28 a.m. will be rejected", the late LOOs to 09:29:30 excepted).
+→ **v4's DAY limit at 09:29:55 is EITHER an imbalance-only order in the cross (a market-hours DAY: repriced to the Nasdaq
+bid, GF-102's ≤ 24 % fill) OR a system-hours order exposed in extended hours until its cross (GF-103b: −22…−26 % of the
+net)** — which one depends on the session Lightspeed stamps, untested. An order entered BEFORE 09:29:30 (an LOO, or an
+early market-hours order) crosses in full with neither problem — v1's 09:29:25 LOOs (131 live buys, all at the cross print).
+
+**GF-103d — the width at 0 / +0.25 / +0.5 %** (user), every order placed, the 09:29:55 indication; "extended" = GF-103b's
+exposure (Nasdaq's prints at or below the limit until our own cross), "cross only" = no exposure (NOT available to an order
+entered at 09:29:55 per GF-103c — the reference an earlier order could reach, with a noisier indication):
+
+| width | exposure | pre-cross | at the cross | late | missed | net % (all) | PF | net 2024–26 | PF |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 % | extended | 15.1 % | 26.2 % | 13.1 % | 45.6 % | 1,241 | 1.55 | 359 | 2.02 |
+| +0.25 % | extended | 23.8 % | 51.2 % | 4.8 % | 20.3 % | 1,946 | 1.61 | 482 | 2.04 |
+| +0.5 % | extended | 28.0 % | 55.3 % | 3.2 % | 13.5 % | 1,963 | 1.56 | 486 | 1.97 |
+| 0 % | cross only | – | 35.4 % | 16.2 % | 48.4 % | 1,164 | 1.54 | 350 | 2.03 |
+| +0.25 % | cross only | – | 72.3 % | 6.2 % | 21.6 % | 2,043 | 1.67 | 500 | 2.10 |
+| +0.5 % | cross only | – | 81.1 % | 4.3 % | 14.6 % | 2,237 | 1.67 | 537 | 2.11 |
+| (research: all at the cross) | | | 100 % | | | 2,659 | 1.70 | 619 | 2.16 |
+
+- At the indication itself (0 %) half the orders miss: −53 % of the net.
+- With the extended-hours exposure, **+0.25 % nets the same as +0.5 % (1,946 vs 1,963; 2024–26 482 vs 486) at a better PF
+  (1.61 vs 1.56; 2.04 vs 1.97)** and fewer early fills (24 % vs 28 %): the exposure costs 5 % of the net at +0.25 % and 12 %
+  at +0.5 %, which eats the wider limit's extra crosses.
+- The 616 unselected live lines are hit before the cross 38 % / 53 % / 57 % of the time (0 / +0.25 / +0.5 %).
+
+## GF-104 — v4 as an LOO decided at 09:29:25, synthetic noise with the live drift (2026-12-07, user)
+
+User: *"I guess we have to go back to LOO orders. In lieu of having NOII data we could inject synthetic noise with negative
+drift to the cross price and do several runs"*. `scripts/equity/gapfader_v4_loo.py`: the pool rows (model B ≥ 0.10 at the
+cross; the margin holds ≤ 1 % of the gated); the 09:29:25 indication = cross / (1 + over), over drawn from the 616 live
+lines' cross vs their 09:29:25 IBKR auction price (−3…−7 %: p50 +0.31 %, p90 +1.36 %; deeper: p50 +0.55 %, p90 +1.75 %),
+rescaled over = drift × median + spread × (draw − median). The gate on the drawn indication; the LOO fills AT THE CROSS
+when the cross ≤ ind × (1 + width), else nothing. 50 draws; ⚠ pre and the weak flag keep their 09:29:30 / 09:29:55 values.
+Research (all at the cross): 2,700 · net 2,685 · PF 1.70; 2024–26 628 · 2.16.
+
+| drift / spread | width | gated | filled | net % (p5–p95) | PF | 2024–26 net | PF |
+|---|---|---|---|---|---|---|---|
+| ×1 / ×1 (the live draws) | +0.5 % | 3,570 | 1,297 | 1,244 (1,011–1,448) | 1.68 | 298 | 2.18 |
+| ×1 / ×1 | +1 % | 3,570 | 2,079 | 1,853 (1,609–2,072) | 1.62 | 450 | 2.04 |
+| ×1 / ×1 | **+1.5 %** | 3,570 | 2,865 | **2,422** (2,280–2,629) | **1.60** | **615** | **2.01** |
+| ×1 / ×1 | **+2 %** | 3,570 | 3,106 | **2,593** (2,404–2,774) | **1.59** | **674** | **2.03** |
+| ×0 / ×1 (no drift) | +2 % | 2,923 | 2,649 | 2,488 | 1.66 | 568 | 2.06 |
+| ×1 / ×1.5 | +2 % | 3,805 | 2,833 | 2,384 | 1.60 | 613 | 2.04 |
+| ×1.5 / ×1 | +2 % | 3,873 | 3,283 | 2,590 | 1.56 | 682 | 1.95 |
+| ×2 / ×1 | +2 % | 4,163 | 3,336 | 2,528 | 1.54 | 691 | 1.93 |
+| ×2 / ×1.5 (the worst) | +2 % | 4,427 | 2,853 | 2,234 | 1.56 | 596 | 1.95 |
+
+(the full 32-row grid in `logs/gapfader_v4_loo.log`)
+- **An LOO at +1.5–2 % keeps 85–97 % of the research net at PF ~1.6 (2024–26 ~2.0)** on the live draws, and +2 % stays at
+  2,234–2,593 across the whole grid — vs the 09:29:55 DAY limit's ~1,950 (+0.25 / +0.5 %, extended hours, GF-103d; ⚠ those
+  runs gated only within the 2,700 rows) — with no pre-cross exposure, no leftover to cancel, no session question.
+- The drift DEEPENS the 09:29:25 indication, so the gate admits more names (2,923 → 3,570 → 4,163) whose cross is
+  shallower than their indication; the PF gives up ~0.1 for them. Narrow limits are hurt most (+0.5 %: 64 % missed).
+- ⚠ A wide LOO raises the cross price when we are a big part of it (v1: the cross at our limit in 8 of 12 fills above 25 %
+  of the cross; 2 of 79 at ≤ 2 %) — the paired cap (2 % of the paired shares) is what keeps a +2 % limit cheap.
+
+## GF-104b — model B refit on the LOO TIMING, and GF-104 on it (2026-12-07, user)
+
+The LOO is decided at 09:29:25, so everything v4 measures moves 30 s earlier: the list's pre-open VWAP 09:28:00..09:29:00
+(premarket volume to 09:29:00; `gapfader_v4data2.py` with GF_PRE_FROM=34080 GF_PRE_TO=34140 → pool `v4c`, its tape cache
+reused from `v4b`: 850 of 291,727 rows lack one, pool 119,875 vs 119,902) and the breadth on each stock's last 1s bar
+before 09:29:25 (`gapfader_v4_breadth25.py` → `gauges_v4_loo_cs.parquet`: vs 09:29:55 corr 0.998, the weak flag agrees on
+98.2 % of days). Fit (`gapfader_v4_final.py`, GF_TIMING=loo) → `models/gapfader/gf_v4_loo_coefficients.json` (NOT the
+production file): p [+0.360, −0.024, +0.082, −0.032], W [+0.726, +0.316, −0.102, −0.002], L [+1.104, +0.232, −0.271,
++0.054] — the production model's to the second decimal. The 0.5 % book at the cross, cap 10: 2016–23 720 · 919 · PF 1.64
+(production 676 · 788 · 1.56), 2024–26 274 · 397 · 1.92 (267 · 443 · 2.10), live 32 · 54 · 1.98 (30 · 38 · 1.72).
+
+GF-104 on the refit (GF_MODEL / GF_POOL; uncapped, equal-weighted; research at the cross: 2,780 · 2,733 · PF 1.69;
+2024–26 638 · 2.12):
+
+| drift / spread | width | filled | net % (p5–p95) | PF | 2024–26 net | PF |
+|---|---|---|---|---|---|---|
+| ×1 / ×1 (live draws) | +1 % | 2,156 | 1,964 (1,750–2,205) | 1.65 | 476 | 2.04 |
+| ×1 / ×1 | **+1.5 %** | 2,961 | **2,559** (2,352–2,708) | 1.62 | **646** | 2.01 |
+| ×1 / ×1 | **+2 %** | 3,216 | **2,737** (2,515–2,903) | 1.61 | **701** | 2.00 |
+| ×0 / ×1 | +2 % | 2,762 | 2,598 | 1.67 | 597 | 2.02 |
+| ×1.5 / ×1 | +2 % | 3,404 | 2,763 | 1.59 | 721 | 1.95 |
+| ×2 / ×1.5 (the worst) | +2 % | 2,962 | 2,390 | 1.59 | 636 | 1.97 |
+
+→ On the refit model an LOO at +2 % keeps the research net (2,737 vs 2,733; 2024–26 701 vs 638 — the drift-deepened gate
+takes more trades) at PF 1.61 vs 1.69, and 2,390 in the worst noise of the grid. +1.5 % ≈ 94 % of it.
