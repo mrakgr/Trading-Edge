@@ -48,6 +48,17 @@ def pf(x):
 
 P = pd.read_parquet(os.environ.get("GF_POOL", "data/equity/gapfader/v4b/pool.parquet"))
 P = P[(P.listing == "XNAS") & (P.rvol < 0.02) & np.isfinite(P.y) & P.gap_pre.notna()].copy()
+# ⭐ GF-97 (user 2026-12-07: "remove the non-stock instruments like ETFs and refit"): STOCKS only — a stock on the day
+# (data/v2/ticker_types is_stock, the dated join), the Oms's universe (CS / ADRC); the pool held leveraged ETFs and the like
+if os.environ.get("GF_STOCKS_ONLY", "1") == "1":
+    import duckdb
+    _ty = duckdb.sql("SELECT ticker, from_date, to_date FROM 'data/v2/ticker_types.parquet' WHERE is_stock").df()
+    _c = duckdb.connect(); _c.register("P0", P[["ticker", "date"]].drop_duplicates()); _c.register("ty", _ty)
+    _ok = _c.execute("""SELECT P0.ticker, P0.date FROM P0 WHERE EXISTS (SELECT 1 FROM ty WHERE ty.ticker = P0.ticker
+                        AND CAST(P0.date AS DATE) BETWEEN ty.from_date AND coalesce(ty.to_date, DATE '2100-01-01'))""").df()
+    _n0 = len(P)
+    P = P.merge(_ok, on=["ticker", "date"], how="inner")
+    print(f"(stocks only: {len(P):,} of {_n0:,} rows kept)\n")
 S = pd.read_parquet(os.environ.get("GF_GAUGE", "data/equity/gapfader/universe60/gauges_v4_live.parquet"))[["date", "share_pre_late"]]   # GF-95: …_cs = stocks only
 P = P.merge(S, on="date", how="inner")
 P["era"] = np.select([P.date < "2024-01-01", P.date <= "2026-09-04", P.date >= "2026-10-26"], ["2016–23", "2024–26", "live"], "between")

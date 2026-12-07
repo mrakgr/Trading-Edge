@@ -3469,3 +3469,47 @@ L1 sees only common stock and ADRs. `scripts/equity/gapfader_v4_breadth_cs.py` �
 - **THE PRODUCTION MODEL:** `models/gapfader/gf_v4_coefficients.json` (`GF_MODEL_OUT=…` on gapfader_v4_final.py, fit on the
   stocks-only flag): the betas, li / dp clips and moments, the gate (mean ≥ 0.5 %), the unit (PF−1 0.4786), the cap (10),
   the limit width (+ 0.5 %) and 200 pins for the Oms's test.
+
+## GF-96 — the breadth flag's FLAT names: float32 had counted them at random; refit (2026-12-07, found by the Oms's replay)
+
+User: *"Before deploying, what we should have done is replayed the system on a day"*. The Oms's replays of 2026-12-04 and
+2026-11-06 (the live captures, `--listing rest`, v4 on the fake broker) against research's own computation from the 1s bars:
+- **The list matches:** 12-04 the same 100 names (pre-open prices within 2e-7, gaps 5e-7, dv60 3e-8, rvol within 3e-4);
+  11-06 99 of 100 (the 100th: AGLT, absent from the Oms's volume table — a young listing, < 20 sessions — let KDP in).
+- **The breadth did not:** the Oms 41.9 % (12-04) and 54.8 % (11-06) against research's 40.6 % and 53.2 %. Name by name
+  (the Oms's `gap_v4_breadth.csv`): 38 stocks on 12-04 trade EXACTLY at their previous close (AEG 8.60 / 8.60, APG, BOOT …).
+  The Oms counts them at or below (gap 0); research's 1s bars store the vwap as FLOAT32, so 8.60 came back 8.6000000x and
+  the stock counted UP — at random, as the rounding falls. (8 more names only research counts: notes and CEFs the Oms
+  excludes — GOOGM, GOOGN, VCX, DXYZ — and young listings.)
+- **The fix (research):** a stock is at-or-below when its gap ≤ 1e-6 (`GF_FLAT_TOL`; float32's relative error is ~1e-7) —
+  `gapfader_v4_breadth_cs.py`. The share rises a mean +3.55 pp (p90 +5.84, max +19.8); weak days 36.2 % → 43.9 %; the
+  flag flips on 198 of 2,597 days. Now research 54.73 % / 42.22 % against the Oms's 54.8 % / 41.9 %.
+- **Model B refit on it** (`v4_final_cs.md`, `models/gapfader/gf_v4_coefficients.json` rewritten; the Oms's constants follow):
+  weak p +0.202 (t 7.0; was +0.176), W −0.108, L −0.187. The 0.5 % book, cap 10: 2016–23 790 trades · PF 1.59 (was 742 ·
+  1.60); 2024–26 **307 · 1.89** (292 · 1.76); live 43 · 1.73 (46 · 1.79). Losing years still 2017, 2019.
+- The replays also ran the order path: 11-06 decided 6 Trades; MNST capped at the ask − 1 tick (44.29), bought, its target
+  sell filled; BL went out at the first sane quote (09:29:55.75), its 10:00 ratchet exit sold; four had no quote before
+  09:29:59 and were never placed (the capture holds only the quotes the live run subscribed — live v4 subscribes the list's).
+⚠ Open: the v4b pool (GF-93) holds non-stocks (TSLT / TSLG / TSLR, WGMI, SMCIP on the live-era Trade days) that the Oms's
+universe never lists.
+
+## GF-97 — the pool on STOCKS only: 20 % of it was ETFs and the like; refit — the production model (2026-12-07, user)
+
+User: *"Yes, remove the non-stock instruments like ETFs and refit."* The v4b pool (GF-93) came from daily_adjusted's whole
+universe; the Oms lists only stocks (CS / ADRC). `gapfader_v4_final.py` now keeps a row only when its ticker is a stock ON THE
+DAY (`data/v2/ticker_types` is_stock, the dated join; `GF_STOCKS_ONLY=0` restores the old pool): **39,626 of 49,496 rows**
+(leveraged / sector ETFs — TSLT, TSLG, TSLR, WGMI —, preferreds — SMCIP —, notes). Fit on GF-96's flag (`v4_final_cs.md`):
+
+| model B, fit 2016–23, β (t) | intercept | li | weak | dp |
+|---|---|---|---|---|
+| p (logit) | +0.355 (+11.3) | −0.024 (−1.9) | +0.088 (+2.6) | −0.025 (−2.0) |
+| W (log) | +0.728 (+73.5) | +0.315 (+94.2) | −0.103 (−9.6) | −0.001 (−0.3) |
+| L (log) | +1.110 (+53.4) | +0.232 (+27.9) | −0.275 (−11.9) | +0.051 (+6.4) |
+
+- Among stocks the weak day acts mostly through SMALLER LOSSES (L −0.275); the cross above the pre-open still enlarges them.
+- The 0.5 % book, cap 10: 2016–23 **676 · PF 1.56**; 2024–26 **267 · PF 2.10** (with the non-stocks 307 · 1.89); live 30 · 1.72.
+  By year: 2017 −49, 2019 −25 the losing years; 2024 +131, 2025 +168, 2026 +182.
+- The gate in depth: weak day −8.0 % (the cross at or below the pre-open), −11.5 % (1 % above it), never (2 % above);
+  other days −15.5 %, never with the cross above the pre-open.
+- `models/gapfader/gf_v4_coefficients.json` rewritten from this fit (li clipped 3.0 … 16.6 %); the Oms's constants follow
+  (pinned by its 200 pins). **This is the production model.**

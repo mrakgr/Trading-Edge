@@ -15,8 +15,12 @@ ty = duckdb.sql("SELECT ticker, from_date, to_date FROM 'data/v2/ticker_types.pa
 con = duckdb.connect(); con.register("L", L); con.register("ty", ty)
 L = con.execute("""SELECT L.*, EXISTS (SELECT 1 FROM ty WHERE ty.ticker = L.ticker AND CAST(L.date AS DATE) BETWEEN ty.from_date
                    AND coalesce(ty.to_date, DATE '2100-01-01')) AS is_stock FROM L""").df()
-G = L.groupby("date").agg(share_all=("pre_late", lambda s: 100 * (s <= 0).mean()), n_all=("pre_late", "size")).reset_index()
-S = L[L.is_stock].groupby("date").agg(share_pre_late=("pre_late", lambda s: 100 * (s <= 0).mean()), n_stock=("pre_late", "size")).reset_index()
+# ⭐ GF-96 (2026-12-07): AT the previous close counts as at-or-below — with a tolerance: the 1s bars store the vwap as FLOAT32,
+# so a stock trading exactly at its close (AEG 8.60 / 8.60) came back +4e-8 and counted UP at random (the Oms's replay of
+# 12-04 counts it, exactly, as 0: 38 such names, +1.3 pp). TOL absorbs float32's ~1e-7 relative error.
+TOL = float(os.environ.get("GF_FLAT_TOL", "1e-6"))
+G = L.groupby("date").agg(share_all=("pre_late", lambda s: 100 * (s <= TOL).mean()), n_all=("pre_late", "size")).reset_index()
+S = L[L.is_stock].groupby("date").agg(share_pre_late=("pre_late", lambda s: 100 * (s <= TOL).mean()), n_stock=("pre_late", "size")).reset_index()
 G = G.merge(S, on="date", how="left")
 G.to_parquet(os.path.join(OUT, "gauges_v4_live_cs.parquet"))
 wa, ws = G.share_all >= 50, G.share_pre_late >= 50
