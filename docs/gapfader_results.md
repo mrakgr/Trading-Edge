@@ -3513,3 +3513,18 @@ DAY (`data/v2/ticker_types` is_stock, the dated join; `GF_STOCKS_ONLY=0` restore
   other days −15.5 %, never with the cross above the pre-open.
 - `models/gapfader/gf_v4_coefficients.json` rewritten from this fit (li clipped 3.0 … 16.6 %); the Oms's constants follow
   (pinned by its 200 pins). **This is the production model.**
+
+## GF-98 — the 100-line cap: 14 % of the capped book ranks beyond the list's 100th name, all of it on crash days (2026-12-07, user)
+
+User: *"is the new gapfader system not doing candidate rotation?"* — the Oms's list was cut to its first 100 names (IBKR's
+market-data lines) by the pre-open gap. Each day's candidates rebuilt from `universe60/open` (the pre-open gap ≤ −2 %,
+stocks, close(D−1) ≥ \$1, dv60_med ≥ \$10M — EVERY listing and no rvol cut, so a rank here is an UPPER bound on the live
+Nasdaq list's): median 46 a day, p90 199, p99 878, max 1,635; more than 100 on 21.5 % of days.
+- Model B's 0.5 % gate (GF-97): 2,693 trades; 62 % rank beyond 100 — on 35 days, March 2020 most of it (2020-03-16 alone 989).
+- **The capped book** (L2's 13 units, one unit = one PF−1, the best first): 1,115 trades; **158 (14.2 %) rank beyond 100,
+  72.6 of 500 units, on 35 days** — 2020-03-09…19 (5–21 a day), 2020-06-11 (17), 2024-08-05 (22), 2025-04-03 (21),
+  2025-04-07 (8), 2022-02-24 (6) — and single names whose pre-open price was shallow and indication deep (ranks 104–962).
+  Their mean trade on those days: 2020-03-16 +14.4 %, 2024-08-05 +4.1 %, 2025-04-07 +4.5 %, 2020-03-12 −1.2 %, 2025-04-03 −0.4 %.
+→ The Oms now lists EVERY qualifying name (decided; NoAuctionPrice when no line reached it) and ROTATES the 100 lines
+through the list from 09:29:30 to 09:29:52: a line with no auction price 2 s after its request is freed first, else the
+shallowest indication above −7 % (model B's shallowest pass is −8.0 %, a weak day; one point for the drift into the cross).
