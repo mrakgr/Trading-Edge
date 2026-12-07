@@ -3528,3 +3528,172 @@ Nasdaq list's): median 46 a day, p90 199, p99 878, max 1,635; more than 100 on 2
 → The Oms now lists EVERY qualifying name (decided; NoAuctionPrice when no line reached it) and ROTATES the 100 lines
 through the list from 09:29:30 to 09:29:52: a line with no auction price 2 s after its request is freed first, else the
 shallowest indication above −7 % (model B's shallowest pass is −8.0 %, a weak day; one point for the drift into the cross).
+⚠ **12-07 shadow:** the 2 s silence was counted from the REQUEST while the gateway's US data farm was still connecting (the
+first ticks 1.95–3.0 s after the requests): 29 of the first 100 names, the list's first among them, were freed before
+their first tick and never asked again. Fixed in the Oms: a line is silent 1 s after its FIRST TICK without an auction
+price (the price follows a line's first tick within 0.4 s, 112 names), or 5 s after its request with no tick at all; one
+name is subscribed from 09:29:00 so the farm is up before the list.
+
+## GF-99 — v4's DAY limit as a FILL SIM on the recorded live indications (2026-12-07, user)
+
+User: *"if we're going to be using limit order like this, we really have to do a fill sim and fill the order if there is
+enough trading below it. The cross prints in particular are special as they can fill the order below our limit price,
+while regular prints would always fill at exactly the limit price"* — and first on the recorded live indications (synthetic
+noise on the cross later). The research book enters at the cross: its indication IS the cross, so the limit always fills.
+
+**Why it matters — Nasdaq's cross is not at 09:30:00.** The trades tape, Nasdaq-listed names with ≥ 200 prints in the first
+minute, the cross print's exchange time (the SIP lag 0–6 ms): 2024-08-05 p50 0.71 / p90 1.14 / max 1.46 s; 2025-04-04 0.81 /
+1.30 / 1.69; 2025-04-07 1.05 / 1.54 / 1.81; 2026-12-03 0.87 / 1.42 / 1.75; 2026-12-04 0.74 / 1.44 / 1.75 (all names: ~1 %
+after 3 s, the illiquid up to minutes). **Another venue printed before the cross in 31–64 % of them, by a median 0.4–0.7 s**
+— the Oms's LimitIntoCross cancelled at the first print on ANY venue ≥ 09:30:00 (or 09:30:03): often BEFORE its own cross.
+
+`scripts/equity/gapfader_v4_fillsim.py` (out `data/equity/gapfader/v4fill/sim.parquet`). The indication = the last IBKR
+auction price (tick 35) at or before 09:29:55 in the Oms's recordings (`data/equity/gapfader/ibkr_live/`, 27 days 10-26 …
+12-04, half-day 11-27 out). ⚠ IBKR sends tick 35 only when it CHANGES, so an old tick is a steady indication, not a stale
+one; stale = the line CANCELLED before 09:29:55 (v1's rotation, 11-10 … 12-04: logged from then on; before, 100 fixed lines).
+The limit = indication × 1.005 to the tick. **The cross ≤ the limit → filled AT THE CROSS**; else LATE: the first lit print
+after the cross strictly BELOW the limit fills AT THE LIMIT (within a window W from 09:30:00); none = MISS. The outcome is
+GF-87's from the entry (the target set at the cross). Names: indicated gap ≤ −3 %, pc ≥ \$1, dv60_med ≥ \$10M, Nasdaq.
+
+**The cross vs the indication, lines live at 09:29:55 (616 names, 27 days):** p10 −0.16 %, p50 0.00, p75 +0.17, p90 +0.43,
+p95 +0.68, p99 +1.44. The cross above the limit by its width: +0.25 % 18 %, **+0.50 % 8.4 %**, +0.75 % 4 %, +1.00 % 2 %,
++1.50 % 1 %. By the indicated depth (+0.5 %): −3…−5 % 8 % (290), −5…−7 % 7 % (239), −7…−10 % 14 % (59), < −10 % 18 % (28).
+(Stale lines, cancelled before 09:29:55: p50 +0.42, p90 +1.36; 46 % above the limit — why the decision needs a live line.)
+
+| live lines, 616 | filled | at the cross | late | missed | net % | late fills' mean | …at the cross | missed, at the cross |
+|---|---|---|---|---|---|---|---|---|
+| research (all at the cross) | 616 | 616 | – | – | −120.7 | – | – | – |
+| W 3 s | 577 | 564 | 13 | 39 | −111.0 | −1.15 | −1.43 | −0.16 |
+| W 10 s | 588 | 564 | 24 | 28 | −116.9 | −0.87 | −1.18 | +0.13 |
+| W 1 m | 597 | 564 | 33 | 19 | −130.9 | −1.06 | −1.42 | +1.17 |
+| W 5 m | 602 | 564 | 38 | 14 | −139.4 | −1.14 | −1.28 | +1.71 |
+| W to 10:00 | 610 | 564 | 46 | 6 | −134.1 | −0.83 | −0.99 | +3.45 |
+
+- **The names the cross misses are NOT the winners**: 52 of 616, mean −0.47 % at the cross (all −0.20 %).
+- **The late fills are ADVERSE**: a name that comes back through the limit after crossing above it averages −0.8 … −1.2 %
+  (−1.0 … −1.4 % had it been filled at the cross; the limit's lower price gives back ~0.3 pp). The longer the order works,
+  the more of them it takes and the more winners it would have left; the net is best at **W = 3 s** (−111 vs research −121)
+  and worsens from 1 minute on. → **Keep the leftover's life SHORT** — but counted from the listing venue's OWN cross, not
+  from the first print anywhere.
+- Model B's gate (≥ 0.5 %), the live lines: 31 names on 9 days — research +43.7 % (mean +1.41); the sim at W 3 s / 10 s
+  +49.0 (24 at the cross, 1 late, 6 missed: their mean at the cross −0.84); at 1 m +38.3. 7 of 31 (23 %) crossed above
+  the limit (the deep names drift more). Too few to rule on the width; the 616 say nothing pays for a wider one.
+
+⏭ The research pool with SYNTHETIC NOISE: the indication = cross / (1 + a draw from the 616's cross-vs-indication, by
+depth), the limit, the late fills from the tape — the 2016–26 book under the live fill model.
+
+## GF-100 — the pool under the live fill model, synthetic noise on the indication (2026-12-07, user)
+
+User: *"we could potentially try adding synthetic noise to the cross price to make the fill sims more realistic"*.
+`scripts/equity/gapfader_v4_noise.py`: the production model's pool rows (Nasdaq, rvol < 0.02, stocks; 39,626), those at a
+mean ≥ 0.25 % at the cross (11,406 on 1,133 days; the margin holds 0.25 % of the gated draws). Each row's indication DRAWN
+50 times: ind = cross / (1 + over), over from GF-99's 616 live lines by depth (−3…−7 %: 529, p90 +0.39 %; deeper: 87, p90
++0.71 %). On the drawn indication: model B's gate (gap, weak, dp all from ind), the limit ind × 1.005; the cross ≤ the limit →
+the pool's y at the cross; else the first lit print below the limit after the cross within W fills AT THE LIMIT (the tape
+09:30:00–09:30:12, `v4fill/tape10/`); else missed. Equal-weighted, no daily cap; the mean of the 50 books (p5 / p95 of net).
+
+| book | 2016–26 trades | net % | PF | 2024–26 trades | net % | PF |
+|---|---|---|---|---|---|---|
+| research: gate at the cross, filled at the cross | 2,700 | 2,685 | 1.70 | 386 | 628 | 2.16 |
+| the gate on the noisy indication, all filled at the cross | 2,920 | 2,715 | 1.65 | 437 | 652 | 2.09 |
+| …the live fill model, W 3 s | 2,443 | 2,310 (p5 2,137 / p95 2,447) | 1.65 | 362 | 566 | 2.13 |
+| …the live fill model, W 10 s | 2,491 | 2,315 | 1.64 | 376 | 580 | 2.12 |
+
+- **The gate's winner's curse:** it admits the draws whose indication came in DEEPER than the cross, and those are the ones
+  the cross then prints above: **20 % of the gated draws** have the cross above the limit (8.4 % of all live lines; the live
+  gated names 7 of 31 = 23 %, GF-99 — the same).
+- **The cost is VOLUME, not quality:** −16 % trades, −15 % net, PF unchanged (1.65; 2024–26 2.13). The missed draws were
+  about average (+1.08 % at the cross vs +0.93 %); the late fills (5 % of the gated, 10 s) +0.33 % (−0.08 % at the cross).
+  W = 3 s and 10 s are alike. Every year keeps its sign (2017 −58, 2019 −21 as before).
+- ⚠ The noise is drawn independent of the outcome. GF-99's live lines agree (the missed names −0.47 % vs −0.20 %), but 616.
+
+**The limit's width** (the same draws, W 3 s):
+
+| width | cross above the limit (gated) | trades | net % | PF | 2024–26 net % | PF |
+|---|---|---|---|---|---|---|
+| +0.25 % | 29.8 % | 2,203 | 2,097 | 1.655 | 525 | 2.15 |
+| **+0.50 %** | **20.0 %** | **2,443** | **2,310** | **1.655** | **566** | **2.13** |
+| +0.75 % | 13.0 % | 2,614 | 2,455 | 1.653 | 595 | 2.11 |
+| +1.00 % | 8.7 % | 2,714 | 2,560 | 1.659 | 615 | 2.11 |
+| +1.50 % | 5.3 % | 2,796 | 2,618 | 1.655 | 628 | 2.09 |
+
+The width buys volume at a flat PF (a cross fill is at the cross whatever the limit): +1 % takes +11 % net over +0.5 %,
+−0.25 % gives up 9 %. What the sim cannot price is the user's reason for 0.5 % — being picked off before the cross.
+
+**The pre-open is ANEMIC** (the 2,700 rows gated at the cross; the tape, every venue): the last minute before 09:30 has a
+median of 1 print / 2 shares (p75 5 prints, 384 shares; none at all in 48 %), the last 5 s none in 76 % (p90 3 prints, 3.3 %
+of the cross's shares). The cross IS the liquidity: after it the first 3 s trade a median 0.3 % of its shares, 10 s 0.9 %
+(p90 35 % / 54 %). A print at or below the cross + 1 % in the last 5 s: 17.5 % of the rows.
+**The 09:29:25 indication** (an LOO's: Lightspeed takes Nasdaq LOOs to 09:29:30) on the same 616 live lines: the cross
+minus it p50 **+0.33 %**, p90 +1.39 %, p99 +3.05 %; 39 % above +0.5 %, 20 % above +1 %, 3.7 % above +2 % (09:29:55: 8.4 % /
+1.6 % / 0.3 %) — the indication drifts UP into the cross over the last 30 s; an LOO would need ~2 % and a noisier gate.
+
+## GF-101 — v4 entered AFTER the cross with a ratcheted maker (2026-12-07, user)
+
+User: *"how would buying after the cross do? We could try using ratchet maker orders that get raised every 3s for
+comparison"*. `scripts/equity/gapfader_v4_after_cross.py` (quotes: Massive REST 09:29:30–09:40 per trade; prints: the bulk
+tape): the same 2,700 trades (the gate on the cross itself — known after it), \$1,500 each; from the cross + 0.216 s the
+§S49ap / GF-68 engine (`flushfader_entry_sim.run`, unchanged): the maker at the bid capped at the cross rounded up, then
+the NBBO step (every STEP s without a fill, one tick past max(ours, the bid), never onto the ask, never above C1);
+unfilled at 09:40 = not bought. The outcome from the entry (GF-87's rule), + maker rebate / − take fee.
+
+| 2,683 trades (17 without quotes) | fill model | mean fill | entry vs the cross | net % | PF | 2024–26 net | PF |
+|---|---|---|---|---|---|---|---|
+| **at the cross** (research) | — | 1.00 | 0 | **2,632** | **1.68** | **622** | **2.15** |
+| maker at the bid, no step | queue | 0.44 | −48 bp | 353 | 1.16 | 295 | 1.62 |
+| step 3 s · cross + 100 bp | queue | 0.56 | −19 bp | 984 | 1.37 | 541 | 2.01 |
+| step 3 s · cross + 100 bp | lit | 0.54 | −8 bp | 392 | 1.14 | 272 | 1.49 |
+| step 3 s · cross + 200 bp | queue | 0.58 | −6 bp | 953 | 1.35 | 536 | 1.97 |
+| step 5 s · cross + 100 bp | queue | 0.55 | −21 bp | 960 | 1.37 | 510 | 1.96 |
+| step 10 s · cross + 100 bp | queue | 0.54 | −22 bp | 823 | 1.32 | 474 | 1.89 |
+
+- **March 2020 (1,637 of the trades): the after-cross entry is nearly impossible** — 32 % filled, net −28 vs +1,382 at the
+  cross (market-wide halts right after the open, prices running). The crash days carry the book; only the cross gets in.
+- **Without 2020** (950): at the cross 1,012 (PF 1.60); step 3 s · +100 bp 812 (1.51; 94 % filled) behind a queue, 351 (1.21)
+  in the lit model; 2024–26 541 vs 622. The 29 trades never filled averaged **+6.0 %** at the cross: the winners run away
+  from a maker, and what it buys cheaper (−19 bp) does not pay for them.
+- The fill model swings it by 2× (queue vs lit) — the after-cross entry is fill-model-bound, the cross is not.
+→ **Buy IN the cross.** The step's best (3 s, +100 bp) keeps 37–80 % of the cross's net outside 2020 and ~0 on crash days;
+GF-100's DAY limit keeps ~85 % at the same PF. The open question is the limit's exposure BEFORE the cross (below).
+
+**⏭ Open: can the DAY limit trade BEFORE the cross?** LS Connect has no extended-hours flag (Lightspeed sets the session).
+The 10-15 route check rested a DAY limit on `NSDQ` at 04:15 — at half the price, so it says nothing about whether such an
+order is live in Nasdaq's pre-market session. If it is, a buy at the indication + 0.5–1 % is marketable against any resting
+pre-market ask at or below it and fills at that ask before 09:30 (the tape is anemic, so a fill would come from the book,
+not from trades). If it is held for the open (a market-hours order), it can only fill in the cross. One live probe answers
+it (a 1-share marketable buy DAY on NSDQ before 09:00 ET).
+
+## GF-102 — v4 as a Nasdaq IMBALANCE-ONLY (IO) buy (2026-12-07, user)
+
+User: *"Let's also consider the Imbalance Only orders. Lightspeed doesn't have them, but IBKR should ... they are exactly
+what we want and they cannot be picked off"* — and: a DAY limit placed too far can be SHORTED pre-market by someone who
+covers with an IO buy in the cross. IBKR's API carries `Order.ImbalanceOnly` (the vendored client, `MIN_SERVER_VER_IMBALANCE_ONLY`).
+**Nasdaq's rules** (nasdaqtrader.com/cross, openclose_faqs): an IO order executes ONLY in the Opening Cross ("not at risk
+for execution prior to market open"); it may be submitted but not updated or cancelled; unexecuted, it is cancelled after
+the cross; it only offsets an imbalance (never adds to one; counted in the paired shares) — and **"IO orders to buy priced
+more aggressively than the 9:30 a.m. Nasdaq bid are adjusted to the Nasdaq bid prior to the execution of the Cross"**.
+So an IO buy fills only when the cross prints AT OR BELOW Nasdaq's bid.
+
+`scripts/equity/gapfader_v4_io.py`: the 2,700 trades gated at the cross; the bid = the NBBO bid standing before the cross
+print (GF-101's REST quotes; p50 0.8 s old). ⚠ The NBB is ≥ Nasdaq's own bid, so every fill rate here is an UPPER bound.
+The cross vs that bid: p10 −0.74 %, p25 0.00, **p50 +0.45 %**, p75 +1.83, p90 +3.87 — the cross normally prints INSIDE the
+spread (Nasdaq's price minimizes the distance from the midpoint), above the bid.
+
+| | n | share | mean y | net | PF |
+|---|---|---|---|---|---|
+| all, at the cross (research) | 2,700 | 1.00 | +0.99 | 2,685 | 1.70 |
+| the cross BELOW the bid (an IO fills in full) | 432 | 0.16 | +2.60 | 1,121 | 3.34 |
+| AT the bid (the queue decides) | 222 | 0.08 | +1.18 | 261 | 1.92 |
+| ABOVE the bid (no IO fill) | 1,861 | 0.69 | +0.61 | 1,128 | 1.41 |
+| no quote before the cross | 185 | 0.07 | +0.94 | 175 | 1.53 |
+| **IO filled (below + at), at most** | **654** | **0.24** | **+2.11** | **1,382** | **2.81** |
+| 2016–23 ex 2020: IO / all | 111 / 565 | 0.20 | +1.03 / +0.69 | 115 / 389 | 1.56 / 1.34 |
+| 2020: IO / all | 444 / 1,749 | 0.25 | +2.51 / +0.95 | 1,116 / 1,669 | 3.98 / 1.77 |
+| 2024–26: IO / all | 99 / 386 | 0.26 | +1.53 / +1.63 | 151 / 628 | 1.82 / 2.16 |
+
+- An IO buy takes **at most a quarter of the book**: the trades with selling heavy enough to push the cross to the bid.
+  Those are good (PF 2.81, all of it 2020's), but in 2024–26 they are no better than the rest (PF 1.82 vs 2.16) and the
+  book keeps **24 % of the net** (151 of 628). The 69 % whose cross prints above the bid (PF 1.41 overall, 2.17 in 2024–26)
+  are out of an IO's reach whatever its limit.
+- So the IO is not a replacement for the DAY limit (GF-100: ~85 % of the net, PF flat); it only removes the pre-cross
+  exposure. The exposure exists only if Lightspeed's DAY limit is live in the pre-market session (the open question above).
