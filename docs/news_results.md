@@ -1295,6 +1295,11 @@ cd research && python3 -u scripts/news/pr_fill_sim.py --side short --short-event
     --cache data/news/pr_fill_dl --post 4400 --out data/news/pr_fill_dl/sim.parquet --delays 3 > logs/news_pr_fill_sim_dl.log 2>&1
 cd research && python3 scripts/news/pr_dl_fill_report.py > data/news/pr_fill_dl/report.md
 rsync -az Trading-Edge-VPS:te/newsrace/out/ data/news/race/   # the live race recordings
+# 2026-12-08: the NewsWare API archive went dark (zero items, even for days served before) → the API copy ends 12-02;
+# 12-03 → 12-08 12:41 UTC come from the race's NewsWare frames (same fields bar productCodes; 12-02: 2,806 stream ids
+# vs 2,800 API). Manifest column `origin` = api | race | race-partial.
+cd research && python3 scripts/news/newsware_from_race.py > logs/news_newsware_from_race.log 2>&1
+cd research && python3 scripts/news/benzinga_pr_download.py --start 2026-11-28 > logs/news_benzinga_pr_backfill_2026-12-08.log 2>&1   # extends to yesterday
 cd research && python3 scripts/news/dilution_flag_ff.py --edgar data/news/edgar --out data/news/dilution/ff_trips_flags_2024.parquet \
     > data/news/dilution/ff_2024.md 2> logs/news_dilution_flag_ff_2024.log      # §27, ~1 min
 cd research && python3 -u scripts/news/edgar_filings_index.py --out data/news/edgar_2020 --since 2020-01-01 \

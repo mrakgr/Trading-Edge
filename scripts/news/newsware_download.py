@@ -11,7 +11,7 @@ on PR Newswire / Accesswire), `receivedTime` and `creationTime` (NewsWare's rece
 Sources (the trial's entitlement): pn PR Newswire, pz GlobeNewswire, ar Accesswire, bw Business Wire, newsfile.
 
 Output (gitignored; the trial's terms: delete when the trial ends): <out>/<D>.jsonl.zst — the raw items, one per line;
-<out>/manifest.csv — day, n_items, n_pages, bytes, first_pub, last_pub. A day is written atomically (tmp + rename) and a
+<out>/manifest.csv — day, n_items, n_pages, bytes, first_pub, last_pub, origin (api; race days: newsware_from_race.py). A day is written atomically (tmp + rename) and a
 day already in the manifest is skipped, so a killed run resumes. Every request start is spaced >= --interval s.
 The key is read from ~/.config/newsware/credentials (KEY=); it is never printed or logged.
 
@@ -96,8 +96,8 @@ while d <= end:
     new = not os.path.exists(MAN)
     with open(MAN, 'a', newline='') as f:
         w = csv.writer(f)
-        if new: w.writerow(['day', 'n_items', 'n_pages', 'bytes', 'first_pub', 'last_pub'])
-        w.writerow([D, len(uniq), pages, os.path.getsize(p), pubs[0] if pubs else '', pubs[-1] if pubs else ''])
+        if new: w.writerow(['day', 'n_items', 'n_pages', 'bytes', 'first_pub', 'last_pub', 'origin'])
+        w.writerow([D, len(uniq), pages, os.path.getsize(p), pubs[0] if pubs else '', pubs[-1] if pubs else '', 'api'])
     print(f'{D}: {len(uniq)} items, {pages} pages ({len(items) - len(uniq)} dup), {time.time() - t0:.0f}s elapsed', flush=True)
     d += timedelta(days=1)
 print('done')
