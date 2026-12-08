@@ -3843,3 +3843,44 @@ GF-104 on the refit (GF_MODEL / GF_POOL; uncapped, equal-weighted; research at t
 
 → On the refit model an LOO at +2 % keeps the research net (2,737 vs 2,733; 2024–26 701 vs 638 — the drift-deepened gate
 takes more trades) at PF 1.61 vs 1.69, and 2,390 in the worst noise of the grid. +1.5 % ≈ 94 % of it.
+
+## GF-105 — DE-BIASING the 09:29:25 indication for the gate, and GF-104c (conditional draws) (2026-12-08, user)
+
+User: *"Yes, we should de-bias it"* (GF-104's drift lowers the gate's effective bar: the indication sits below the cross,
+so model B sees a deeper gap than the cross prints). `scripts/equity/gapfader_v4_debias.py`; z = ln(cross / the 09:29:25
+IBKR auction price) on the 616 live lines (median +0.33 %, mean +0.52 %), the pre-open price on the LOO window
+(09:28:00..09:29:00). By where the indication sits vs the pre-open price: more than 1 % below it z = +0.80 % (median),
+0.2–1 % below +0.40, within ±0.2 % +0.11, above ~0; by depth −3…−5 % +0.22, −5…−7 +0.35, −7…−10 +0.70, < −10 +0.57
+(depth mostly through the shortfall); weak days +0.40 vs +0.20; IBKR's imbalance tick is 0 for 97 % of the names (useless).
+Leave-one-day-out (27 days; the gate at the cross passes 30 of the 616):
+
+| de-bias | z bias | z MAE | gate agrees | false pass | false fail | passes | mean error |
+|---|---|---|---|---|---|---|---|
+| M0 none | +0.518 % | 0.589 % | 96.1 % | 23 | 1 | 52 | +0.051 |
+| M1 median by depth | +0.164 | 0.512 | 97.7 % | 8 | 6 | 32 | +0.012 |
+| M2 1 + short + rise + weak | +0.020 | 0.479 | 98.1 % | 8 | 4 | 34 | +0.012 |
+| **M3 M2 + li** | **+0.017** | **0.466** | **98.1 %** | 6 | 6 | **30** | **+0.009** |
+
+short = max(ln(pre / ind), 0), rise = max(ln(ind / pre), 0), li = ln(max(−gap_ind, 0.005)) — short, rise and li CLIPPED to
+the fit's 1 / 99 % (short ≤ 5.2 %, rise ≤ 2.5 %, li in [−3.51, −1.76]: unclipped, a −60 % indication against a −10 %
+pre-open predicted +18 %). M3 on all days: z = 0.0123 + 0.2494 short − 0.0465 rise + 0.0006 weak + 0.0034 li
+(`models/gapfader/gf_v4_debias.json`): **the cross recovers ~25 % of the indication's shortfall below the pre-open price**
+(and gives back ~5 % of a rise above it); depth and the weak flag add ~nothing once the shortfall is in (M2 ≈ M3). The gate uses ind × exp(ẑ); the LOO's limit and the paired cap stay on the raw indication.
+
+**GF-104c — the LOO with the drift drawn CONDITIONALLY** (a pool row's z from the live lines whose pre-open price sat alike
+against their cross: quintiles of u = ln(pre / cross), medians +0.68 / +0.32 / +0.26 / +0.27 / +0.26 %), the v4c pool and
+the LOO-timing model. Research at the cross: 2,780 · 2,733 · PF 1.69; 2024–26 638 · 2.12.
+
+| drift | gate | width | gated | filled | net % (p5–p95) | PF | per fill | 2024–26 net | PF |
+|---|---|---|---|---|---|---|---|---|---|
+| ×1 | raw | +2 % | 3,676 | 3,315 | 2,830 (2,663–2,990) | 1.61 | 0.85 % | 729 | 2.02 |
+| ×1 | M1 | +2 % | 2,765 | 2,465 | 2,496 (2,319–2,650) | 1.70 | 1.01 % | 546 | 2.09 |
+| ×1 | **M3** | **+2 %** | **2,588** | **2,323** | **2,467 (2,307–2,625)** | **1.74** | **1.06 %** | **522** | **2.11** |
+| ×1.5 | raw | +2 % | 4,240 | 3,112 | 2,596 | 1.60 | 0.83 % | 674 | 2.00 |
+| ×1.5 | M3 | +2 % | 2,922 | 2,187 | 2,242 | 1.71 | 1.03 % | 483 | 2.08 |
+
+- **De-biased, the gate means what research's does:** 2,588 gated (research 2,780), PF 1.74 (1.69), 1.06 % a fill; the
+  raw gate takes ~1,100 more names at 0.85 % a fill and PF 1.61. The raw gate's extra net (+380) is the gate set lower by
+  accident — in L2's capped book those trades would compete with better ones.
+- The de-bias holds when the drift is 1.5× the live one (PF 1.71 vs raw 1.60).
+- ⚠ 27 days, one fit; refit it as the shadow / live days add ~100 names a day (the rotation covers the whole list).

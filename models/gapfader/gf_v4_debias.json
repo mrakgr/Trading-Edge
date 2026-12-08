@@ -1,0 +1,35 @@
+{
+ "model": "M3",
+ "what": "z = ln(cross / the 09:29:25 IBKR auction price); the gate scores ind \u00d7 exp(z)",
+ "features": [
+  "1",
+  "max(ln(pre/ind), 0)",
+  "max(ln(ind/pre), 0)",
+  "weak",
+  "ln(max(-gap_ind, 0.005))"
+ ],
+ "pre": "1s VWAP 09:28:00..09:29:00 (else the last premarket bar)",
+ "beta": [
+  0.012309894958937148,
+  0.24936438084472284,
+  -0.046520038602978604,
+  0.0006480747569192579,
+  0.003393721667410489
+ ],
+ "clip": {
+  "shortfall": [
+   0.0,
+   0.052291250946090086
+  ],
+  "rise": [
+   0.0,
+   0.024703404179169445
+  ],
+  "li": [
+   -3.5149873103089058,
+   -1.764578653208564
+  ]
+ },
+ "depth_medians": null,
+ "fit": "616 live lines, 2026-10-26 .. 2026-12-04"
+}
