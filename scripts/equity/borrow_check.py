@@ -20,7 +20,7 @@ Steps per signal (ticker, date D, exit date):
             (IBKR: none on a short covered the same day).
 Systems (--system): shortsnoozer (the §S50 production short book, 15:59 → next open), spikefader (the §S50 reference
 book, intraday), exitshort (FlushFader's S49am exit shorts, intraday; --subset all | strong = bounce > 465 bp or the
-long made > 300 bp).
+long made > 300 bp), file (any list: --signals PATH; written as signals_file_<its name>.parquet).
     cd research && python3 scripts/equity/borrow_check.py --system shortsnoozer --plan
     cd research && python3 scripts/equity/borrow_check.py --system shortsnoozer --max-units 500 2> logs/borrow_shortsnoozer.log
 """
@@ -29,7 +29,8 @@ sys.path.insert(0, 'scripts/news')
 import numpy as np, pandas as pd
 
 ap = argparse.ArgumentParser()
-ap.add_argument('--system', required=True, choices=['shortsnoozer', 'spikefader', 'exitshort'])
+ap.add_argument('--system', required=True, choices=['shortsnoozer', 'spikefader', 'exitshort', 'file'])
+ap.add_argument('--signals', help='--system file: a parquet of signals (ticker, date, px, ret, weight, tag, exit_date; 2026-12-08: the live OMS\'s refused shorts)')
 ap.add_argument('--subset', default='strong', choices=['all', 'strong'])
 ap.add_argument('--since', default='', help='exitshort: only signals on/after this date (default: the last 365 days of the data)')
 ap.add_argument('--cred', default='~/.config/iborrowdesk/credentials', help='the key file (KEY=...); 2026-11-30: a second account in ~/.config/iborrowdesk-2/')
@@ -54,6 +55,9 @@ def load_signals():
         s = pd.DataFrame(dict(ticker=B.symbol, date=pd.to_datetime(B.trade_date), px=B.entry_px, ret=B.ret_exit * 1e4, weight=B.weight,
                               tag=B.grade, sec=B.signal_sec))
         s['exit_date'] = s.date
+    elif a.system == 'file':
+        s = pd.read_parquet(a.signals)
+        s['date'] = pd.to_datetime(s.date); s['exit_date'] = pd.to_datetime(s.exit_date)
     else:
         X = pd.read_parquet('data/equity/flushfader_exit_sim/exit_short.parquet').merge(
             pd.read_parquet('data/equity/flushfader_exit_sim/sim.parquet', columns=['key', 'symbol', 'trade_date']), on='key')
@@ -277,7 +281,7 @@ def main():
     if a.plan: return
     fetch(s, reqs, k)
     X = state(s, series(s, have))
-    tag = a.system + ('' if a.system != 'exitshort' else '_' + a.subset)
+    tag = a.system + ('_' + a.subset if a.system == 'exitshort' else '_' + os.path.splitext(os.path.basename(a.signals))[0] if a.system == 'file' else '')
     X.drop(columns=['lo']).to_parquet(f'{a.out}/signals_{tag}.parquet', index=False)
     print(f'wrote {a.out}/signals_{tag}.parquet; status {X.status.value_counts().to_dict()}', file=sys.stderr)
 
