@@ -3884,3 +3884,52 @@ the LOO-timing model. Research at the cross: 2,780 · 2,733 · PF 1.69; 2024–2
   accident — in L2's capped book those trades would compete with better ones.
 - The de-bias holds when the drift is 1.5× the live one (PF 1.71 vs raw 1.60).
 - ⚠ 27 days, one fit; refit it as the shadow / live days add ~100 names a day (the rotation covers the whole list).
+
+## GF-106 — v4's EXIT grid: the ½-gap target vs other targets, no target, later stops (2026-12-08, user)
+
+User: *"The 1/2 gap target was based on the old system, and we should backtest whether we should keep it on the new one
+or whether removing or loosening it might do better."* v4's trip is v1's: bought at the cross, a resting sell at cross +
+f (pc_total − cross) with f = ½, the 10:00 stop exits the rest at the \$5k VWAP from 10:00. `gapfader_v4_exits_data.py`
+scores GF-104b's LOO-timing pool (v4c; Nasdaq, rvol < 0.02) over f ∈ 0.25 … 1.25 (GF-87's fill rule: lit fillable shares
+strictly above the target ≥ ceil(\$1,500 / cross), from 09:30:01; tape to 12:00) and stops 10:00 … 15:50 (the \$5k VWAP from
+the stop on the 1s bars); f = none = the stop alone. Parity: (½, 10:00) reproduces the pool's hit and y on 100 % of the
+49,648 rows. `gapfader_v4_exits.py` runs the production book on each variant (stocks only, the LOO gauge, model B, gate
+0.5 %, PF−1 units, cap 10): (a) the CURRENT gate — model B fit on (½, 10:00) selects and sizes, the variant changes only
+the outcome; (b) model B REFIT on the variant's own outcome. Full tables: `data/equity/gapfader/v4exits/gf106_exits.md`.
+
+(a) the current gate, cap 10 — net (units·%) · PF:
+
+| target · stop | 2016–23 (725) | 2024–26 (277) | live (33) | 2024–26 max DD |
+|---|---|---|---|---|
+| 0.25 · 10:00 | 355 · 1.31 | 243 · 1.72 | 34 · 1.77 | 44.8 |
+| 0.375 · 10:00 | 654 · 1.52 | 332 · 1.90 | 52 · 2.19 | 31.2 |
+| **0.5 · 10:00 (production)** | **816 · 1.64** | **369 · 1.98** | **54 · 2.16** | **36.0** |
+| 0.75 · 10:00 | 887 · 1.68 | 368 · 1.93 | 64 · 2.36 | 34.0 |
+| 1 · 10:00 (the previous close) | 872 · 1.66 | 397 · 2.00 | 69 · 2.47 | 32.9 |
+| **none · 10:00** | **880 · 1.66** | **419 · 2.06** | **64 · 2.36** | **32.9** |
+| none · 10:15 | 937 · 1.64 | 487 · 2.11 | 42 · 1.66 | 38.9 |
+| none · 10:30 | 966 · 1.64 | 420 · 1.90 | 26 · 1.34 | 31.9 |
+| none · 11:00 | 1,009 · 1.64 | 394 · 1.74 | 37 · 1.50 | 40.8 |
+| 0.5 · 11:00 | 916 · 1.63 | 342 · 1.68 | 16 · 1.21 | 34.1 |
+| none · 12:00 | 1,085 · 1.66 | 332 · 1.54 | 44 · 1.56 | 81.1 |
+| none · 15:50 | 884 · 1.44 | 248 · 1.34 | 50 · 1.71 | 79.6 |
+
+The target's fill on the gated trades (2016–26): f = ¼ 60 % by 10:00 (median 3 min after the open), ½ 32 % (10 min), ¾
+12 %, 1 4 %, 1¼ 2 %.
+
+- **The ½ target gives up money: no target (the 10:00 stop alone) is +8 % net on 2016–23, +14 % on 2024–26, +17 % live**,
+  at an equal or better PF (1.66 / 2.06 / 2.36 vs 1.64 / 1.98 / 2.16) and a lower 2024–26 drawdown (32.9 vs 36.0). The
+  curve is monotone up to ~0.6 and flat after it: a tight target sells the names that keep filling the gap (¼: −57 %
+  of the net), anything ≥ ¾ is ≈ no target (it rarely fills before 10:00). f = 1 (sell at the previous close, the gap
+  filled) ≈ none.
+- **By year (cap 10)** none · 10:00 beats ½ · 10:00 in 7 of 11 years (2018-21, 2023, 2025, 2026), loses 2016 (−1.6 vs
+  +10.9), 2017 (−39.5 vs −35.1), 2022 (+12.8 vs +18.0), 2024 (+106 vs +118) — a modest, not a structural, gain.
+- **Keep the 10:00 stop.** Later stops add on 2016–23 (to +23 % over none · 10:00 by 12:00) but not on 2024–26 past
+  10:15 and not live; the drawdown is 2.5× by 12:00, and the afternoon (13:00 … 15:50) nets the same on 2016–23 (845-904)
+  and less on 2024–26 (248-347) and live (46-57), at a lower PF in every era (1.34-1.54). 10:15 is the one later stop ahead
+  in both research eras (937 · 487) but live it trails (42 vs 64 on 33 trades): noise either way.
+- **(b) Refit on the variant's own outcome is NOT better**: none · 10:00 refit takes 919 / 352 trades (gate 0.5 % on its
+  higher means) for net 978 / 424 / 84 at PF 1.58 / 1.75 / 2.24 — more trades at a lower PF than keeping the current
+  model and only dropping the target; the later-stop refits admit 2-3× the trades at PF ≤ 1.5.
+- → **Proposal: drop the target (or set it at the previous close, f = 1), keep the 10:00 stop and the current model.**
+  The Oms change is one config value (V4Config.TargetFraction; none = no resting sell before the stop).
