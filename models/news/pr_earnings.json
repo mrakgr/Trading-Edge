@@ -1,0 +1,138 @@
+{
+ "model": "claude-haiku-5-5",
+ "max_tokens": 800,
+ "thinking": "disabled",
+ "effort": "low",
+ "system": "You extract the reported financial results from a company's earnings or preliminary-results press release. The company is masked as 'the Company' (ticker XYZ). Report only numbers the text states, never estimate. Use the MAIN period the release reports (the latest quarter if it reports a quarter and a year; otherwise the period it reports). Amounts are plain numbers in the release's currency (\"$18.2 million\" -> 18200000; \"RMB 1.2 billion\" -> 1200000000 with currency CNY); a loss is negative (net loss of $3 million -> -3000000). Year-ago values are the same period one year earlier as stated in the text (null if not stated). revenue_growth_pct_stated: the year-over-year revenue growth in percent if the text states it (\"up 45%\" -> 45, \"decreased 10%\" -> -10), else null. eps_diluted per share (basic only if diluted is not given). gross margin in percent. guidance: how the release changes the company's outlook (none if it gives none). record_revenue_claimed: the text calls the revenue a record.",
+ "system_cached": true,
+ "user_template": "Headline: {title}\n\nRelease text:\n{text}",
+ "schema": {
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+   "period_in_own_words": {
+    "type": "string",
+    "description": "at most 40 characters, e.g. \"Q3 2026\" or \"fiscal year 2026\""
+   },
+   "period_type": {
+    "type": "string",
+    "enum": [
+     "quarter",
+     "half_year",
+     "full_year",
+     "nine_months",
+     "preliminary_quarter",
+     "preliminary_full_year",
+     "no_results"
+    ]
+   },
+   "currency": {
+    "type": "string",
+    "description": "ISO code of the amounts, e.g. USD, CNY, EUR"
+   },
+   "revenue": {
+    "type": [
+     "number",
+     "null"
+    ]
+   },
+   "revenue_year_ago": {
+    "type": [
+     "number",
+     "null"
+    ]
+   },
+   "revenue_growth_pct_stated": {
+    "type": [
+     "number",
+     "null"
+    ]
+   },
+   "net_income": {
+    "type": [
+     "number",
+     "null"
+    ]
+   },
+   "net_income_year_ago": {
+    "type": [
+     "number",
+     "null"
+    ]
+   },
+   "eps_diluted": {
+    "type": [
+     "number",
+     "null"
+    ]
+   },
+   "eps_diluted_year_ago": {
+    "type": [
+     "number",
+     "null"
+    ]
+   },
+   "gross_margin_pct": {
+    "type": [
+     "number",
+     "null"
+    ]
+   },
+   "gross_margin_pct_year_ago": {
+    "type": [
+     "number",
+     "null"
+    ]
+   },
+   "guidance": {
+    "type": "string",
+    "enum": [
+     "none",
+     "initiated",
+     "raised",
+     "maintained",
+     "lowered",
+     "withdrawn"
+    ]
+   },
+   "guidance_revenue_low": {
+    "type": [
+     "number",
+     "null"
+    ]
+   },
+   "guidance_revenue_high": {
+    "type": [
+     "number",
+     "null"
+    ]
+   },
+   "record_revenue_claimed": {
+    "type": "boolean"
+   }
+  },
+  "required": [
+   "period_in_own_words",
+   "period_type",
+   "currency",
+   "revenue",
+   "revenue_year_ago",
+   "revenue_growth_pct_stated",
+   "net_income",
+   "net_income_year_ago",
+   "eps_diluted",
+   "eps_diluted_year_ago",
+   "gross_margin_pct",
+   "gross_margin_pct_year_ago",
+   "guidance",
+   "guidance_revenue_low",
+   "guidance_revenue_high",
+   "record_revenue_claimed"
+  ]
+ },
+ "text_max_chars": 12000,
+ "for_event_types": [
+  "earnings_results",
+  "guidance_or_preliminary_results"
+ ]
+}

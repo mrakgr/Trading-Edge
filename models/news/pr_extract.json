@@ -1,0 +1,300 @@
+{
+ "model": "claude-haiku-5-5",
+ "max_tokens": 1500,
+ "thinking": "disabled",
+ "effort": "low",
+ "system": "You extract facts from corporate press releases. The issuing company is masked as 'the Company' and its ticker as XYZ. Report only what the text explicitly states — never guess, never judge whether the news is good or bad, never predict prices. Amounts are plain US-dollar numbers (\"$18 million\" -> 18000000); use null when a value is not stated. event_type is the release's main subject; other_event_types lists any further subjects. For warrants with a zero-price or alternative cashless exercise that yields a fixed number of shares per warrant, give that number — only when the text explicitly describes such a zero-price or alternative cashless exercise; otherwise null, and pre-funded warrants never count. A reverse split of 1-for-20 has ratio 20. counterparty_is_large_well_known_company is true only for a widely known large company or government agency named in the text; unnamed 'institutional investors' are not a named counterparty. offering_priced = the price and size are set (a definitive or securities purchase agreement, or 'pricing of'); offering_proposed = launched or proposed without a price; offering_closed = the release reports the closing. acquisition_price_per_share_usd is only for the Company itself being acquired. other_event_types is empty unless the release clearly has another subject; never repeat an entry. the_company_acquires_a_business_or_asset = the Company buys or agrees to buy another company, business or asset; the_company_is_being_acquired = another party buys the Company; merger_or_spac_combination = a merger of equals or a SPAC business combination. offering_kind is no_offering unless the release is about the Company selling its own securities; equity_line_of_credit only for an equity line / standby equity purchase agreement. topic_in_own_words and offering_in_own_words: a few words of your own, written before choosing the labels ('none' when there is no offering). An announcement of WHEN results will be reported is earnings_date_or_call_announcement, not earnings_results. summary: one short factual sentence.",
+ "system_cached": true,
+ "user_template": "Headline: {title}\n\nRelease text:\n{text}",
+ "schema": {
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+   "summary": {
+    "type": "string",
+    "description": "at most 160 characters"
+   },
+   "topic_in_own_words": {
+    "type": "string",
+    "description": "at most 60 characters"
+   },
+   "offering_gross_proceeds_usd": {
+    "type": [
+     "number",
+     "null"
+    ]
+   },
+   "offering_price_per_share_usd": {
+    "type": [
+     "number",
+     "null"
+    ]
+   },
+   "offering_shares": {
+    "type": [
+     "number",
+     "null"
+    ]
+   },
+   "warrants_offered": {
+    "type": [
+     "number",
+     "null"
+    ]
+   },
+   "warrant_exercise_price_usd": {
+    "type": [
+     "number",
+     "null"
+    ]
+   },
+   "warrant_zero_price_or_cashless_shares_per_warrant": {
+    "type": [
+     "number",
+     "null"
+    ]
+   },
+   "additional_purchase_right_usd": {
+    "type": [
+     "number",
+     "null"
+    ]
+   },
+   "offering_in_own_words": {
+    "type": "string",
+    "description": "at most 50 characters"
+   },
+   "offering_kind": {
+    "enum": [
+     "no_offering",
+     "registered_direct",
+     "underwritten_public_offering",
+     "private_placement",
+     "at_the_market_program",
+     "equity_line_of_credit",
+     "warrant_inducement",
+     "convertible_notes_or_debt",
+     "other_offering"
+    ],
+    "type": "string"
+   },
+   "acquisition_price_per_share_usd": {
+    "type": [
+     "number",
+     "null"
+    ]
+   },
+   "deal_or_contract_value_usd": {
+    "type": [
+     "number",
+     "null"
+    ]
+   },
+   "counterparty_named": {
+    "type": "boolean"
+   },
+   "counterparty_is_large_well_known_company": {
+    "type": "boolean"
+   },
+   "agreement_status": {
+    "enum": [
+     "not_applicable",
+     "definitive_or_signed",
+     "non_binding_loi_mou_or_term_sheet",
+     "completed_or_closed",
+     "unspecified"
+    ],
+    "type": "string"
+   },
+   "fda_action": {
+    "enum": [
+     "none",
+     "approval",
+     "complete_response_or_rejection",
+     "clearance_510k",
+     "designation_fast_track_orphan_breakthrough",
+     "ind_clearance",
+     "other"
+    ],
+    "type": "string"
+   },
+   "trial_phase": {
+    "enum": [
+     "none",
+     "preclinical",
+     "phase_1",
+     "phase_2",
+     "phase_3",
+     "other"
+    ],
+    "type": "string"
+   },
+   "trial_primary_endpoint": {
+    "enum": [
+     "none",
+     "met",
+     "not_met",
+     "not_stated"
+    ],
+    "type": "string"
+   },
+   "reverse_split_ratio": {
+    "type": [
+     "number",
+     "null"
+    ]
+   },
+   "revenue_or_guidance_quantified": {
+    "type": "boolean"
+   },
+   "revenue_quarter_usd": {
+    "type": [
+     "number",
+     "null"
+    ]
+   },
+   "revenue_full_year_usd": {
+    "type": [
+     "number",
+     "null"
+    ]
+   },
+   "event_type": {
+    "enum": [
+     "offering_proposed",
+     "offering_priced",
+     "offering_closed",
+     "atm_or_equity_line",
+     "warrant_inducement_or_exercise",
+     "debt_or_convertible_financing",
+     "the_company_is_being_acquired",
+     "the_company_acquires_a_business_or_asset",
+     "merger_or_spac_combination",
+     "contract_or_purchase_order",
+     "partnership_or_collaboration",
+     "fda_or_regulatory_decision",
+     "clinical_trial_results",
+     "product_launch_or_milestone",
+     "earnings_results",
+     "guidance_or_preliminary_results",
+     "leadership_change",
+     "reverse_split",
+     "listing_compliance_or_delisting_notice",
+     "crypto_or_digital_asset_treasury",
+     "share_buyback",
+     "dividend",
+     "legal_or_investigation",
+     "conference_or_presentation",
+     "shareholder_letter_or_corporate_update",
+     "earnings_date_or_call_announcement",
+     "insider_or_officer_share_purchase",
+     "restructuring_or_cost_cuts",
+     "expansion_or_new_location",
+     "equity_grants_or_compensation",
+     "other"
+    ],
+    "type": "string"
+   },
+   "other_event_types": {
+    "type": "array",
+    "items": {
+     "enum": [
+      "offering_proposed",
+      "offering_priced",
+      "offering_closed",
+      "atm_or_equity_line",
+      "warrant_inducement_or_exercise",
+      "debt_or_convertible_financing",
+      "the_company_is_being_acquired",
+      "the_company_acquires_a_business_or_asset",
+      "merger_or_spac_combination",
+      "contract_or_purchase_order",
+      "partnership_or_collaboration",
+      "fda_or_regulatory_decision",
+      "clinical_trial_results",
+      "product_launch_or_milestone",
+      "earnings_results",
+      "guidance_or_preliminary_results",
+      "leadership_change",
+      "reverse_split",
+      "listing_compliance_or_delisting_notice",
+      "crypto_or_digital_asset_treasury",
+      "share_buyback",
+      "dividend",
+      "legal_or_investigation",
+      "conference_or_presentation",
+      "shareholder_letter_or_corporate_update",
+      "earnings_date_or_call_announcement",
+      "insider_or_officer_share_purchase",
+      "restructuring_or_cost_cuts",
+      "expansion_or_new_location",
+      "equity_grants_or_compensation",
+      "other"
+     ],
+     "type": "string"
+    },
+    "description": "at most 3 entries"
+   }
+  },
+  "required": [
+   "summary",
+   "topic_in_own_words",
+   "offering_gross_proceeds_usd",
+   "offering_price_per_share_usd",
+   "offering_shares",
+   "warrants_offered",
+   "warrant_exercise_price_usd",
+   "warrant_zero_price_or_cashless_shares_per_warrant",
+   "additional_purchase_right_usd",
+   "offering_in_own_words",
+   "offering_kind",
+   "acquisition_price_per_share_usd",
+   "deal_or_contract_value_usd",
+   "counterparty_named",
+   "counterparty_is_large_well_known_company",
+   "agreement_status",
+   "fda_action",
+   "trial_phase",
+   "trial_primary_endpoint",
+   "reverse_split_ratio",
+   "revenue_or_guidance_quantified",
+   "revenue_quarter_usd",
+   "revenue_full_year_usd",
+   "event_type",
+   "other_event_types"
+  ]
+ },
+ "events": [
+  "offering_proposed",
+  "offering_priced",
+  "offering_closed",
+  "atm_or_equity_line",
+  "warrant_inducement_or_exercise",
+  "debt_or_convertible_financing",
+  "the_company_is_being_acquired",
+  "the_company_acquires_a_business_or_asset",
+  "merger_or_spac_combination",
+  "contract_or_purchase_order",
+  "partnership_or_collaboration",
+  "fda_or_regulatory_decision",
+  "clinical_trial_results",
+  "product_launch_or_milestone",
+  "earnings_results",
+  "guidance_or_preliminary_results",
+  "leadership_change",
+  "reverse_split",
+  "listing_compliance_or_delisting_notice",
+  "crypto_or_digital_asset_treasury",
+  "share_buyback",
+  "dividend",
+  "legal_or_investigation",
+  "conference_or_presentation",
+  "shareholder_letter_or_corporate_update",
+  "earnings_date_or_call_announcement",
+  "insider_or_officer_share_purchase",
+  "restructuring_or_cost_cuts",
+  "expansion_or_new_location",
+  "equity_grants_or_compensation",
+  "other"
+ ]
+}
