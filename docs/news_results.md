@@ -1708,3 +1708,19 @@ the MAKER cover step30 with a 300 s fallback — §25's fb1800 needs quotes to +
   checked). The reverse-split short already exists as a WIRE rule in the news book; the filings add its filing-only half.
 - ⏭ To make it a system: the live EDGAR poll already exists (news chunk 3) — a delisting / reverse-split classifier on
   8-K / 6-K text in the live pipeline, these entry / exit rules, and a skip when the wire carried the same event first.
+
+**§28j follow-up — the dissemination lag** (user: "there is a lag between [the EDGAR receipt] and when the filing gets posted
+on the sec website … as much as 30s. Do these experiments account for that?"). They do: every event's t0 is acceptance + 30 s
+(§28c), and the fill sim's signal is t0 + 3 s. `scripts/news/edgar_fill_delays.py` → `data/news/pr_fill_edgar/delays.md`
+reruns the fills at signal = acceptance + 33 / 60 / 90 / 150 s (the SSR state at each signal second: SSR on grows 61 → 81 %
+for the delistings), the same rules:
+
+| family, subset | +33 s | +60 s | +90 s | +150 s |
+|---|---|---|---|---|
+| delisting, all — PF (w/o top 3) · \$/yr | 2.63 (1.95) · 9,058 | 2.10 (1.52) · 6,922 | 2.12 (1.55) · 7,166 | 1.92 (1.37) · 5,836 |
+| delisting, not wire-first | 4.05 (2.89) · 9,903 | 2.89 (1.97) · 7,557 | 2.92 (2.04) · 7,901 | 2.54 (1.72) · 6,536 |
+| reverse split, all | 2.47 (2.19) · 11,036 | 2.29 (2.05) · 9,283 | 2.12 (1.88) · 8,377 | 2.09 (1.84) · 7,588 |
+| reverse split, not wire-first | 2.73 (2.27) · 8,089 | 2.56 (2.19) · 6,669 | 2.44 (2.06) · 6,100 | 1.82 (1.52) · 4,108 |
+
+The edge decays with the delay (a quarter of the dollars by +60 s, a third by +150 s) but every cell keeps PF ≥ 1.8 and ≥ 1.37
+without its top 3 — a live pipeline (poll + fetch + classify) that lands within a minute of the posting keeps most of it.
