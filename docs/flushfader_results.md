@@ -19542,3 +19542,112 @@ By year (the borrowable part): 2025 (Aug–Dec) PF 1.13, 2026 1.42; fee median 3
   - one year, 840 borrowable trades, gross of commissions;
   - the entry is the long's exit fill (the same event; see §S49am Execution).
 - **Candidate book:** the borrowable signals with fee ≥ 20 % (513/yr, PF 1.50, +67 bp mean), or `long > 300` borrowable (239/yr, PF 1.57).
+
+## S49ar — the OPENING-WINDOW z: don't buy a dip that has fallen too many opening std (user, 2026-12-10)
+
+Trigger: JEM 2026-12-03 (live −\$656): FlushFader bought \$16.38 → \$9.41 → \$3.52 → \$2.45 while a dilution dump took the
+stock from ~\$21 at the open to ~\$2. Feature (causal): the VOLUME-WEIGHTED mean and std of the 1 s prices from 09:30 to
+09:30 + W (W = 30 / 60 min; a signal inside the window sees only the seconds before it), z_W = (the 1 s price at the
+signal − mean) / std. Book = `data/equity/buildup/trips_ff_retail.parquet` (37,254 trips 2020-01 → 2026-08, PF 1.480;
+retail-gated 29,791, PF 1.592). `scripts/equity/flushfader_open_z.py` → `data/equity/flushfader_open_z.md` (+ `flushfader_open_z_w5-60.parquet`; W = 5, 10, 15, 30, 60 since the follow-up below).
+
+The book's z30 median is −1.9 (p5 −5.8, p1 −10.6): FlushFader buys dips, so most entries sit below the opening mean.
+JEM's live signals: z30 −2.6 (10:18, +\$1), −5.0 (11:08), −6.3 (11:18, −\$277), −9.3 (13:11, −\$386), −9.8 (14:15, +\$6),
+−10.0 (14:46); z60 −1.6 … −6.0.
+
+**The book by z30 (all trips):**
+
+| z30 | n | mean | PF | sized Σ (multiplier × ret) |
+|---|---|---|---|---|
+| ≤ −12 | 278 | −0.15% | 0.917 | −0.72 |
+| −12 … −10 | 168 | −0.04% | 0.978 | +0.39 |
+| −10 … −8 | 355 | +0.25% | 1.139 | +0.63 |
+| −8 … −6 | 927 | +0.28% | 1.198 | +3.73 |
+| −6 … −5 | 1,115 | +0.41% | 1.338 | +4.91 |
+| −5 … −4 | 2,104 | +0.54% | 1.507 | +12.31 |
+| −4 … −3 | 4,144 | +0.41% | 1.377 | +17.39 |
+| > −3 | 28,163 | +0.53% | 1.539 | +190.71 (book 229.34) |
+
+**The far tail by year (PF of the flagged trips):**
+
+| year | n | z30 ≤ −6 | z30 ≤ −8 | z60 ≤ −6 |
+|---|---|---|---|---|
+| 2020 | 7069 | 0.931 (394) | 1.071 (203) | 1.086 (230) |
+| 2021 | 8685 | 1.722 (376) | 1.734 (164) | 1.462 (146) |
+| 2022 | 3686 | 0.851 (190) | 0.846 (89) | 0.84 (75) |
+| 2023 | 2880 | 0.958 (166) | 0.562 (83) | 0.712 (66) |
+| 2024 | 4829 | 1.357 (192) | 1.374 (95) | 1.289 (77) |
+| 2025 | 6488 | 1.211 (254) | 1.276 (100) | 1.809 (104) |
+| 2026 | 3617 | 0.924 (156) | 0.6 (67) | 0.377 (49) |
+
+Reading:
+- The PF falls with depth, monotone past −5. A veto beats random removal of the same count at every k (98-100th
+  percentile) — but down to k = 5 the flagged trips are still profitable (PF 1.18-1.38): removing them raises PF and
+  LOSES money. Low-k vetoes (z ≤ −1 … −3: 13-67% of the book) are out.
+- The far tail is the JEM regime: z30 ≤ −8 = 801 trips (2.2%), sized Σ +0.30 of the book's 229 — break-even over 6.5
+  years, PF 0.60 in 2026 (67 trips); z30 ≤ −10: 446 trips, Σ −0.32, 2026 PF 0.28. Not uniform: 2021 PF 1.73, 2024-25
+  ~1.3; bad in 2020, 2022, 2023, 2026. Removing 2.2% moves PF 1.480 → 1.498 (proportionate; no disproportion alarm).
+- A z30 ≤ −8 veto would have blocked JEM's 13:11 (−\$386), 14:15 (+\$6) and 14:46 entries, not 11:18 (−\$277, z30 −6.3).
+  z30 ≤ −6 blocks 11:18 too but gives up Σ +4.0 (1.8% of the book's P&L), 2026 PF 0.92.
+- Candidate (not deployed): no FlushFader entry at z30 ≤ −8 — a risk cut at no cost in P&L, not a P&L gain. Next:
+  cross it with §28's offering events (the deep-discount day), where the tail should be worst.
+
+**Follow-up (user: "What about z15, z10 or z5?").** Shorter windows put z on another scale (the first minutes' std is
+small: z5's p1 is −28.6), so the windows are compared at EQUAL removal shares — the worst q of trips by each z:
+| q   |   W |   z_cut |    n |   pf_flag |   sized_sum |   pf_kept |   pf_2026 |   years_below_1 |
+|:----|----:|--------:|-----:|----------:|------------:|----------:|----------:|----------------:|
+| 1%  |   5 |  -28.59 |  373 |     0.771 |      -1.231 |     1.494 |     4.013 |               3 |
+| 1%  |  10 |  -17.49 |  373 |     0.766 |      -1.993 |     1.497 |     0.483 |               4 |
+| 1%  |  15 |  -14.01 |  373 |     0.795 |      -1.462 |     1.494 |     0.788 |               4 |
+| 1%  |  30 |  -10.59 |  373 |     1.046 |       0.211 |     1.487 |     0.334 |               3 |
+| 1%  |  60 |   -7.75 |  373 |     0.98  |      -0.246 |     1.489 |     0.721 |               4 |
+| 2%  |   5 |  -20.86 |  745 |     0.842 |      -1.661 |     1.504 |     0.689 |               5 |
+| 2%  |  10 |  -13.48 |  746 |     0.884 |      -1.104 |     1.502 |     0.874 |               5 |
+| 2%  |  15 |  -11.14 |  746 |     1.01  |       0.83  |     1.496 |     0.632 |               4 |
+| 2%  |  30 |   -8.23 |  746 |     1.059 |       0.79  |     1.495 |     0.687 |               3 |
+| 2%  |  60 |   -6.01 |  746 |     1.004 |       0.667 |     1.498 |     0.377 |               3 |
+| 5%  |   5 |  -13.51 | 1863 |     0.886 |      -2.312 |     1.533 |     0.831 |               5 |
+| 5%  |  10 |   -9.33 | 1863 |     1.057 |       2.977 |     1.515 |     0.689 |               4 |
+| 5%  |  15 |   -7.85 | 1863 |     1.131 |       4.838 |     1.508 |     0.809 |               5 |
+| 5%  |  30 |   -5.84 | 1863 |     1.106 |       4.578 |     1.511 |     0.811 |               4 |
+| 5%  |  60 |   -4.34 | 1863 |     1.225 |       7.244 |     1.5   |     0.884 |               1 |
+
+(`years_below_1` = years of 7 in which the flagged trips had PF < 1. Book PF 1.480, sized Σ 229.34.)
+
+JEM 12-03's live signals as a percentile of the book (share of trips with a lower z):
+
+| signal | z5 | z10 | z15 | z30 | z60 |
+|---|---|---|---|---|---|
+| 10:18 (+\$1) | 9.95% | 4.68% | 3.16% | 30.7% | 55.4% |
+| 11:08 | 3.10% | 1.17% | 0.69% | 7.65% | 20.6% |
+| 11:18 (−\$277) | 2.00% | 0.65% | 0.40% | 4.03% | 9.51% |
+| 13:11 (−\$386) | 0.89% | 0.27% | 0.16% | 1.47% | 2.64% |
+| 14:15 (+\$6) | 0.81% | 0.23% | 0.15% | 1.25% | 2.13% |
+
+Reading: the SHORT windows find the bad tail better. The worst 1-2% by z5 / z10 lose money (PF 0.77-0.88; removing
+them ADDS +1.1 … +2.0 to the book's 229, PF → 1.497-1.504), where z30 / z60's worst 1-2% break even. They also rank
+JEM's losing entries far more extreme: 11:18 is the book's worst 0.65% by z10 and 0.40% by z15 (4.0% by z30). Not
+stable by year — the flagged tails have PF < 1 in 3-5 of 7 years, and z5's worst 1% made PF 4.0 in 2026 — and the gain
+is under 1% of the book's P&L: a risk cut with a small edge, five windows × three cuts tried (multiple testing).
+
+**Follow-up 2 (user: "What if we combined z10 with something like the 5d range? JEM had a huge runup").**
+`scripts/equity/flushfader_runup_z.py` → `data/equity/flushfader_runup_z.md`. Split-safe and causal: daily_adjusted's
+raw lows/highs × the causal share factor n over the 5 rows BEFORE day D. runup5 = p_signal × n / the 5-day low;
+range5 = 5-day high / low; prerun5 = the first 10 minutes' mean (m10) × n / the 5-day low — the run INTO today, which
+runup5 mixes with today's collapse. JEM 12-03: 5-day low \$1.83 (11-25 → 12-02), high \$33.42, prerun5 12.5 (the
+book's p99 is 9.3), runup5 9.0 at 10:18 falling to 1.2 by 14:46.
+
+- A run-up is GOOD for FlushFader: runup5 < 1.25 PF 1.17 (2026: 0.92) vs ≥ 2: PF 1.61; prerun5 < 1.25 PF 1.13 vs
+  1.25-5: PF 1.52-1.64; range5 is flat (1.44-1.53).
+- The deep-z losers are the NO-run-up names: z10 ≤ −15 × prerun5 < 1.5: 446 trips, PF 0.79; × 1.5-3: 90, PF 0.81;
+  × ≥ 5 (JEM's cell): 15 trips, PF 0.50 — too few to fit a rule on. z10 ≤ −10 with a run (prerun5 ≥ 3): PF 1.19-2.13.
+- Combining does not beat z10 ≤ −15 alone (560 trips, PF 0.78, removal +2.3): "z10 ≤ −15 | (prerun5 ≥ 3 & z10 ≤ −10)"
+  removes 672 for +0.9.
+Reading: a multi-day run followed by a collapse is not, by itself, a bad dip for FlushFader; JEM is a 1-in-100 run
+whose difference is the SUPPLY (registered, immediately exercisable \$0.24 warrants 70× in the money) — the filing work
+(news_results §28), not the tape.
+
+**Follow-up 3 (2026-12-11): the warrant-overhang veto FAILS over 2024-07 → 2026-08** (news_results §28g). Trips with any
+deep-in-the-money warrant overhang from earlier offering filings: PF 1.40 (2024, 148), 1.36 (2025, 270), 0.90 (2026, 136) vs
+1.39-1.41 without; overhang > 100 % of shares outstanding: 1.01 / 1.41 / 0.56. The 2026-only weakness is noise. JEM's 11.5×
+overhang has no precedent in 2½ years. Nothing to deploy from S49ar's supply branch; the z10 ≤ −15 candidate stands alone.

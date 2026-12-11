@@ -1308,3 +1308,298 @@ cd research && python3 scripts/news/dilution_flag_ff.py --edgar data/news/edgar_
     > data/news/dilution/ff_2020.md 2> logs/news_dilution_flag_ff_2020.log      # §27 1b
 cd research && python3 scripts/news/live_race_report.py > data/news/race/report.md 2> logs/news_live_race_report.log
 ```
+
+## §28 What classifying the filings would cost (2026-12-10)
+
+No filing is classified yet: the live pipeline journals each EDGAR filing (`ev = "filing"`) and sends only the press
+releases to Haiku. Sized on every 6th filing day of `data/news/edgar/docs` (21 of 126 days, 7,718 filings: the 8-K, 6-K
+and 424B1/3/4/5/7 of listed issuers, the main document + every EX-99.*). Text = html stripped; "sent" = capped at
+18,000 characters like a press release; the keyword screen = `KW` in the script (public offering, registered direct,
+private placement, purchase / underwriting agreement, placement agent, ATM, pre-funded warrant, offering price,
+gross proceeds, unit consists) on the sent text.
+
+| form | per day | median chars | p90 chars | mean sent | keyword screen |
+|---|---|---|---|---|---|
+| 8-K | 221.8 | 12,261 | 47,264 | 11,841 | 17% |
+| 6-K | 104.3 | 8,569 | 119,942 | 9,920 | 13% |
+| 424B3 | 20.5 | 14,057 | 285,034 | 14,072 | 30% |
+| 424B5 | 11.5 | 221,897 | 401,375 | 17,362 | 88% |
+| 8-K/A | 4.9 | 9,450 | 110,988 | 11,350 | 14% |
+| 424B4 | 1.8 | 773,423 | 1,084,595 | 18,000 | 95% |
+| 424B7 | 1.4 | 153,455 | 369,051 | 17,560 | 66% |
+| 6-K/A | 1.2 | 5,917 | 142,446 | 9,158 | 19% |
+| **all** | **368** | | | **11,632** | **19% (71/day)** |
+
+At ~4 characters a token that is ~1.1M input tokens a day; ~500 output tokens a call adds ~0.18M. Haiku 5.5 at
+\$0.10 / \$0.50 per M (the 12-08 price, Messages API, no batch discount): **≈ \$0.20 a day, ~\$5 a month** for every
+filing of these forms; earnings season (8-Ks several × higher) or denser tokenization (tables: ~3 characters a token)
+stays under \$1 a day. A keyword pre-filter would cut it to ~\$0.05 a day — not worth its recall risk. Cost is not the
+constraint; what the filing classifier must get right is the 424B / 6-K structure (a preliminary 424B5 has no price; a
+424B4's price is on the cover; a 6-K PIPE states its terms in its own body, JEM) and the ~30 s EDGAR publication lag.
+
+```bash
+cd research && python3 scripts/news/edgar_classify_cost.py --every 6 > logs/news_edgar_classify_cost.log 2>&1   # ~2 min
+```
+
+### §28b The filing labels — Haiku 5.5 over six months of filings (submitted 2026-12-10)
+
+`scripts/news/edgar_llm_input.py` → `data/news/edgar_llm/input.parquet`: 46,291 filings (8-K 27,493, 6-K 13,766, 424B3
+2,509, 424B5 1,389, 8-K/A 614, 424B4 216, 6-K/A 169, 424B7 130, 424B1 5). Cover pages cut (8-K up to the first
+"Item N.NN" and from SIGNATURES; 6-K up to the 20-F/40-F check box), EX-99 boilerplate tails cut like a release, every
+ticker of the CIK → XYZ, the issuer's names → "the Company", capped at 18,000 characters: sent median 6,965, mean 8,877.
+`scripts/news/edgar_llm_batch.py`: the press-release schema and its 31 event types + resale_registration,
+meeting results, bankruptcy, debt default, restatement, auditor change, periodic report; added fields
+shares_outstanding_stated, acquisition_consideration, listing_notice_kind, reverse_split_stage. Batch, thinking off,
+effort low. Measured on the pilot: 3.5k uncached + ~4.1k cached input and 466 output tokens a filing → ~\$14.5 for all.
+
+Pilot (200 filings: JEM's 8, 100 keyword hits, 92 random), two prompt rounds, read by hand:
+- v1 called JEM's 11-13 424B4 (units at \$2.60, four warrants at \$0.24 each) `offering_proposed` — "a self-directed
+  best-efforts offering of UP TO 2,000,000 units" read as unpriced — and labelled senior-notes deals (HEI, CARR, H,
+  GATX) `offering_priced` / `offering_closed`. v2 rules: a 424B4 / a supplement stating the public offering price is
+  priced, best-efforts "up to" included; the offering_* types are for common shares, ADSs, units, pre-funded warrants
+  — notes, bonds, preferred are `debt_or_convertible_financing`. Both fixed in v2 (JEM priced at \$2.60; 9 debt deals out).
+- v2 also: an acquired company's delisting is no listing notice; `reverse_split_stage` separates a holder-approved range
+  (RUBI 1-for-2…250) from a set ratio (OFAL 1-for-10); auditor changes labelled. Left: KFII's 400-holders notice called
+  `bid_price_deficiency`.
+
+```bash
+cd research && python3 scripts/news/edgar_llm_input.py > logs/news_edgar_llm_input.log 2>&1                    # ~3 min
+cd research && PY=~/venvs/vllm/bin/python
+$PY scripts/news/edgar_llm_batch.py count   --inp data/news/edgar_llm/input.parquet > logs/news_edgar_llm_count.log 2>&1
+$PY scripts/news/edgar_llm_batch.py submit  --inp data/news/edgar_llm/input.parquet --out data/news/edgar_llm/haiku55
+$PY scripts/news/edgar_llm_batch.py collect --inp data/news/edgar_llm/input.parquet --out data/news/edgar_llm/haiku55
+```
+
+**Result (collected 2026-12-10, \$13.96: 148.8M input + 208.4M cache-read + 21.9M output tokens; 46,291 succeeded, 0
+unparsed) → `data/news/edgar_llm/haiku55/part_*.parquet`.** Per filing day: earnings 68, leadership 35, debt 35,
+meeting results 33, acquisitions 21, offering_priced 8.7, listing notices 8.2, resale registrations 7.2, ATM / equity
+lines 6.8, offering_closed 5.5, reverse splits 5.2, being acquired 4.7. Share offerings priced or closed WITH a price:
+1,581 filings (8-K 686, 6-K 362, 424B5 316, 424B4 166, 424B3 41); offering_priced alone 1,099 (1,012 with a price).
+Reverse splits with the ratio set: 890 filings; buyouts with a per-share price: 269; listing notices: regained 403,
+bid price 330, delisting determination / suspension 292, equity 129, late report 83, other 103.
+
+### §28c The offerings in the filings — deals, discounts, the wire (2026-12-10)
+
+`scripts/news/edgar_offerings.py` → `data/news/edgar_llm/offerings.md`, `offering_deals.parquet`. Filings whose PRIMARY
+label is offering_priced / offering_closed with a price, equity kinds only (preferred / depositary preferred and tokens
+dropped by the summary); one deal = the same CIK at the same price (±2%) within 10 days; signal = the first filing's
+acceptance + 30 s; tape and discount exactly as `pr_dilution.py` (+ ALL-IN: nominal warrants, 0.01 ≤ x ≤ 10% of the
+price, counted as shares bought at x — JEM's \$0.24 warrants); a price < 1% of p_0 = a unit mismatch (ADS vs ordinary,
+par-value insider shares), dropped. Wire = any Benzinga offering release of the ticker within ±3 days.
+
+**910 deals, 754 with tape at the signal. 332 (44%) never reach the wire; 350 the wire carries first; 72 EDGAR first.**
+The filing-only deals are mostly 6-K / 8-K Regulation S private placements by small foreign issuers, filed ~16:30 ET.
+
+The +30 min short model barely applies (most signals are after hours; \$5k rarely fills within 60 s). The SLOW outcome —
+the short from p_0 to the next regular open, its close, the close 5 trading days on (no fill model, no borrow):
+
+| all-in discount | wire | n | next close mean | median | win | +5 d close mean | median |
+|---|---|---|---|---|---|---|---|
+| ≤ −50% | filing_first | 9 | +16.3% | +6.7% | 56% | +29.9% | +32.7% |
+| ≤ −50% | **filing_only** | **51** | **−2.7%** | **+1.6%** | **55%** | **−10.2%** | **+3.9%** |
+| ≤ −50% | wire_first | 28 | −2.1% | −0.1% | 46% | +10.7% | +8.5% |
+| −50…−30% | filing_only | 23 | −1.9% | −0.8% | 43% | −1.0% | −0.6% |
+| −30…−10% | filing_only | 61 | −0.8% | +0.5% | 54% | +2.8% | +3.5% |
+
+**Reading: the filing-only deep discount is NOT a short.** The Reg S placements (BGM \$0.06 vs \$0.31, MEGL three times
+at \$0.17-0.25 vs ~\$1.15, WXM, GMM, AEHL, MI …) do not drift down: the median is +1-4%, a coin flip, with squeeze tails
+(the means). The market does not treat a placement to friendly offshore buyers as news. The 9 EDGAR-first deals (the
+wire carried them later) look strong but are 9. ⚠ JEM's 12-03 6-K is outside the window (docs end 11-17).
+Still open: the same events as the FlushFader same-day veto (§27: PF 0.07-0.28 on 11 trips) — the filing deals add
+events to that test; and the EDGAR-first trigger for wire deals (72 in six months).
+
+### §28d Why the filing-only deep discount does not drift — registration, not size (2026-12-10)
+
+User: "why are filings-only shorts not profitable despite the deep discount? Should we take the share quantity into
+account?" Hypothesis: a REGISTERED deal (424B, underwritten, registered direct) delivers free-trading shares at closing —
+the buyers can sell or short against the deal at once, which pushes the price to the offer; a Regulation S / private
+placement delivers RESTRICTED shares (no resale for months), so its discount creates no supply. Registered = a 424B in the
+deal or the kind registered_direct / underwritten; dilution = new shares (nominal warrants counted) / Massive's shares
+outstanding the day before (known for 93%). Short from p_0, +5 d clipped at ±100%:
+
+| all-in discount | | n | next close mean / median / win | +5 d mean / median / win |
+|---|---|---|---|---|
+| ≤ −50% | registered | 31 | +2.9% / −0.2% / 45% | **+14.8% / +10.1% / 77%** |
+| ≤ −50% | restricted | 57 | −2.5% / +1.8% / 56% | −1.5% / +3.7% / 58% |
+| −50…−30% | registered | 19 | −1.5% / −2.7% / 32% | −0.6% / +6.8% / 58% |
+| −50…−30% | restricted | 28 | +0.8% / +0.8% / 57% | −5.3% / +0.8% / 50% |
+| > −10% (baseline) | registered | 319 | +1.1% / +0.6% / 55% | +4.0% / +3.6% / 65% |
+| > −10% (baseline) | restricted | 159 | −6.7% / −0.5% / 44% | −6.2% / +2.1% / 57% |
+
+- Registration separates, but SLOWLY: a deep registered deal drifts ~+6-10 points beyond the baseline over five days,
+  nothing by the next close. The deep RESTRICTED deal — most of the filing-only set — is the baseline.
+- Dilution size: no monotone pattern in 4 × 2 cells of 4-50 deals (registered ≥ 50% dilution: +5 d median +9.5%, win
+  75%, n 28; restricted ≥ 50%: +2.2%, 52%, n 50). Six months cannot answer it.
+- Other reasons the filing-only placements are not news: an 8-K is due 4 business days after the event and many 6-Ks
+  report a closing weeks after the agreement (BGM "agreed May 15", filed May 18); the buyers are often insiders or
+  affiliates (VCIG's CEO, LHSW's affiliate); the names are thin, after-hours p_0 is stale.
+- More history: the offering-relevant filings 2024-01-02 → 2026-05-15 are 6-K 63k + 8-K items 1.01/3.02/8.01 50k +
+  424B (not B2) 20k = 133k, ~2.9× the current set: ~14 h of SEC downloads, ~\$40 of Haiku batch.
+
+### §28e The 5-day RUN-UP before the deal (2026-12-10)
+
+User: "the offering on JEM, WFF and others comes when they are up 5-10x in the past few days. It's not an accident that
+this happens when it does." runup5 = p_0 / the lowest open or close of the 5 trading days before the signal day (known
+before the signal). Median deal 1.04x; p90 1.44x, p95 1.86x. `scripts/news/edgar_offerings_runup.py` →
+`logs/news_edgar_offerings_runup.log`, `data/news/edgar_llm/offering_deals_runup.parquet`.
+
+Filing deals, all-in discount ≤ −30%, the SLOW outcome (short from p_0; +5 d clipped ±100%):
+
+| run-up | n | next close mean / median / win | +5 d mean / median / win |
+|---|---|---|---|
+| < 1.25x | 94 | −1.6% / −0.1% / 47% | −1.1% / +1.9% / 53% |
+| 1.25-2x | 18 | +3.0% / +1.9% / 61% | +13.8% / +13.0% / 78% |
+| ≥ 2x | 18 | +2.7% / +6.8% / 61% | +0.7% / +11.8% / 72% |
+
+Filing-only deals with run-up ≥ 1.25x (any discount): 43, +5 d median +14.6-17.4%, win 67-71%.
+
+The WIRE book (§17's press-release offerings, the 30-min short model, effective discount ≤ −30%) through the same split:
+
+| run-up | n | tradeable | short +5 s → +30 min mean / median / win |
+|---|---|---|---|
+| < 1.25x | 60 | 39 | +20.2% / +21.1% / 80% |
+| 1.25-2x | 27 | 25 | +12.7% / +15.1% / 72% |
+| ≥ 2x | 26 | 22 | **+32.7% / +40.4% / 77%** |
+
+Reading: on the wire the deep discount alone is the signal (+13-33% in 30 minutes at any run-up; the biggest after a ≥ 2x
+run). In the filings the deep discount alone is nothing; WITH a run-up the stock drifts down over DAYS (+12-13% median
+in five days, ~3/4 winners) — but n = 36 in six months, a multi-day short in the hardest names to borrow, with squeeze
+tails (ELPW, CODX). The difference: a wire offering is fresh, usually registered, tradeable supply — it hits within
+minutes; a filing-only deal is mostly a restricted placement, often reported days after it was agreed.
+⏭ A rule needs n: the offering filings 2024-01 → 2026-05 (§28d: 133k, ~14 h SEC download, ~\$40 Haiku).
+
+### §28f 2026 relabelled with the SUPPLY fields; the warrant overhang (2026-12-10)
+
+**Labels.** 2026-01-01 → 11-17 (filing text 01-01 → 05-17 downloaded from sec-api.io's archive mirror,
+`edgar_filing_docs.py --host secapi`: 21,939 filings, 6.56 GB, 45 min, 0 failures; 8-Ks only with items 1.01/3.02/8.01
+before 05-18, all 8-Ks after). `edgar_llm_input.py` v2: a filing longer than 18,000 characters sends its first 12,000 +
+windows around the supply phrases (immediately exercisable, cashless / zero-price, freely tradable, registration
+rights, Regulation S, shares outstanding before/after, reset / ratchet, pre-funded, offering price) — JEM's 11-13
+424B4 had "will be immediately exercisable", "cashless exercise" and "freely tradable" at 40k-300k of 389k characters.
+Schema v3 (+ pre_funded_warrants_offered, resale_shares_registered, securities_tradability,
+warrants_immediately_exercisable, warrant_cashless_exercise, warrant_price_reset). Pilot: JEM's 424B4 now priced,
+freely tradable, immediately exercisable, cashless. 68,169 filings, \$21.19 → `data/news/edgar_llm/haiku55_2026v3/`.
+`edgar_offerings.py` now treats a 424B4 / 424B1 with a price as priced (Haiku called JEM's "up to" offering proposed in
+two of three prompt versions).
+
+**Offerings 2026** (`--tag _2026` → `offerings_2026.md`, `offering_deals_2026.parquet`): 2,911 filings → 1,736 deals,
+1,427 with tape; 636 filing-only, 668 wire-first, 123 EDGAR-first. The filing-only deep discount stays a coin flip with
+twice the n: ≤ −50%, 115 deals, next close median +1.6% (win 56%), +5 d median +3.9%.
+
+**The supply** (`scripts/news/edgar_supply.py` → `supply.md`): per issuer and instant, over the deals of the prior 180
+days (split-adjusted counts and strikes), deep = warrant shares with strike ≤ ½ the price; / Massive's shares outstanding.
+⚠ Left-censored (no deals before 2026-01 in the labels), exercises not tracked.
+- JEM 12-03: deep overhang **11.5× the shares outstanding** (8M warrants at \$0.24 vs 695k shares), all registered /
+  immediately exercisable; new float of the last 30 days 2.9×.
+- FlushFader trips 2026-01 → 08-21 (3,617, PF 1.378): 99 with a deep overhang — PF 0.90 vs 1.44 without; split by size
+  ≤ 10% PF 0.28 (16), 10-50% 2.00 (51), 50-100% 1.00 (10), > 100% 0.58 (22). z10 ≤ −10 without an overhang: 103,
+  PF 0.81; with one: 2. Directionally JEM, but ~100 trips and not monotone: no rule.
+- Offering deals at their own signal: a deep discount ON TOP of an existing deep overhang (13 deals) drifted UP (+5 d
+  median −13% for the short) — n 13.
+Reading: the measure finds JEM as an extreme (no 2026 trip comes close to 11.5×); validating it needs more history —
+2024-25 (labels ~\$35; the sec-api download ~30-35 GB of the plan's 50 GB/month, ~7 GB used so far) — which also removes
+the left-censoring of 2025 warrants carried into 2026.
+
+### §28g 2024-01 → 2026-11: the labels extended; REGISTERED supply drives the drift, the discount does not; no FlushFader supply veto (2026-12-11)
+
+**Labels.** 2024-25 offering filings (6-K, 8-K items 1.01/3.02/8.01, 424B1/3/4/5/7: 110,675) downloaded from the
+sec-api.io archive mirror (31.1 GB, 209 min, 0 failures) and labelled with the v3 schema (`edgar_llm_input.py` excerpt mode,
+`edgar_llm_batch.py`): **\$34.17** (input 307M + cache reads 595M, output 63M; the count tool's uncached \$55 was 1.6× high).
+With 2026 (§28f): 178,844 filings labelled, 9,604 priced offering filings → **5,601 deals** (`edgar_offerings.py --tag _2024_26`,
+which now takes several label/input sets; the slow outcome reads the pilot's daily stats from 2024-01; deals before the wire
+labels exist (2025-11-24) are `no_wire_data`, not `filing_only`). Tables: `data/news/edgar_llm/offerings_2024_26.md`.
+
+**The 30-minute fill model (tradeable deals only):** filing-only deep discounts stay a coin flip over 2½ years (≤ −50 %:
+18 tradeable filing-only, median +0.6 %, win 56 %; 60 no-wire-data 2024-25, median +0.4 %, 53 %).
+
+**The slow drift — `edgar_offerings_2024_26.py` → `offerings_runup_2024_26.md`.** 4,041 deals (IPOs out: an IPO's
+"discount" is the first trade's pop over the offer, CGON \$19 vs \$37.94; `no_offering` out). First cut: the deep discount ×
+run-up table looked like §28e (≤ −50 % and run-up ≥ 2x: 5-day median +17.6 %, n 62) — but **the same run-up WITHOUT a deep
+discount drifts as much** (registered, run-up ≥ 1.25x, discount > −30 %: median +7.1 / +10.6 / +7.5 %, win 68-71 % in
+2024 / 2025 / 2026, steadier than the deep cell's 59-65 %).
+
+⭐ **THE CONTROL — a run-up with NO offering** (`runup_baseline.py`: every ticker-day of the daily stats 2024-01 → 2026-11,
+8.06M): a stock up 1.25-2x over its 5-day low is a 5-day short of median **+4.0 %** (win 60 %), ≥ 2x **+9.0 %** (65 %), in
+every year — the small-cap overextension reversal, offering or not. Each deal against its cell (run-up bin × price band, no
+offering): under "the offering adds nothing" it beats the cell's median half the time.
+
+| deals | n | 5-day short median | its cells' median | beat the cell | binomial p |
+|---|---|---|---|---|---|
+| **registered, run-up ≥ 1.25x** | 441 | **8.5 %** | 5.2 % | **60.8 %** | < 0.001 |
+| … 2024 / 2025 / 2026 | 155 / 169 / 117 | 7.2 / 10.0 / 7.8 % | 5.6 / 5.1 / 5.0 % | 59.4 / 62.1 / 60.7 % | 0.024 / 0.002 / 0.026 |
+| registered, run-up < 1.25x | 2,169 | 2.2 % | 0.5 % | 57.4 % | < 0.001 |
+| restricted + resale registration, run-up ≥ 1.25x | 211 | 6.5 % | 4.7 % | 52.6 % | 0.49 |
+| restricted, run-up ≥ 1.25x | 90 | 4.6 % | 5.0 % | 53.3 % | 0.60 |
+| restricted (both kinds), run-up < 1.25x | 1,028 | 0.3-0.9 % | 0.8 % | 48.8-50.1 % | 0.6-1.0 |
+| all-in ≤ −50 %, run-up ≥ 1.25x | 117 | 7.7 % | 6.4 % | 53.0 % | 0.58 |
+| all-in > −10 %, run-up ≥ 1.25x | 257 | 7.2 % | 4.7 % | 61.1 % | < 0.001 |
+
+**Reading.** The edge is **freely tradable supply arriving** — a registered offering (shelf takedown, registered direct,
+underwritten follow-on) is sold into the market at once; a restricted placement (Reg S, 4(a)(2)) is not, even with resale
+registration to come. The DISCOUNT carries nothing beyond it (≤ −50 % beats 53 %, > −10 % beats 61 %): a deep discount is
+mostly the restricted Reg S placements of §28c. The run-up makes it bigger in points (+3-5 pp of median over the baseline
+vs +1.8 pp without) because the baseline itself is already reverting. Caveats: the deal's 5-day short starts at p_0 (the last
+print before the signal, often after hours), the baseline's at the close; no fills, no borrow (small caps after a run-up are
+HTB: a 5-day borrow can eat most of a 3-5 pp excess); many registered deals are also on the wire (the wire book's 30-minute
+short is the faster way to the same supply).
+
+**The supply measure as a FlushFader veto — FAILS the year control** (`edgar_supply.py --deals …_2024_26 --from 2024-07-01
+--tag _2024_26` → `supply_2024_26.md`; 12,925 trips 2024-07 → 2026-08, each with a full 180-day window of deals behind it):
+
+| FlushFader trips | 2024 | 2025 | 2026 |
+|---|---|---|---|
+| no deep-ITM overhang | PF 1.394 (2,672) | 1.391 (6,218) | 1.410 (3,481) |
+| any deep-ITM overhang | 1.401 (148) | 1.357 (270) | **0.899** (136) |
+| overhang > 100 % of shares outstanding | 1.010 (7) | 1.405 (81) | 0.558 (25) |
+| registered overhang > 50 % | 1.850 (24) | 1.605 (98) | 0.606 (29) |
+| new float (30 d) > 50 % | 0.542 (53) | 1.329 (218) | 1.081 (150) |
+
+§28f's 2026 result (PF 0.90 vs 1.44) was 2026 alone; 2024-25 trips with the same overhang are as good as the rest.
+z10 ≤ −10 with an overhang: 17 trips, PF 4.10. **No supply veto for FlushFader.** JEM's 11.5× registered, cashless \$0.24
+overhang is a one-off in 2½ years (the next-largest registered overhangs trade fine).
+
+⏭ Open: (1) a SLOW registered-offering short (enter at the next open after the filing, hold to day 5) with fills and IBKR
+borrow (IBorrowDesk) — the drift is real against its control but small after borrow; (2) the same control for the WIRE book
+(§17's 30-minute short: is it the offering or the run-up?).
+
+### §28h THE SLOW REGISTERED-OFFERING SHORT with fills and IBKR borrow — NOT a system: the edge lives in what IBKR cannot lend (2026-12-11)
+
+User: "A slow short on registered offerings: enter at the next open, hold to day five, with fills and IBKR borrow costs."
+`scripts/news/regoffer_short.py` → `data/news/edgar_llm/regoffer_short_trades.parquet`: every REGISTERED deal of §28g
+(2024-01 → 2026-11); entry day E = the signal's day if before 09:30 ET, else the next; ENTRY = the \$5k VWAP from 09:30:00
+on E, EXIT = the \$5k VWAP from 09:30:00 on E + h (h = 1, 3, 5); one trade per ticker at a time; a split in the hold → out.
+2,530 trades (103 thin entries: < \$5k in 30 min, the VWAP of what traded).
+
+**Gross (the 1 s tape, raw):** h = 5 PF **1.45**, mean +3.2 %, median +2.4 %, win 60 % (h = 1 1.37, h = 3 1.29). By kind:
+registered directs 1.83 (970, median +6.1 %), underwritten 1.23 (1,421). By price: < \$1 1.75, \$1-5 1.38, \$5-20 1.36, ≥ \$20
+1.09. By the signal's session: premarket 1.82, RTH 2.40, after hours **0.97** (an after-hours deal is priced by the open).
+By year 1.06 / 1.47 / 2.12.
+
+**IBKR borrow** (`borrow_check.py --system file --signals data/news/edgar_llm/regoffer_signals.parquet`, account 2:
+1,551 units → 1,897 left to 12-30; `borrow_report.py file_regoffer_signals` → `data/borrow_ibkr/report_regoffer.md`):
+2,445 resolved; ≥ \$5k available at the snapshot known before the open (~08:50) for 88 %; fee median 4 %, p75 29 %, p90 125 %
+a year; the 5-day hold's fee averages 126 bp.
+
+| part | n | PF gross | PF net of the fee | net mean |
+|---|---|---|---|---|
+| ≥ \$5k borrowable (what could be traded) | 2,151 | 1.19 | **0.99** | −4 bp |
+| … fee < 20 % | 1,515 | 1.08 | 1.07 | +28 bp |
+| … fee ≥ 20 % | 636 | 1.32 | 0.91 | −81 bp |
+| < \$5k or none (NOT tradeable) | 294 | **3.17** | 2.37 | +877 bp |
+| borrowable, by year 2024 / 2025 / 2026 | 739 / 763 / 649 | 0.96 / 1.07 / 1.84 | **0.77 / 0.92 / 1.55** | |
+| borrowable registered directs, 2024 / 2025 / 2026 | 272 / 266 / 201 | 1.29 / 1.07 / 2.86 | 0.95 / 0.93 / 2.20 | |
+| borrowable, signal before the open (pre / RTH / overnight), by year | 346 / 393 / 334 | 1.02 / 1.62 / 2.22 | 0.82 / 1.38 / 1.86 | |
+| borrowable, run-up ≥ 1.25x, by year | 106 / 113 / 82 | 1.00 / 1.67 / 2.31 | 0.78 / 1.37 / 1.93 | |
+
+**Verdict.** The drift §28g found is real, but it sits where the short cannot be put on: the unborrowable 12 % carry PF
+3.17 gross, the borrowable 88 % PF 1.19 gross and **0.99 net** — limits to arbitrage, the shares nobody can lend are the
+ones that fall. Every borrowable slice loses net in 2024 (0.77-0.95) and is marginal in 2025; only 2026 is good, and a
+2026-only edge is what §28f taught us to distrust. No slow registered-offering short. The faster version of the same supply
+is the wire book's 30-minute short (§17), which needs no overnight borrow (IBKR charges none on a short covered the same day).
+⏭ If revisited: the same control (§28g) on the wire book; a 2026-only sub-book is NOT enough to trade.
+
+**§28g follow-up — the overhang WINDOW (user: "maybe … only the last few months").** `edgar_supply_windows.py` →
+`supply_windows_2024_26.md`: the deep-ITM overhang from the deals of the last W days, W = 30 / 60 / 90 / 180, same trips.
+The picture does not change with W: trips with a registered overhang > 50 % have PF 1.69-2.32 (2024), 1.61-2.65 (2025),
+0.44-0.61 (2026) vs ~1.39-1.41 without; > 100 %: 1.01 / 1.28-1.41 / 0.41-0.56. Only 2026 is bad, at every window — the
+2025 trips with the same overhang are BETTER than the rest. No window rescues the veto.
