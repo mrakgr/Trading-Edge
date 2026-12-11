@@ -2260,3 +2260,53 @@ subject per 60 days, 208 events with a tape, LONG.
 - Unsolicited / hostile (16-18): close median +2.3 %, 5-day +5.2 %, but only 5 fill in the first minute, and the ones with a
   real premium (BOOM, AGRO, DXLG, NYC) are the same offers the 13D book already catches (§29e).
 → The tender-offer forms add no event the 13D take-private book (§29e) does not already have.
+
+### §34e Correction — the toxic-warrant short fails on its SQUEEZE TAIL, not on the borrow fee (2026-12-11)
+
+User: "You're saying the borrow fee takes most of the profit? … the actual % losses seem quite large for the warrants …
+Does 1.8 % make that much of a difference here?" The −12.0 % / −14.1 % of §33-34 are MEDIAN excess returns; a short's P&L is
+the MEAN, and the toxic-warrant names squeeze more often. 20-day close-to-close return of the stock (a short gains when < 0):
+
+| | n | median | MEAN | down | up > 30 % (their mean) |
+|---|---|---|---|---|---|
+| floating convertibles, all | 374 | −15.9 % | −13.3 % | 74 % | 7.8 % (+83 %) |
+| toxic warrants, all | 240 | −17.7 % | −10.8 % | 77 % | 11.2 % (+105 %) |
+| floating, borrowable, fee ≤ 50 % | 204 | −14.4 % | −10.9 % | 70 % | 8.3 % (+63 %) |
+| **toxic, borrowable, fee ≤ 50 %** | **86** | **−10.3 %** | **−1.8 %** | 71 % | **14.0 % (+88 %)** |
+
+- The typical toxic-warrant short wins (median net +\$491 on \$5k), but one in seven squeezes +30 % or more, and the 5 worst
+  of 85 lose \$35.4k — the whole book's gains. The borrow fee is a minor part (≈ 1-2 % over 20 days at ≤ 50 %/yr); §34b-c's
+  "the fee takes most of it" was wrong.
+- The borrowable, cheap-fee subset is also the weaker one (median −10.3 % vs −17.7 % for all toxic deals): the names that fall
+  hardest are the ones IBKR cannot lend cheaply.
+→ The toxic-warrant drift is real; what kills the short is the squeeze tail. A squeeze guard (a VOLATILITY stop, as the
+  GapFader HV variants use against blow-ups) is the test that could rescue it.
+
+### §34f STOPS do not fix the squeeze tail; SHORTING THE SQUEEZE works for the convertibles only (small n) (2026-12-11)
+
+User: "Let's try stops. But … we might be better off waiting for them to happen and then short into the squeeze itself."
+`scripts/news/edgar_deathspiral_squeeze.py` → `data/news/edgar_llm/deathspiral_squeeze.md` (+ `.parquet`): next-open entry,
+20-day hold, the daily fee path, IBKR commissions, \$5k; daily closes (a stop fills at the close, gaps included).
+A = §34c with a close-stop at +30 / +50 / +100 % or 3σ / 5σ above the entry (σ = the prior 20 days' daily vol);
+B = wait for the first close ≥ +30 / +50 / +100 % over the post-filing open within 20 days, short at the next open if
+borrowable that day (≥ \$5k, fee ≤ 50 %), hold 20 days.
+
+| floating convertibles | n | \$/yr | mean | PF | PF w/o 3 | win | 5 worst \$ |
+|---|---|---|---|---|---|---|---|
+| A no stop | 205 | 30,190 | +8.5 % | 2.03 | 1.88 | 66 % | −38,163 |
+| A stop +100 % | 205 | 32,086 | +9.0 % | 2.16 | 2.01 | 66 % | −32,722 |
+| A stop +50 % / +30 % | 205 | 22,856 / 13,985 | | 1.64 / 1.34 | | | −30.6k / −30.4k |
+| A stop 5σ / 3σ | 205 | 18,258 / 17,034 | | 1.46 / 1.45 | | | |
+| **B short the squeeze +30 %** | **29** | **11,548** | **+22.9 %** | **10.4** | **7.7** | **90 %** | −3,186 |
+| B squeeze +50 % | 13 | 6,216 | +27.5 % | 11.5 | 6.2 | 85 % | |
+| toxic warrants: A no stop / A stop 3σ | 88 | 378 / −649 | | 1.02 / 0.97 | | | −35.4k / −27.6k |
+| toxic warrants: B squeeze +30 % / +50 % | 22 / 14 | −3,088 / −2,640 | −8 / −11 % | 0.69 / 0.64 | | | −26.9k |
+
+- Every stop but the loosest (+100 %) costs money, for both families: the squeezes mostly come back, and a close-stop gaps
+  past its level anyway (worst trade still −224 %). +100 % helps the convertibles slightly (PF 2.03 → 2.16).
+- SHORTING THE SQUEEZE: the convertibles' squeezes fade (29 trades, 90 % winners, +23 % a trade) — but 37 of the 66 +30 %
+  squeezes were NOT borrowable (≥ \$5k, fee ≤ 50 %) that day; the toxic-warrant squeezes keep going (PF 0.69).
+  By year (both families, +50 %): 2024 PF 11.4 (15), 2025 0.33 (9), 2026 7.8 (3) — too few to rely on.
+- A guess at the difference (untested): a floating-note holder converts and sells INTO strength (a fixed discount to the
+  market, more profit the higher it goes), supplying the squeeze; a zero-price warrant holder has already exercised and
+  sold, so once that supply is gone a squeeze meets none.
