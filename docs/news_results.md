@@ -2348,3 +2348,20 @@ post-filing open within 40 trading days; short at the next open if borrowable (�
   the convertibles); beyond +100 % the squeeze is a true runner and keeps going. ⚠ 18 trades over 2.9 years, and the
   threshold picked after looking — a hypothesis, not a result.
 - 42 of the 60 +80 % squeezes were NOT borrowable at ≥ \$5k / fee ≤ 50 % on the entry day — the binding constraint again.
+
+### §34i Relaxing the fee limit for the squeeze short — the expensive squeezes keep running (2026-12-11)
+
+User: "try relaxing the fee limit." `edgar_deathspiral_squeeze.py --q 0.3,0.6,0.8 --window 40 --feemax 100000 --tag _fee` →
+`data/news/edgar_llm/deathspiral_squeeze_fee.parquet` (the entry-day fee and the reason a squeeze was not borrowable kept).
+
+| short the squeeze, mean / trade (n) by the fee that day | ≤ 50 % | 50-100 % | 100-200 % | 200-500 % |
+|---|---|---|---|---|
+| floating, +80 % | +30.1 % (9) | −24.9 % (2) | −97.2 % (2) | −86.6 % (2) |
+| floating, +60 % | +22.7 % (16) | −38.0 % (2) | −27.5 % (5) | −32.8 % (2) |
+| toxic, +80 % | +14.0 % (9) | −17.4 % (7) | +30.2 % (2) | −33.7 % (2) |
+
+- Every relaxation lowers the book: floating +80 % goes PF 10.9 → 3.85 (≤ 100 %) → 1.10 (≤ 200 %) → 0.67 (any fee); +60 % 5.52 →
+  1.18. A HIGH fee at the squeeze marks the crowded, still-running squeeze — the one not to short (consistent with §34g's
+  falling-availability tilt). Keep fee ≤ 50 %.
+- Most of the "not borrowable" squeezes are not a fee problem: at +80 %, 17 of 24 have NO IBKR series that day (not lendable
+  at IBKR / no data) and 7 had under \$5k available.

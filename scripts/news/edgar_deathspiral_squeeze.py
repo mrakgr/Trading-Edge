@@ -22,6 +22,8 @@ V, YRS, H = 5000.0, 2.87, 20
 QS = [float(x) for x in (ARGV[ARGV.index('--q') + 1] if '--q' in ARGV else '0.3,0.5,1.0').split(',')]
 WIN = int(ARGV[ARGV.index('--window') + 1]) if '--window' in ARGV else 20
 TAG = ARGV[ARGV.index('--tag') + 1] if '--tag' in ARGV else ''
+# §34i (user: "try relaxing the fee limit"): --feemax for the squeeze short (B) only; the entry fee and the reason are kept
+FEEMAX = float(ARGV[ARGV.index('--feemax') + 1]) if '--feemax' in ARGV else 50.0
 
 
 def main():
@@ -97,10 +99,12 @@ def main():
             pj = O.at[days[j], r.ticker]
             if not (pj > 0): continue
             fj = fee_at(ser, days[j], fee_at(ser, days[j - 1], (np.nan, np.nan)))
-            if not (fj[0] == fj[0] and fj[0] <= 50 and fj[1] == fj[1] and fj[1] * pj >= 5000): 
-                rows.append(dict(base, rule=f'B squeeze +{qq:.0%} — NOT borrowable', i_in=j, pnl=np.nan, stopped=False)); continue
+            why = ('no fee data' if fj[0] != fj[0] else 'under $5k available' if not (fj[1] == fj[1] and fj[1] * pj >= 5000)
+                   else f'fee > {FEEMAX:g} %' if fj[0] > FEEMAX else None)
+            if why:
+                rows.append(dict(base, rule=f'B squeeze +{qq:.0%} — NOT borrowable', i_in=j, pnl=np.nan, stopped=False, fee_in=fj[0], why=why)); continue
             o = short(r.ticker, ser, j, pj)
-            if o: rows.append(dict(base, rule=f'B squeeze +{qq:.0%}', i_in=j, pnl=o[0], stopped=False))
+            if o: rows.append(dict(base, rule=f'B squeeze +{qq:.0%}', i_in=j, pnl=o[0], stopped=False, fee_in=fj[0]))
     R = pd.DataFrame(rows).sort_values(['rule', 'ticker', 'i_in'])
     keep = []
     for ru, g in R.groupby('rule', sort=False):
