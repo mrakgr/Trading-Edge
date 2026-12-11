@@ -2310,3 +2310,41 @@ borrowable that day (≥ \$5k, fee ≤ 50 %), hold 20 days.
 - A guess at the difference (untested): a floating-note holder converts and sells INTO strength (a fixed discount to the
   market, more profit the higher it goes), supplying the squeeze; a zero-price warrant holder has already exercised and
   sold, so once that supply is gone a squeeze meets none.
+
+### §34g Short CROWDING does not explain the squeezes — scarce IBKR borrow marks the STRONGER fall (2026-12-11)
+
+User: "test the short interest idea" + "I thought you'd use IBKR borrow data as a negative. Maybe add that as a separate
+feature?" `scripts/news/short_interest_pull.py` (Massive FINRA short interest, all tickers, 72 settlement dates 2023-12 →
+2026-11 → `data/short_interest/si_2023-11-01_2026-11-30.parquet`) + `scripts/news/edgar_deathspiral_crowding.py` →
+`data/news/edgar_llm/deathspiral_crowding.md` (+ `.parquet`): all 605 §34c events with a next-open entry (borrowable or not);
+SQUEEZE = a close ≥ +30 % over the entry open within 20 trading days; r20 = the stock's 20-day return. Features at the entry:
+FINRA days to cover, SI / ADV, the SI change (the snapshot published ≥ 10 days before); IBKR fee, shares available / ADV,
+the 10-day availability change.
+
+- The squeeze rate is ≈ 18 % (floating) / 22 % (toxic) and FLAT across every crowding tercile: days to cover 21 / 17 / 14 %
+  (floating), 20 / 26 % (toxic); SI / ADV 20 / 20 / 14 % and 24 / 16 / 26 %; IBKR fee 16 / 18 / 21 % and 25 / 29 / 25 %. The
+  only tilt: availability FALLING over the prior 10 days → 24 % / 28 % squeezes (vs 14-16 % / 24 % when it rose). Short
+  crowding does not explain the squeezes; float or promotion news (untested) would have to.
+- Scarce IBKR borrow marks the STRONGER drift: available / ADV in the low third → floating 20-day median −22.9 % (mean −19.1 %,
+  83 % fall), toxic −30.2 % (mean −25.5 %, 84 %); the plentiful third → −12.2 % / −9.4 % (toxic MEAN +13.2 %: the squeezes win).
+  The holders and the informed shorts are already in — the limits-to-arbitrage pattern of §28h again.
+- Inside the tradeable book (borrowable ≥ \$5k, fee ≤ 50 %, §34f 'A no stop'), by available / ADV: floating PF 1.64 / 2.05 / 2.61
+  (no help); toxic 1.95 (22 trades) / 0.73 / 0.69 — the toxic-warrant short works only where borrow is scarce (small n).
+
+### §34h Shorting the squeeze at +60-150 % — +80 % looks best, on 18 trades; most such squeezes cannot be borrowed (2026-12-11)
+
+User: "What if we shorted these squeezes at 80% or higher instead of 30%?" `edgar_deathspiral_squeeze.py --q 0.6,0.8,1.0,1.5
+--window 40 --tag _q` → `data/news/edgar_llm/deathspiral_squeeze_q.md` (+ `.parquet`): the first close ≥ +q over the
+post-filing open within 40 trading days; short at the next open if borrowable (≥ \$5k, fee ≤ 50 %); hold 20 days, path fee.
+
+| squeeze ≥ | floating convertibles: n · mean · PF (w/o 3) · win | toxic warrants: n · mean · PF (w/o 3) · win | not borrowable (floating / toxic) |
+|---|---|---|---|
+| +60 % | 16 · +22.7 % · 5.52 (3.03) · 75 % | 18 · +3.1 % · 1.14 (0.61) · 83 % | 26 / 23 |
+| **+80 %** | **9 · +30.1 % · 10.9 (4.10) · 89 %** | **9 · +14.0 % · 2.46 (1.20) · 78 %** | **20 / 22** |
+| +100 % | 6 · +12.3 % · 2.13 (0.23) | 4 · −2.1 % · 0.90 | 17 / 15 |
+| +150 % | 4 · −3.9 % · 0.62 | 1 · −80 % | 13 / 11 |
+
+- +80 % is the sweet spot on these numbers (18 trades, +22 % a trade, both families positive, every year 2024-26 present for
+  the convertibles); beyond +100 % the squeeze is a true runner and keeps going. ⚠ 18 trades over 2.9 years, and the
+  threshold picked after looking — a hypothesis, not a result.
+- 42 of the 60 +80 % squeezes were NOT borrowable at ≥ \$5k / fee ≤ 50 % on the entry day — the binding constraint again.

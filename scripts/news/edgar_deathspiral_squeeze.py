@@ -10,13 +10,18 @@ path from the cached IBorrowDesk series (edgar_deathspiral_path.load_series); IB
      q = 30 / 50 / 100 %; short at the NEXT open if borrowable that day (≥ \$5k, fee ≤ 50 %); hold 20 trading days; no stop.
 One short per name at a time (per rule).
     cd research && python3 scripts/news/edgar_deathspiral_squeeze.py > data/news/edgar_llm/deathspiral_squeeze.md 2> logs/news_deathspiral_squeeze.log
+    cd research && python3 scripts/news/edgar_deathspiral_squeeze.py --q 0.6,0.8,1.0,1.5 --window 40 --tag _q > data/news/edgar_llm/deathspiral_squeeze_q.md   # §34h
 """
 import os, sys
-sys.argv = sys.argv[:1]; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+ARGV = sys.argv[1:]; sys.argv = sys.argv[:1]; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, pandas as pd
 exec(open('scripts/news/pr_book_ibkr_fees.py').read().split('rows = []')[0])     # side_fee(), pf()
 from edgar_deathspiral_path import load_series, prices
 V, YRS, H = 5000.0, 2.87, 20
+# §34h (user: "What if we shorted these squeezes at 80% or higher instead of 30%?"): --q 0.6,0.8,1.0,1.5 --window 40 --tag _q
+QS = [float(x) for x in (ARGV[ARGV.index('--q') + 1] if '--q' in ARGV else '0.3,0.5,1.0').split(',')]
+WIN = int(ARGV[ARGV.index('--window') + 1]) if '--window' in ARGV else 20
+TAG = ARGV[ARGV.index('--tag') + 1] if '--tag' in ARGV else ''
 
 
 def main():
@@ -72,7 +77,7 @@ def main():
         a = r.acc; d = a.strftime('%Y-%m-%d')
         pre_open = a.hour < 9 or (a.hour == 9 and a.minute < 30)
         i0 = pos[d] if (pre_open and d in pos) else int(np.searchsorted(days, d, side='right'))
-        if i0 + H + 21 >= len(days): continue
+        if i0 + WIN + H + 1 >= len(days): continue
         p0 = O.at[days[i0], r.ticker]
         if not (p0 > 0): continue
         f0 = fee_at(ser, days[i0], fee_at(ser, days[i0 - 1], (np.nan, np.nan)))
@@ -84,8 +89,8 @@ def main():
                              ('A stop 3σ', p0 * (1 + 3 * sig) if sig == sig else None), ('A stop 5σ', p0 * (1 + 5 * sig) if sig == sig else None)]:
                 o = short(r.ticker, ser, i0, p0, stop)
                 if o: rows.append(dict(base, rule=nm, i_in=i0, pnl=o[0], stopped=o[1], sigma=sig))
-        path = adjpath(r.ticker, i0, H)                                                     # B: wait for the squeeze
-        for qq in (0.3, 0.5, 1.0):
+        path = adjpath(r.ticker, i0, WIN)                                                   # B: wait for the squeeze
+        for qq in QS:
             hit = next((k for k in range(1, len(path)) if path[k] == path[k] and path[k] >= p0 * (1 + qq)), None)
             if hit is None or i0 + hit + 1 + H >= len(days): continue
             j = i0 + hit + 1
@@ -105,7 +110,7 @@ def main():
             keep.append((idx, ok))
             if ok: last[x.ticker] = x.i_in
     R = R[pd.Series(dict(keep))]
-    R.to_parquet('data/news/edgar_llm/deathspiral_squeeze.parquet', index=False)
+    R.to_parquet(f'data/news/edgar_llm/deathspiral_squeeze{TAG}.parquet', index=False)
 
     def summ(g):
         n = g.pnl.dropna(); s = n.sort_values(ascending=False)
@@ -116,7 +121,7 @@ def main():
         G = R if fam is None else R[R.family == fam]
         print(f'## {fam or "both families"}\n'); print(G.groupby('rule').apply(summ, include_groups=False).round(2).to_markdown(), '\n')
     print('## by year — A no stop / A stop 5σ / B squeeze +50 % (both families)\n')
-    for ru in ('A no stop', 'A stop 5σ', 'B squeeze +50%'):
+    for ru in ('A no stop', 'A stop 5σ', f'B squeeze +{QS[1]:.0%}'):
         print(f'- {ru}\n'); print(R[R.rule == ru].groupby('year').apply(summ, include_groups=False).round(2).to_markdown(), '\n')
 
 
