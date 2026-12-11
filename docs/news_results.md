@@ -2066,3 +2066,197 @@ the same adds, no stop, exit at +30 or +60 min.
   still below break-even, and a name that runs and then collapses now leaves a full 5-10-clip position at the top (worst
   −\$3,083 at 30 min; the average loss 3.4× the one-clip loss). Holding to +60 min is worse (the fade continues).
 - All 709 spikes: every variant loses (return on cost −1.2 to −3.8 %).
+
+## §32 GOING DARK (Form 15 deregistration / Form 25 self-delisting) — nothing on the metadata alone (2026-12-11)
+
+`scripts/news/edgar_going_dark.py` → `data/news/edgar_dark/events.md`: the first 15-12G / 15-12B / 15-15D / 25 (issuer-filed)
+per listed issuer 2024-01 → 2026-11, kept only if the stock still traded at the 5th close (most of these forms follow a
+closed merger): 214 events, SHORT, signal = acceptance + 30 s. Short return median: next open −0.02 %, close 0.0 %
+(47 % win), 5-day −0.3 % (47 % win, 47 % beat their no-event cell); only 12 fill in the first minute. Form 25 is mostly a
+listing MOVE (NYSE ↔ Nasdaq) or another share class, Form 15 mostly a non-equity class or a post-merger entity — the
+metadata cannot tell a real small-cap going dark from these. The \$1-5 band (38 events, ADV median \$0.6M): 5-day short
+median +4.6 %, 61 % win — too few and too thin. → Not pursued (an LLM pass could isolate true going-dark notices, but the
+names are untradeably thin).
+
+## §31 Take-private proposals the COMPANY reports (8-K / 6-K) — a few big winners, no reliable edge (2026-12-11)
+
+`scripts/news/edgar_proposal_8k.py` (Haiku 5.5, \$0.76: §29d's prompt adapted, on the 3,611 v3 filings labelled
+the_company_is_being_acquired: 2,312 signed, 743 none, 221 recounts, 116 generic, 116 new, 58 revised, 45 withdrawn) →
+`edgar_proposal_8k_book.py events | report` → `data/news/pr_fill_prop8k/report.md`. Priced new / revised whole-company
+offers on the company's own filing, first per issuer within 3 days: 108 events, 101 with a tape (31 also a 13D event within
+±3 days). Real fills (take ≤ +5 % / exit step10 fb300, IBKR fees, \$5k, +30 min):
+
+| | fills | \$ (2.87 yr) | mean / fill | PF | PF w/o top 3 | win |
+|---|---|---|---|---|---|---|
+| premium ≤ 10 % | 34 | −320 | | 0.7-1.0 | | 21-40 % |
+| **premium ≥ 10 %** | **21** | **+5,670** | **+5.4 %** | **3.54** | **0.43** | **38 %** |
+| … 2024 / 2025 / 2026 | 8 / 4 / 9 | +2,607 / +3,705 / −642 | | 6.4 / 12.2 / 0.55 | 0 / 0 / 0.02 | |
+| … premarket / after close | 11 / 8 | +6,510 / −741 | | 7.46 / 0.34 | | |
+| … 6-K / 8-K | 6 / 15 | +4,198 / +1,472 | | 16 / 1.75 | | |
+
+The whole result is three or four big offers (all-time PF w/o top 3 0.43, 38 % winners); 2026 loses. Unlike the 13D (the
+bidder's own filing, a fresh and committed offer), the company's report often follows the bidder's press release and comes
+with a special committee, a rejection or a low-credibility bidder. → Keep the 13D book (§29e) only; the 8-K / 6-K adds
+nothing reliable (the 6-K premarket subset, 6 fills, is too few).
+
+## §33 DEATH-SPIRAL CONVERTIBLES — the Hillion-Vermaelen drift is there, and large: floating-price issuers fall −28 % vs matched names in 60 days (2026-12-11)
+
+User: from a video on Hillion & Vermaelen (Death spiral convertibles, JFE 2004; WP 2001): "A company with little cash
+left. Sells convertible debt at discount. The stock sells off after the lockup expires and the bond holders start cashing
+in." Step 1, the TERMS (`scripts/news/edgar_convertible_llm.py`, Haiku 5.5, \$1.21): every v3 8-K / 6-K / 424B 2024-01 →
+2026-11 about debt / convertible financing that mentions conversion, on a listed small cap (prior-20-day ADV < \$20M): 4,766
+filings → 2,345 new issuances or tranches; conversion price fixed 723, floating 646 (variable_discount_to_market 277 +
+fixed-or-lower-market 369; median discount 12 %, mostly convertible immediately; 286 issuers; holders led by YA II /
+Yorkville, Streeterville, J.J. Astor, Mast Hill, White Lion). Step 2, the DRIFT (`scripts/news/edgar_convertible_drift.py` →
+`data/news/edgar_llm/convertible_drift.md`, `convertible_events.parquet`): first issuance per issuer and kind per 90 days;
+entry = the first close after the filing; split-adjusted closes h trading days on; CONTROL = the median of 30 no-event
+names on the entry day in the same price band × prior-ADV band (no convertible of their own within ±85 days).
+
+| median return (excess vs control) | events | +5 d | +20 d | +60 d | +120 d | down at +60 / +120 d |
+|---|---|---|---|---|---|---|
+| **floating** | **398** | −5.6 % (−3.7) | **−15.9 % (−12.0)** | **−38.7 % (−27.5)** | **−59.5 % (−39.8)** | 80 / 83 % |
+| fixed | 514 | −1.6 % (−1.2) | −4.2 % (−2.8) | −14.5 % (−7.0) | −20.2 % (−6.2) | 65 / 65 % |
+| floating 2024 / 2025 / 2026 | 126 / 145 / 127 | | −11.5 / −17.3 / −19.3 % | −36.6 / −41.3 / −43.0 % (excess −21 / −35 / −26) | | |
+| floating, convertible immediately | 247 | −5.6 % | −18.8 % (−14.7) | −44.3 % (−33.0) | −64.7 % (−44.1) | 83 / 88 % |
+| floating, after a period (median 180 d) | 76 | −4.9 % | −8.7 % (−4.9) | −18.2 % (−13.2) | −46.3 % (−20.7) | 68 / 68 % |
+
+- The floating-price issuers fall hard and steadily — every year, every price band (< \$1, \$1-5, ≥ \$5 all −25 to −29 %
+  excess at 60 d), every discount band; the fixed-price convertibles barely beat their controls. The immediate-conversion
+  notes are the worst (the holders sell from day one); the delayed ones fall later (−46 % by 120 d), consistent with the
+  lock-up story.
+- ⚠ A SLOW short (weeks): borrow availability and fees decide it (§28h's registered-offering short died on the fee);
+  names delisted before the horizon drop out (the measured drift is if anything understated). Next: IBKR borrow for these
+  events (IBorrowDesk), the short net of fees; the conversion-start window for the delayed notes.
+
+### §33b The death-spiral SHORT survives IBKR borrow — at fees ≤ 50 % a year: +8 % / 20 days, PF 2.1 (2026-12-11)
+
+User: "Yes, run the borrow check." `borrow_check.py --system file --signals data/news/edgar_llm/convertible_signals.parquet`
+(account 2, 186 units → 1,564 left) → `scripts/news/edgar_convertible_borrow.py` → `data/news/edgar_llm/convertible_borrow.md`
+(+ `convertible_short.parquet`). Short \$5k at the entry close, cover at the close +20 / +60 trading days (split-adjusted),
+borrow = the ENTRY fee × calendar days / 360 (fees usually rise in a spiral — understated), IBKR commissions as taker both
+sides; daily closes, no fill model.
+
+- 343 of the 398 floating-price issuers were BORROWABLE at IBKR (≥ \$5k available before the entry) — unlike §28h's
+  offerings; median fee 31 %/yr (p75 88 %). Borrow takes about half the gross: 20 days gross +\$208.9k, borrow −\$100.6k.
+
+| short, borrowable | n | net \$ | mean / trade | PF | PF w/o top 3 | win | worst |
+|---|---|---|---|---|---|---|---|
+| all, +20 d | 323 | +95,289 | +5.9 % | 1.60 | 1.51 | 63 % | −282 % |
+| all, +60 d | 291 | +97,036 | +6.7 % | 1.34 | 1.30 | 66 % | −454 % |
+| fee > 100 %, +20 / +60 d | 72 / 62 | −7,757 / −76,245 | | 0.87 / 0.30 | | | |
+| **fee ≤ 50 %, +20 d** | **204** | **+86,016** | **+8.4 %** | **2.06** | **1.91** | **68 %** | −282 % |
+| **fee ≤ 50 %, +60 d** | **185** | **+156,429** | **+16.9 %** | **2.10** | **2.01** | **76 %** | −454 % |
+| … and convertible immediately, +60 d | 118 | +139,789 | +23.7 % | 3.05 | 2.86 | 82 % | −318 % |
+
+- By year (fee ≤ 50 %, +20 d): 2024 PF 0.90 (−\$3.9k), 2025 3.18, 2026 3.16; +60 d: 1.16 / 2.80 / 3.91. 2024 is flat.
+- Notes convertible only after a period lose at +60 d (PF 0.49) — the drift comes later for them (the lock-up).
+- ⚠ The tail is a squeeze: single trades lose 2-4.5× the stake. Sizing must be small and spread; ≈ 1-2 events a week.
+- ⚠ IBKR short margin: median price \$1.25 → \$2.50 a share = 2× notional (§28j follow-up 2). The fee ≤ 50 % book is ≈ 71 shorts a year: ≈ 6
+  open at once with 20-day holds, ≈ 17 with 60-day holds (≈ \$170k of margin at \$5k each) — the margin budget, not the signal,
+  limits it.
+- Not yet: the fee PATH (the fee at the cover, not the entry), recall risk, a realistic entry (the next open / VWAP after
+  the filing), and the conversion-opening window for the delayed notes.
+
+## §34 WARRANTS as death-spiral paper — offerings with RESET or ZERO-PRICE warrants fall like floating convertibles (2026-12-11)
+
+User: "look more into warrants and whether they have the same effect … issuing a lot of warrants at a deep discount instead
+of convertible bonds should have the same effect … revisit it with the longer-term view … on companies that are cash starved."
+`scripts/news/drift_lib.py` (§33's drift + matched-control machinery, shared) + `scripts/news/edgar_offering_drift.py` →
+`data/news/edgar_llm/offering_drift.md` (+ `offering_drift_events.parquet`): §28g's offering deals 2024-01 → 2026-11, small
+caps (prior-20-day ADV < \$20M), one per issuer per 90 days → 2,668 deals. Median return r and excess x vs matched names (%):
+
+| deals | n | x +20 d | r / x +60 d | r / x +120 d | down +60 / +120 d |
+|---|---|---|---|---|---|
+| all offerings | 2,668 | −3.4 | −14.6 / −9.4 | −23.2 / −14.8 | 65 / 68 % |
+| no warrants | 1,727 | −1.5 | −9.8 / −6.0 | −17.4 / −11.4 | 61 / 66 % |
+| warrants ≥ 100 % of the shares | 720 | −7.7 | −25.4 / −16.8 | −38.6 / −25.2 | 73 / 75 % |
+| **TOXIC warrants (a price reset or a zero-price / alternative cashless exercise)** | **244** | **−14.1** | **−38.9 / −32.0** | **−62.6 / −41.9** | **81 / 86 %** |
+| … toxic, first deal in a year | 127 | −14.0 | −47.3 / −34.6 | −69.2 / −44.8 | 86 / 90 % |
+| dilution ≥ 100 % of shares outstanding | 242 | −10.3 | −31.7 / −27.4 | −55.3 / −42.0 | 74 / 82 % |
+| all-in discount ≤ −30 % | 393 | −5.4 | −25.2 / −19.0 | −45.5 / −37.4 | 72 / 78 % |
+| repeat issuer (a deal in the prior year) | 876 | −4.5 | −16.8 / −10.5 | −30.2 / −18.5 | 68 / 72 % |
+| (§33 floating convertibles) | 398 | −12.0 | −38.7 / −27.5 | −59.5 / −39.8 | 80 / 83 % |
+
+- Yes — the warrants that let holders get shares cheaper as the price falls (a reset / ratchet) or for nothing (zero-price,
+  JEM's 12-03 kind) carry the same drift as the floating convertibles: −32 % vs matched names in 60 days, 81 % down. Plain
+  warrants matter in proportion to their size (≥ 100 % coverage −17 %); no-warrant offerings drift only −6 %.
+- "Cash-starved" proxies: dilution ≥ 100 % of the shares outstanding (−27 %) and a deep discount (−19 %) are strong; being a
+  repeat issuer adds little on its own.
+- The toxic deals and the floating convertibles are one family ("death-spiral financing") — ≈ 640 events in 2.9 years.
+  Next: IBKR borrow + fees for the toxic-warrant deals (as §33b), then one combined short book.
+
+### §34b ONE death-spiral short book — the convertibles carry it; toxic warrants help only on the 60-day hold (2026-12-11)
+
+User: "Yes" (borrow for the toxic warrants, one combined book). `borrow_check.py --system file --signals
+data/news/edgar_llm/toxicwarrant_signals.parquet` (account 2, 31 units → 1,533 left; 229 of 244 resolved) →
+`scripts/news/edgar_deathspiral_book.py` → `data/news/edgar_llm/deathspiral_book.md` (+ `.parquet`): 642 events (398 floating
+convertibles + 244 toxic-warrant offerings), 508 borrowable; short \$5k at the entry close, cover +20 / +60 trading days,
+entry-fee borrow + IBKR commissions; one short per name at a time.
+
+| borrowable, one per name | hold | trades / yr | open at once | \$ / yr | mean | PF | PF w/o top 3 | win | worst |
+|---|---|---|---|---|---|---|---|---|---|
+| all fees | 20 d | 168 | 13 | +5,857 | +0.7 % | 1.05 | 1.01 | 62 % | −866 % |
+| **fee ≤ 50 %** | **20 d** | **100** | **8** | **+28,642** | **+5.7 %** | **1.57** | **1.48** | **68 %** | −297 % |
+| fee > 100 % | 20 d | 42 | 3 | −11,146 | −5.3 % | 0.70 | | | |
+| all fees | 60 d | 152 | 36 | +12,556 | +1.7 % | 1.07 | 1.05 | 64 % | −558 % |
+| **fee ≤ 50 %** | **60 d** | **93** | **22** | **+65,324** | **+14.1 %** | **1.89** | **1.83** | **73 %** | −454 % |
+| fee ≤ 20 % | 60 d | 63 | 15 | +34,103 | +10.8 % | 1.61 | 1.53 | 70 % | |
+| fee > 100 % | 60 d | 36 | 8 | −57,061 | −32.1 % | 0.24 | | | |
+
+- Fee ≤ 50 %, by family: floating convertibles 20 d PF 2.04 / 60 d 2.09; toxic warrants 20 d 0.96 / 60 d 1.47 — the warrant
+  deals' drift is real (§34) but slower and thinner after the fee. By year, fee ≤ 50 %: 20 d 0.86 / 1.60 / 3.19, 60 d 1.12 /
+  2.61 / 3.03 (2024 / 2025 / 2026) — 2024 flat, the edge growing.
+- The fee band is the whole filter: > 100 % loses everything, and 20-50 % beats ≤ 20 % (scarce stock = the stronger spiral,
+  while the fee is still payable).
+- Capacity: the 60-day book holds ≈ 22 shorts at once = \$110k notional ≈ \$220k of IBKR margin at \$2.50 a share (median
+  price ≈ \$1.25) — beyond a \$70-80k account at \$5k a short; the 20-day book (8 open, ≈ \$80k margin) fits. Squeezes: single
+  shorts lose up to 3-4.5× the stake → small, many positions.
+- Still optimistic: the ENTRY fee (fees rise in a spiral), no recall risk, daily closes (no fill model).
+
+### §34c The fee PATH, FEE STOPS and the NEXT-OPEN entry — the floating convertibles hold up; toxic warrants drop out (2026-12-11)
+
+User: "test … with the fee tracked over the whole hold. We might also want to close out the trade if it rises above a certain
+threshold" (+ "a realistic entry (the next open after the filing)"). `scripts/news/edgar_deathspiral_path.py` →
+`data/news/edgar_llm/deathspiral_path.md` (+ `.parquet`): the 301 borrowable §34b events with the entry fee ≤ 50 %; the daily
+IBKR fee from the cached IBorrowDesk windows (92-97 % of the hold days covered, the last fee carried forward otherwise),
+borrow charged daily on the short's market value; stops = cover at the close the fee first exceeds 100 / 150 / 200 %, or the
+available shares hit 0 (a recall proxy — it never fired); entry 'open' = the next regular open after the acceptance.
+
+| fee ≤ 50 % at entry, one per name | 20 d: \$/yr · PF (w/o 3) | 60 d: \$/yr · PF (w/o 3) |
+|---|---|---|
+| close entry, ENTRY fee (§34b) | 28,414 · 1.56 (1.47) | 65,324 · 1.89 (1.83) |
+| close entry, fee PATH | 26,131 · 1.50 (1.41) | 51,069 · 1.61 (1.55) |
+| open entry, fee path | 33,769 · 1.66 (1.57) | 54,917 · 1.65 (1.59) |
+| open entry, fee path, stop at fee > 150 % | 27,545 · 1.52 (1.44) — 6 % stopped | 50,703 · 1.63 (1.57) — 17 % stopped |
+| **floating convertibles only, open entry, fee path** | **33,802 · 2.25 (2.09)**, +9.6 %/trade, 66 % win, n 203 | **50,284 · 1.90 (1.82)**, +15.7 %, 76 % win, n 184 |
+| … by year 2024 / 2025 / 2026 | PF 1.09 / 3.50 / 3.01 | PF 1.00 / 2.88 / 3.37 |
+| toxic warrants only, open, fee path, stop 150 % | −4,770 · 0.81 | +5,886 · 1.24 |
+
+- The fee path costs ≈ 8 % of the 20-day dollars and ≈ 22 % of the 60-day dollars (fees rise as the spiral runs).
+- The FEE STOP does not help (−\$0.5-6k a year): a fee spike marks the squeeze AND the strongest spiral; covering there gives
+  back both. No stop.
+- The NEXT-OPEN entry is better than the close (+\$7.6k a year at 20 d): most filings land after the close / premarket and
+  the first session already trades lower.
+- The toxic-warrant deals lose after the path fee at 20 d → the book = FLOATING CONVERTIBLES ONLY: next open, 20-day hold,
+  path fee ≈ +\$34k a year at \$5k a short, PF 2.25 (2.09 w/o top 3), ≈ 6 open at once (≈ \$60-70k of IBKR margin). 2024 flat.
+
+### §34d The conversion-opening window of the DELAYED notes — the selloff comes when conversion opens (2026-12-11)
+
+`scripts/news/edgar_convertible_window.py` → `data/news/edgar_llm/convertible_window.md`: the floating notes convertible only
+after a period (median 180 days; 35 with the date inside the data); T = the conversion date; drift_lib's matched names.
+[T−20, T]: median −6.0 % (matched −2.6 %, excess −2.2 %, 65 % down); **[T, T+20]: −20.5 % (matched −6.3 %, excess −13.1 %,
+81 % down)**; [T, T+60]: −31.8 % (excess −28.7 %, 71 % down). The lock-up story holds: the delayed notes' issuers drop when
+the holders can first convert — a second, dated entry (n ≈ 28, small; borrow not yet checked).
+
+## §35 TENDER OFFERS / GOING-PRIVATE schedules — nothing new: the agreed ones are priced, the unsolicited ones are the 13D's (2026-12-11)
+
+`scripts/news/edgar_tender.py` (Haiku 5.5, \$0.21, 885 SC TO-T / TO-C / TO-I / 13E-3 / 14D-9 / 14D9-C filings 2024-01 →
+2026-11: 537 third-party tenders, 177 self-tenders, 91 going-private; 529 under a signed merger agreement, 210 issuer offers,
+57 unsolicited) → `scripts/news/edgar_tender_book.py` → `data/news/edgar_tender/events.md`: the first priced filing per
+subject per 60 days, 208 events with a tape, LONG.
+- Agreed deals (third-party tender 90, going-private 52): premium left at the filing median 1.0-1.5 %, +30 min PF 0.87,
+  close median +0.2 % — the merger was announced (and priced) before; the Schedule TO is paperwork.
+- Self-tenders (35): close median +1.0 %, +30 min PF 1.59 on 13 fills, 0.33 w/o top 3 — nothing.
+- Unsolicited / hostile (16-18): close median +2.3 %, 5-day +5.2 %, but only 5 fill in the first minute, and the ones with a
+  real premium (BOOM, AGRO, DXLG, NYC) are the same offers the 13D book already catches (§29e).
+→ The tender-offer forms add no event the 13D take-private book (§29e) does not already have.
