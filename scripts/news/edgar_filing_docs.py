@@ -33,6 +33,7 @@ PAUSE = 0.125                                         # the SEC's fair-access li
 HEADERS = {'User-Agent': UA or ''}
 _lock = threading.Lock(); _last = [0.0]; _bytes = [0]
 FORMS = ['8-K', '8-K/A', '6-K', '6-K/A', '424B1', '424B3', '424B4', '424B5', '424B7']
+EXTS, KEEP_INDEX = ('htm', 'html', 'txt'), False       # set by main() (--xml, --keep-index)
 ROOT = 'https://www.sec.gov'
 DATA = '/Archives/edgar/data'                         # the path prefix (empty on sec-api's archive host)
 
@@ -110,13 +111,16 @@ def one_filing(f, max_bytes):
                                  doc_name=f.primary_doc, doc_type=f.form, size_listed=len(body), status='ok', html=body))
         return rows
     rows = []
+    if KEEP_INDEX:                                    # 13D (2026-12-11): the index page names the SUBJECT company and the filer
+        rows.append(dict(base, seq='', description='(the filing index page)', doc_name=f'{acc}-index.htm', doc_type='INDEX',
+                         size_listed=len(idx), status='ok', html=idx))
     for d in doc_table(idx.decode('utf8', 'replace')):
         path = d.pop('path')
         if ROOT != 'https://www.sec.gov': path = path.replace('/Archives/edgar/data', '', 1)
         want = (d['doc_type'] == f.form or d['doc_type'].startswith('EX-99')) and d['doc_type'] != ''
         ext = d['doc_name'].rsplit('.', 1)[-1].lower()
         if not want: status, body = 'listed', None
-        elif ext not in ('htm', 'html', 'txt'): status, body = 'skipped_ext', None
+        elif ext not in EXTS: status, body = 'skipped_ext', None
         elif (d['size_listed'] or 0) > max_bytes: status, body = 'skipped_size', None
         else:
             body = fetch(ROOT + path)
@@ -139,6 +143,9 @@ def main():
     ap.add_argument('--host', choices=['sec', 'secapi'], default='sec')
     ap.add_argument('--rps', type=float, default=8.0, help='requests per second across all workers')
     ap.add_argument('--max-gb', type=float, default=0, help='stop after the part that crosses this many GB downloaded')
+    ap.add_argument('--forms', default=','.join(FORMS), help='comma-separated forms (default: the news forms)')
+    ap.add_argument('--xml', action='store_true', help='also fetch .xml documents (the XML Schedule 13D/G since 2024-12)')
+    ap.add_argument('--keep-index', action='store_true', help='also store each filing\'s index page (doc_type INDEX)')
     ap.add_argument('--8k-items', dest='items8k', default='', help='regex: keep only the 8-K / 8-K/A whose items match')
     ap.add_argument('--repair', action='store_true',
                     help='refetch only the filings that carry an `error` / `index_error` row; rewrites their parts')
@@ -155,7 +162,9 @@ def main():
     if a.repair:
         repair(a, out); return
     fl = pd.concat([pd.read_parquet(p) for p in sorted(glob.glob(os.path.join(a.meta, 'filings', '*.parquet')))])
-    fl = fl[(fl.filing_date >= a.lo) & (fl.filing_date <= a.hi) & fl.form.isin(FORMS)]
+    global EXTS, KEEP_INDEX
+    EXTS = ('htm', 'html', 'txt', 'xml') if a.xml else ('htm', 'html', 'txt'); KEEP_INDEX = a.keep_index
+    fl = fl[(fl.filing_date >= a.lo) & (fl.filing_date <= a.hi) & fl.form.isin(a.forms.split(','))]
     if a.items8k:
         is8k = fl.form.isin(['8-K', '8-K/A'])
         fl = fl[~is8k | fl['items'].fillna('').str.contains(a.items8k, regex=True)]

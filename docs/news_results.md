@@ -1724,3 +1724,135 @@ for the delistings), the same rules:
 
 The edge decays with the delay (a quarter of the dollars by +60 s, a third by +150 s) but every cell keeps PF ≥ 1.8 and ≥ 1.37
 without its top 3 — a live pipeline (poll + fetch + classify) that lands within a minute of the posting keeps most of it.
+
+**§28j follow-up 2 — IBKR's short margin makes these small** (user 2026-12-11: "check IBKR's rules for shorting sub-\$1
+stocks. How much margin would those take?"). IBKR's US margin table (interactivebrokers.com/en/trading/margin-stocks.php,
+US resident, US stocks, Reg T margin account, fetched 2026-12-11) — SHORT positions, initial / maintenance:
+31.5 % / 30 % of the value above \$15.87 / \$16.67; **\$5.00 a share** between \$5 and there; **100 % of the value** from
+\$2.50 to \$5; **\$2.50 a share at \$2.50 or less**. Plus a \$2,000 minimum equity to hold any short (IBKR FAQ 23599318),
+and house margins above these (the paper account's 12-09 shorts BNAI \$16.45 and MBX \$79.34 carried a maintenance of
+≈ 2.0× their value). The filing shorts' names: median \$0.33 at the signal, 84 % under \$1, 91 % at or under \$2.50 — a
+\$5k short needs a median \$38k of initial margin (p75 \$110k, p90 \$244k). Sized by the margin instead (notional =
+min(\$5k, the margin per trade / the requirement per \$), the same per-fill P&L scaled; the queue model was run at \$5k,
+so smaller orders would fill a little better):
+
+| margin per trade | delisting: median notional · \$/yr · PF (w/o top 3) | reverse split |
+|---|---|---|
+| \$5k | \$790 · +1,913 · 2.14 (1.00) | \$608 · +1,425 · 2.10 (1.53) |
+| \$10k | \$1,580 · +3,026 · 2.21 (1.17) | \$1,216 · +2,622 · 2.17 (1.66) |
+| \$25k | \$3,950 · +3,956 · 2.06 (1.27) | \$3,040 · +5,174 · 2.21 (1.76) |
+| (\$5k notional, no margin) | \$5,000 · +9,058 · 2.63 (1.95) | \$5,000 · +11,036 · 2.47 (2.19) |
+
+The edge per dollar stays (PF ≈ 2.1-2.2) but the margin caps the dollars at a few thousand a year each: the margin, not the
+signal, is the constraint. (A broker with a lower sub-\$1 short requirement would change this; IBKR's \$2.50 a share is the
+binding term.)
+
+**… with a \$50-80k IBKR account** (user 2026-12-11: "we'll have over 50k in the IBKR account, maybe around 70-80k"). The
+307 fills hold [signal, +35 min]: **at most 2 are open at once**, so a large share of the equity can back one trade. Per-trade
+margin at \$5k notional: median \$39k, p90 \$245k, max \$2.1M (a sub-penny name) — the cap stays essential. Sized by a margin
+budget per trade (both families together; per family in `data/news/pr_fill_edgar/`'s run):
+
+| margin per trade | trades at the full \$5k | \$ / yr | PF | PF w/o top 3 |
+|---|---|---|---|---|
+| \$25k | 38 % | +9,130 | 2.14 | 1.75 |
+| \$40k | 52 % | +10,816 | 2.17 | 1.83 |
+| \$50k | 57 % | +11,680 | 2.21 | 1.88 |
+
+⚠ The budget is shared with whatever else holds IBKR margin at that minute (GapFader's open, the HTB shorts), and IBKR's
+house margin can exceed the \$2.50 a share (the paper shorts of 12-09 carried ≈ 2× their value) — the live sizer must read
+the account's own margin (a what-if order) rather than the table.
+
+**… the PRICE FLOOR (user 2026-12-11: "Sub-penny stocks we'll avoid. What if we avoided stocks below 10c?" → "Let's use the
+5c floor then.")** Both families, the SSR-aware entry and maker cover, sized by a \$50k margin cap:
+
+| floor (price at the signal) | fills | \$ / yr | PF | PF w/o top 3 | worst single-trade margin at \$5k |
+|---|---|---|---|---|---|
+| none | 307 | +11,680 | 2.21 | 1.88 | \$2.1M |
+| **5¢ — ADOPTED** | 280 | **+11,313** | 2.19 | 1.86 | \$248k |
+| 10¢ | 238 | +9,551 | 2.03 | 1.69 | \$124k |
+| 20¢ / 50¢ / \$1 | 185 / 113 / 45 | +8,372 / +5,923 / +1,661 | 2.05 / 2.17 / 1.95 | 1.66 / 1.55 / 0.85 | |
+
+By price band at \$5k (no margin): < 5¢ 27 fills PF 3.00; **5-10¢ 42 fills +\$17.3k PF 7.42** (the best band — a 10¢ floor
+would cut it); 10-20¢ 1.85; 20-50¢ 1.87; 50¢-\$1 2.29; \$1-2.50 1.39; > \$2.50 2.95. ⭐ The spec so far: EDGAR delisting
+determinations + ratio-set reverse splits, signal ≤ ~60 s after posting, price ≥ \$0.05, SSR-aware entry (take ≥ s − 5 %
+with SSR off, peg inside the bid 300 s with it on), maker cover step 30 s → taking after 300 s at +30 min, size = min(\$5k,
+the margin budget ÷ IBKR's requirement) — the requirement read from the account (what-if), not the table.
+
+**… the EDGAR ACCEPTANCE → VISIBLE LAG, measured (user 2026-12-11: "is it erratic or does it always take around 30s?").**
+`scripts/news/edgar_poll_lag.py` polled the free getcurrent Atom feed (the path a live pipeline would use) every ~1.7 s,
+06:30-08:30 ET 2026-12-11 (4,228 polls, 70 read timeouts), and stamped each new accession's first sighting against its
+acceptance time (to the second). 90 filings accepted after the poll started:
+
+| | n | median | p10 | p25 | p75 | p90 | p95 | max |
+|---|---|---|---|---|---|---|---|---|
+| lag, s | 90 | 33.1 | 25.9 | 29.4 | 35.8 | 38.7 | 41.5 | 58.6 (a TA-1) |
+
+- STEADY, not erratic: sd 5.8 s, floor ~23 s (no filing ever appeared sooner) — a fixed dissemination pipeline. 8-K
+  median 32.8 (max 36.7), 6-K 33.2 (max 44.3); every 15-minute bucket's median 30-38 s, the 08:00 wave included.
+- The measurement adds 0-1.7 s (poll cadence) + 0-1 s (acceptance stamp truncated to the second): the true lag is ≈ 31 s.
+- The fill simulations' +30 s (+3 s classify) = the MEDIAN case; p95 (≈ 42 s) sits between the +33 and +60 s runs above.
+- ⚠ A quiet pre-market sample (~45 filings/h). The after-close peak (16:00-17:30 ET, the bulk of the ~4.6k/day) is
+  untested — rerun the poller then before relying on the tail.
+
+**§28j follow-up 4 — IBKR's REAL FEES cut the book in half; the reverse split barely survives** (user 2026-12-11: "those
+results might not be including the 0.35c commission we'd be paying at IBKR … Unless they are making >50% moves with
+regularity, we're unlikely to cover costs"). `scripts/news/edgar_fill_ibkr_fees.py` → `data/news/pr_fill_edgar/ibkr_fees.md`.
+⚠ Every fill sim so far priced fees as Lightspeed venue fees PER SHARE (maker +0.20c rebate, taker −0.30c): on a 5c stock
+that is a +8 % of value CREDIT for a maker round trip — the sub-dime results were partly the rebate. IBKR Pro Tiered (US,
+fetched 2026-12-11): commission \$0.0035/sh, min \$0.35, **max 1 % of trade value**; clearing \$0.0002/sh, max 0.5 % of value;
+exchange: sub-\$1 take 0.30 % of value, make ≈ 0; SEC on the short sale. The 1 % cap means 0.35c/share never applies under
+35c: a \$5k round trip costs 3.4 % at 5c (2.8 % all-maker), 3.0 % at 10c, 2.7 % at 35c, 2.1 % at 50c, 1.3 % at \$1.
+
+| \$50k margin cap, 5c floor | fills | mean gross move | IBKR fee (% value) | \$/yr old fees → IBKR | PF old → IBKR | IBKR PF w/o top 3 |
+|---|---|---|---|---|---|---|
+| delisting | 75 | +9.5 % | 1.61 % | 5,264 → **3,903** | 2.32 → **1.88** | 1.22 |
+| reverse split | 205 | +2.8 % | 1.91 % | 6,473 → **2,248** | 2.15 → **1.30** | 1.04 |
+| both | 280 | +4.6 % | 1.83 % | 11,736 → **6,152** | 2.22 → **1.51** | 1.26 |
+
+By band at \$5k, IBKR PF: <5c **0.90**, 5-10c **2.85** (1.49 w/o top 3), 10-20c **0.96**, 20-50c 1.12, 50c-\$1 1.78, \$1-2.50
+1.24, >\$2.50 2.84 — the 5-10c band survives (+7.6 % mean gross vs 2.7 % fees), the rest of the sub-50c book is ~break-even.
+The delisting short remains a candidate; the reverse-split short is fee-bound (+2.8 % gross mean against 1.9 % fees).
+
+**§28j follow-up 5 — EVERY news book re-priced at IBKR fees** (user 2026-12-11: "Rerun the news books with IBKR fees.
+How many of those trades are under \$1?"). `scripts/news/pr_book_ibkr_fees.py` → `data/news/pr_study/book_ibkr_fees.md`:
+the same fills and rules as pr_book_pf.py / pr_dl_fill_report.py / edgar_fill_report.py, \$5k a signal, fees re-priced
+(IBKR Pro Tiered, follow-up 4). The wire books span ~1 year (2025-11/12 → 2026-11); the EDGAR books 2.87 years.
+
+| book | fills | sub-\$1 (entry price) | \$ old → IBKR | PF old → IBKR | IBKR w/o top 3 | IBKR sub-\$1 / ≥ \$1: \$ · PF |
+|---|---|---|---|---|---|---|
+| reverse split short (wire, SSR-aware) | 212 | 197 (93 %) | 42,507 → **27,027** | 3.85 → **2.37** | 2.15 | +29,572 · 2.77 / −2,545 · 0.16 |
+| reverse split, maker only | 74 | 69 (93 %) | 18,431 → 11,758 | 10.64 → 4.96 | 3.59 | +11,570 · 5.25 / +189 · 1.76 |
+| guidance-lowered short | 137 | 1 (1 %) | 20,539 → 20,129 | 5.61 → 5.41 | 4.53 | — / +20,125 · 5.40 |
+| deep-discount offering short (≤ −30 %) | 38 | 7 (18 %) | 20,811 → 19,932 | 4.59 → 4.34 | 3.00 | +6,703 · 3.94 / +13,229 · 4.58 |
+| RTH offering short | 39 | 6 (15 %) | 13,334 → 12,437 | 4.99 → 4.55 | 2.38 | +5,013 · 20.7 / +7,424 · 3.28 |
+| contract long (premarket) | 117 | 13 (11 %) | 17,738 → 16,179 | 5.83 → 4.68 | 2.83 | +2,881 · 3.05 / +13,299 · 5.44 |
+| sales breakout long (\$20-100M) | 67 | 1 (1 %) | 8,001 → 7,772 | 2.97 → 2.85 | 2.10 | — / +8,015 · 3.02 |
+| delisting short (wire §25) | 26 | 18 (69 %) | 6,172 → 4,700 | 1.75 → 1.54 | 0.66 | +5,778 · 1.97 / −1,078 · 0.61 |
+| EDGAR delisting short (§28j) | 84 | 63 (75 %) | 25,996 → **15,443** | 2.63 → **1.83** | 1.31 | +12,403 · 1.84 / +3,040 · 1.81 |
+| EDGAR reverse-split short (§28j) | 223 | 199 (89 %) | 31,675 → **7,765** | 2.47 → **1.26** | 1.07 | +6,582 · 1.23 / +1,182 · 1.74 |
+
+- The books that trade ≥ \$1 names barely move (guidance, offerings, contract, sales: −1 to −9 %). The sub-dollar books
+  lose 30-75 % of their dollars: wire reverse split −36 %, EDGAR delisting −41 %, EDGAR reverse split −75 %.
+- The WIRE reverse-split short stays strong (PF 2.37, 2.15 w/o top 3) — its sub-dollar names move enough. The EDGAR
+  reverse-split short (the filing-only half of the same trade) does not (1.26 / 1.07).
+- ⚠ None of these is margin-sized: 93 % of the wire reverse-split fills are sub-\$1, so IBKR's \$2.50/share short margin
+  (follow-up 2) binds there exactly as it does for the EDGAR shorts.
+
+**§28j follow-up 6 — the WIRE reverse-split short sized by IBKR margin** (user 2026-12-11: "Size the wire reverse-split
+book by margin too."). `scripts/news/pr_rs_margin.py` → `data/news/pr_study/rs_margin.md`: 212 fills 2025-12-02 → 2026-11-27
+(≈ 1 year), IBKR fees, size = min(1, budget / the Reg T requirement of a \$5k short at the signal price). Median signal
+price \$0.31 (p25 \$0.14); a \$5k short needs median \$40k of margin (p75 \$91k, p90 \$150k, max \$667k). Overlap (60-min hold):
+184 signals alone, 19 with one other open, 9 with 2-3 others.
+
+| margin budget per trade | 5c floor: fills · at full \$5k · \$/yr · PF (w/o top 3) | no floor: \$/yr · PF |
+|---|---|---|
+| \$25k | 205 · 33 % · 8,397 · 1.58 (1.31) | 8,683 · 1.60 |
+| \$40k | 205 · 52 % · 10,536 · 1.60 (1.38) | 10,993 · 1.63 |
+| \$50k | 205 · 58 % · **12,590 · 1.69 (1.48)** | 13,161 · 1.72 |
+| \$75k | 205 · 72 % · 16,949 · 1.89 (1.68) | 17,806 · 1.94 |
+| none (\$5k notional) | 205 · 100 % · 22,994 · 2.15 (1.93) | 27,421 · 2.37 |
+
+Margin halves the dollars again (\$27k at IBKR fees → \$12.6k at a \$50k budget, 5c floor) because the best names are the
+cheapest. By band at \$5k: 5-10c PF 23 (21 fills), 10-20c 4.38 (51), 20-50c **0.78** (65), 50c-\$1 2.98 (53), ≥ \$1 0.22 /
+0.00 (15) — a non-monotone pattern on ~1 year; not a filter to fit. With the EDGAR delisting short (≈ \$3.9k/yr) the
+sub-dollar shorts ≈ \$16-17k/yr on a \$50k-per-trade budget, both drawing on one IBKR margin pool.
