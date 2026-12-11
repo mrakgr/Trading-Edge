@@ -19651,3 +19651,77 @@ whose difference is the SUPPLY (registered, immediately exercisable \$0.24 warra
 deep-in-the-money warrant overhang from earlier offering filings: PF 1.40 (2024, 148), 1.36 (2025, 270), 0.90 (2026, 136) vs
 1.39-1.41 without; overhang > 100 % of shares outstanding: 1.01 / 1.41 / 0.56. The 2026-only weakness is noise. JEM's 11.5×
 overhang has no precedent in 2½ years. Nothing to deploy from S49ar's supply branch; the z10 ≤ −15 candidate stands alone.
+
+**Follow-up 4 (2026-12-11): BELOW YESTERDAY'S LOW** (user: "often in stocks with patterns like [JEM] the market goes below
+the previous day's low and then collapses after that … stocks which have a large 5d range and close at the 20d high
+yesterday … the FlushFader trips below yesterday's daily low … by the distance from that low").
+`scripts/equity/flushfader_prevlow.py` → `data/equity/flushfader_prevlow.md` (+ `.parquet`). dist = p_signal × n_D /
+(yesterday's low × n) − 1; range5 = max(high × n) / min(low × n) of D−5…D−1; close20 = yesterday's close × n is the
+highest of D−20…D−1 (all daily_adjusted, causal). 37,254 trips; 21.5 % below yesterday's low.
+
+1. **The CLIMAX SETUP does not make it worse — the opposite.** range5 ≥ 2 & close20 (5,307 trips, 14 %), below
+   yesterday's low: −50…−30 % PF 1.93 (41) vs the control's 0.76; −30…−20 % 1.36 vs 0.82; −20…−10 % 1.27 vs 1.08. By year
+   (below vs above the low) it is mixed: 2023 0.46, 2024 0.59, but 2022 2.63, 2026 3.43. No pattern specific to the setup.
+2. **The DISTANCE below yesterday's low is a pattern across the WHOLE book** (monotone): < −50 % PF 0.69 (312), −50…−30 %
+   0.82 (690), −30…−20 % 0.87 (910), −20…−10 % 1.10, −10…0 % 1.32-1.37, above the low 1.21-1.64 (≥ +20 %: 1.64, 19,591).
+   dist < −30 % alone: 1,002 trips PF 0.77, sized −2.38, but PF < 1 in only 5/7 years (2021 1.03, 2025 1.00, 2026 1.49).
+3. **⭐ It SHARPENS z10.** z10 ≤ −15 ABOVE yesterday's low: 56 trips PF 2.39 (fine); z10 ≤ −15 AND > 10 % below it: the loss.
+
+| veto | n | PF flagged | sized Σ removed | PF kept | vs random removal | years PF < 1 | by year 2020 … 2026 |
+|---|---|---|---|---|---|---|---|
+| z10 ≤ −15 | 560 | 0.78 | −2.34 | 1.502 | 100th pct | 5/7 | 0.58 1.97 0.65 0.87 0.40 1.18 0.89 |
+| **z10 ≤ −15 & dist < −10 %** | **351** | **0.59** | **−3.07** | 1.503 | 100th | 4/7 | 0.35 0.78 0.65 1.00 0.35 1.71 1.13 |
+| z10 ≤ −15 & dist < −20 % | 192 | 0.46 | −2.93 | 1.498 | 100th | 4/7 | 0.18 0.62 0.61 1.53 0.27 1.46 1.07 |
+| z10 ≤ −10 & dist < −20 % | 333 | 0.57 | −3.06 | 1.503 | 100th | 3/7 | 0.26 0.77 1.05 1.21 0.36 1.07 1.23 |
+| dist < −30 % | 1,002 | 0.77 | −2.38 | 1.516 | 100th | 5/7 | 0.58 1.03 0.72 0.67 0.56 1.00 1.49 |
+
+The two-condition vetoes remove MORE loss with FEWER trips than z10 alone (−3.07 with 351 vs −2.34 with 560) — but every
+variant has good years (2025, 2026 in most): a risk cut worth ~1.3 % of the book's sized Σ (229), not a regime-proof rule,
+and the grid (5 vetoes, 3-4 thresholds each) is multiple testing. JEM 12-03 (yesterday's low \$16.72, close \$31.94 = a
+20-day closing high, range5 17.6): 10:18 dist −1.4 % / z10 −9.6 (kept, the +\$1 trade); 11:08 −29 % / −16.5, 11:18 −44 % /
+−20.3, 13:11 −79 % / −29.0 — all three losers flagged by z10 ≤ −15 & dist < −10 %.
+
+**Follow-up 5 (2026-12-11): the controls on the PRODUCTION book — the veto is too small to matter; z10 adds nothing beyond
+the distance.** `scripts/equity/flushfader_prevlow_prod.py` → `data/equity/flushfader_prevlow_prod.md`: the V2-49 book with
+the live retail gate (rshare ≥ 0.153; 28,614 trips 2020-01 → 2026-08-21, PF 1.747, sized 2.035, eq 4,304 %), z10 recomputed
+on it (`flushfader_open_z_prod.parquet`), r with the reference's maker credit; d_eq = % of equity gained by the veto.
+
+| veto | n | PF flagged | mean flagged | sized PF kept | d_eq | random null (sized) | flagged PF by year 2020 … 2026 |
+|---|---|---|---|---|---|---|---|
+| none | — | — | — | 2.035 | — | — | — |
+| z10 ≤ −15 | 310 | 0.89 | −22 bp | 2.044 | **−1.3** | 94th | 1.73 1.68 0.58 0.53 0.35 1.32 2.05 |
+| z10 ≤ −15 & dist < −10 % | 201 | 0.68 | −80 bp | 2.044 | +5.7 | 99th | 1.26 0.64 0.53 0.54 0.31 1.87 1.45 |
+| z10 ≤ −10 & dist < −20 % | 207 | 0.71 | −72 bp | 2.046 | +7.8 | 98th | 0.53 0.66 1.18 0.89 0.25 1.23 2.35 |
+| dist < −30 % | 659 | 0.91 | −16 bp | 2.057 | **−18.4** | 100th | 1.50 1.20 0.86 0.72 0.48 1.03 2.47 |
+
+- **ISO-TRIP:** z10 alone tightened to the combined veto's n flags trips with PF 1.04 / 0.92 / 0.97 (no edge), while the
+  DISTANCE alone at the same n (dist ≤ −53 % / −64 % / −53 %) flags PF 0.64 / 0.51 / 0.66 — as good as the combination. On
+  the production book the loss is in the deep-below-yesterday's-low trips; z10 contributes nothing once that is known.
+- **Size:** the best combined veto gains +5.7 to +7.8 of 4,304 % equity (≈ 0.15 %); z10 alone LOSES equity on this book
+  (its flagged trips lose raw, PF 0.89, but are net positive once sized by the A3 multiplier).
+- **Years:** flagged PF < 1 in 4/7 years; 2025 (1.87) and 2026 (1.45) are good. Every year cell is < 40 trips (an anecdote);
+  leave-one-out moves 2020 1.26 → 2.37, 2021 0.64 → 0.99.
+- **Time:** corr(z10, signal time) 0.20, corr(dist, time) 0.26; the flagged trips are 89/201 after 13:00 (PF 0.41) and
+  85/201 at 11:00-13:00 (PF 1.23) — partly a late-day effect.
+
+**Verdict: no gate.** On the book the Oms trades, a JEM-style veto removes 0.7 % of trips for ≈ 0.15 % of equity, fails
+in 3 of 7 years, and its z10 half is redundant. JEM 12-03 was a tail event the rules do not see coming; the protection
+against it is sizing (and the daily loss limit), not a gate.
+
+**Follow-up 6 (2026-12-11): distance × TIME OF DAY — time adds nothing beyond the distance** (user: "Should we use distance
+from yesterday's low combined with time of day perhaps?"). `scripts/equity/flushfader_prevlow_tod.py` →
+`data/equity/flushfader_prevlow_tod.md`, the production book of follow-up 5. The time buckets alone are all good (PF 1.65-1.88,
+sized 1.87-2.42; no trips after 15:00). The < −30 % column by hour: 1.72 / 1.11 / 1.11 / 0.64 / 0.85 / 0.48 (09:30 … 15:00;
+n 47-236) — the deep cells are worse later, but the late day mostly holds the DEEPER trips (the price has had longer to fall).
+
+| veto | n | PF flagged | sized PF flagged | d_eq | flagged PF by year (n) 2020 … 2026 |
+|---|---|---|---|---|---|
+| ≥ 13:00 & dist < −10 % | 420 | 0.90 | 1.13 | −7.1 | 1.32 (76) 1.25 (75) 1.00 (62) 0.71 (61) 0.43 (68) 0.99 (60) 2.10 (18) |
+| … iso-trip: dist ≤ −38.5 %, any time | 420 | **0.80** | 1.09 | −6.8 | |
+| ≥ 13:00 & dist < −20 % | 252 | 0.76 | 0.97 | +1.1 | 1.37 0.74 1.66 0.85 0.26 0.69 1.46 |
+| … iso-trip: dist ≤ −49 %, any time | 252 | 0.73 | 0.98 | +1.3 | |
+| ≥ 14:00 & dist < −10 % | 176 | 0.67 | 0.86 | +4.3 | 0.73 0.83 0.43 0.70 0.27 1.26 6.37 |
+
+At the same n the distance alone flags trips as bad as the time-restricted veto: time contributes nothing. And SIZED, every
+variant's flagged trips are ≈ break-even (sized PF 0.86-1.13; d_eq −7 … +4 of 4,304 %): the A3 multiplier already sizes
+these trips down. Only 2024 is bad in every variant (PF 0.21-0.57). **No gate, no time rule.**
