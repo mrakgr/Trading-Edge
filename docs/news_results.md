@@ -1939,3 +1939,130 @@ IBKR fees, \$5k, exit at +30 min.
   wire 21 min later), 5 wire-first (SEER, GDC, INMD, PETS 06-29, RPAY — the release 9 min to 9 h before the 13D), 2 false
   matches (YI earnings, DIN a promotion). ≈ 3/4 are first or only on EDGAR. The wire-first ones still made money (PETS
   +\$1,144, RPAY +\$345): the offer is not fully priced even after the release.
+
+### §29d Does the 13D proposal rule need an LLM? The keyword rule finds 60 % of the priced offers at 66 % precision (2026-12-11)
+
+User: "Would we need an LLM to parse the 13D data or could we extract this info some other way?" → "Do it."
+`scripts/news/edgar_13d_llm.py` (Haiku 5.5 batch, \$0.18): item 4 of the 671 keyword hits + a random 1,500 of the 9,059
+filings with an item 4 the keywords miss, labelled new_proposal / revised_proposal / recount / signed / withdrawn /
+generic_possibility_only / none, + whole-company, the price and its unit, the proposal date → `data/news/edgar13d/llm_eval.parquet`.
+"Priced proposal" = the LLM says new or revised, for the whole company, with a price.
+
+| rule | flagged | priced proposals found | precision | recall (est.) |
+|---|---|---|---|---|
+| keyword phrase alone (pre-filter) | 671 | 134 | 23 % (LLM: 214 generic lists, 138 signed, 91 none, 41 recounts) | **85 %** (134 of ~158; ~24 missed, ≈ 8 a year) |
+| CLEAN rule (§29b: price near the phrase, not boilerplate, not signed) | 148 | 95 | **66 %** (17 recounts, 16 signed, 10 withdrawn / rejected) | **60 %** |
+
+- The clean rule's misses are real offers whose price sits far from the phrase (Nordstrom \$23, Vacasa \$5.75, ReNew \$7.07,
+  Singular Genomics \$24, 23andMe \$0.40); its false positives are recounts, rejections and withdrawals that keywords
+  cannot tell from a new offer. The keyword pre-filter misses differently-worded offers ("possible cash offer", a scheme of
+  arrangement, "proposes to acquire": OneConnect, Inspirato, ReNew, Dada).
+- The regex price matched the LLM's within 1 % on 86 %; the misses are per-ADS vs per-share, a par value (\$0.01), ranges.
+→ Live: send EVERY 13D / 13D/A to Haiku (~15 a day, ≈ \$0.0001 each, +1-2 s on top of the ~31 s posting lag) — keywords
+  would lose ~40 % of the events and pass a third of noise. The §29b-c book (the clean rule) is a subset; an LLM-built book
+  would be larger.
+
+### §29e The LLM-built proposal book — bigger and a little better than the keyword book (2026-12-11)
+
+User: "Yes" (label every 13D / 13D/A, rebuild). The 7,559 remaining filings labelled (\$0.51; all 9,730 with an item 4 now
+labelled, \$0.69 in all). `scripts/news/edgar_13d_llm_book.py` → `data/news/edgar13d/llm_events.parquet`: new or revised
+proposal, whole company, priced (per share / per ADS USD, a range's low end), listed common, first filing per issuer
+within 3 days → 118 events, 111 with a tape (84 new, 27 revised; 48 also in the keyword book). Real fills
+(`pr_fill_sim.py --side long --delays 3 --post 4400` → `data/news/pr_fill_13d_llm/sim.parquet`) →
+`scripts/news/edgar_13d_llm_report.py` → `data/news/pr_fill_13d_llm/report.md`. IBKR fees, \$5k, exit +30 min.
+
+| real fills, take ≤ +5 % / exit step10 fb300 | events | fills | \$ (2.87 yr) | mean / fill | PF | PF w/o top 3 | win |
+|---|---|---|---|---|---|---|---|
+| premium ≤ 0 | 17 | 11 | −1,410 | −2.6 % | 0.12 | | 18 % |
+| 0-10 % | 26 | 20 | −1,865 | −1.9 % | 0.06 | | 25 % |
+| 10-25 % | 25 | 19 | +1,649 | +1.7 % | 2.55 | 1.00 | 53 % |
+| 25-50 % | 18 | 16 | +3,751 | +4.7 % | 4.66 | 1.58 | 69 % |
+| > 50 % | 11 | 8 | +5,174 | +12.9 % | 9.41 | 0.44 | 63 % |
+| **premium ≥ 10 %** | **54** | **43** | **+10,574** | **+4.9 %** | **4.92** | **2.84** | 60 % |
+| … keyword book (§29c, for comparison) | 38 | 30 | +7,830 | +5.2 % | 4.50 | 2.03 | 60 % |
+| … ≥ 10 %, take ≤ +2 % | 54 | 32 | +6,156 | +3.9 % | 4.02 | 2.11 | 59 % |
+| … ≥ 10 %, patient (take1 3 s / step 3 s) | 54 | 29-31 | +1,550-1,835 | ≈ +1.1 % | 1.9 | 0.8-0.9 | |
+
+- ≥ 10 % by year: 2024 +\$2,411 PF 3.74 (w/o top 3 0.70), 2025 +\$4,449 4.42 (1.37), 2026 +\$3,714 8.17 (0.97) — every year
+  positive, each carried by a few big offers. New proposals +\$8,421 PF 4.47; revised +\$2,153 PF 8.86.
+- Session: premarket 27 fills +\$7,188 (+5.3 %/fill, PF 4.63, 2.29 w/o top 3); after the close 11 fills +\$374 (+0.7 %);
+  RTH 5 fills +\$3,012.
+- The 21 events ONLY the LLM finds: 17 fills +\$2,023 PF 2.42 (0.68 w/o top 3) — weaker than the keyword-found ones (PF 7.7).
+- Wire (from 2025-11-24, matching on offer-titled releases): 11 filing-only +\$2,855, 5 wire-first +\$991.
+→ ≈ \$3.7k a year at \$5k a trade, premarket the core. A small system; the take-private book would sit beside the wire's
+  takeover rule rather than replace it.
+
+## §30 The SECOND WAVE after a thin-name news spike — buying it loses; a tightening spread does not rescue it (2026-12-11)
+
+User (QXL 12-03: the 07:48 spike, a fade, 07:56 out-traded 07:49, 08:00 out-traded 07:56, then +150 %): "look for similar
+such patterns where we aren't trading the immediate news, but the unexpected reaction to it after the first 5m … if after
+7:49 the bid/ask spread started to tighten up after the volume started to pick up" (the SMB spread-tightening idea).
+QXL itself (`scripts/news/spread_tape_probe.py`, Massive REST): the spread went 12.3c / 391 bp in the spike minute → 4.7c
+(07:49) → 3.1-3.9c in the fade → ≈ 3.0c through the second wave (07:57-08:03) → 2.1-2.7c in the 08:04-08:14 base → 2.5-3.8c in
+the 08:16 thrust; in bp 198 → 50-60 (mostly the price doubling).
+Study (`scripts/news/second_wave.py scan | quotes | spread` → `data/news/second_wave/`): the labelled wire 2025-11-24 → 11-27
+(QXL's 12-03 release is after the labels end), thin names (prior-20-day ADV < \$20M), pre / RTH, the first release of the
+day. SPIKE = the 1 s VWAP ≥ +10 % over p_0 within minutes 0-1 and ≥ \$300k traded; SECOND WAVE = the first minute 4-20 whose
+share volume beats max(minute 0, minute 1) and closes up; LONG at the \$5k VWAP from the end of that minute + 5 s; CONTROL =
+the spikes without a wave, entered at minute 8. \$5k-VWAP model, no fees.
+
+| | events | +30 min mean / median / win | PF | +60 min median / PF |
+|---|---|---|---|---|
+| all spikes | 709 | −2.8 / −3.3 % / 36 % | 0.64 | −4.1 % / 0.60 |
+| **second wave** | **311** | **−2.2 / −6.2 % / 38 %** | **0.80** | −8.6 % / 0.72 |
+| no wave (minute 8) | 398 | −3.3 / −2.4 % / 35 % | 0.40 | −2.8 % / 0.41 |
+| wave at minute 8-12 | 37 | +5.5 / −0.5 % / 49 % | 1.62 | −0.5 % / 1.54 |
+
+SPREAD (Massive NBBO quotes for the 311 waves + 192 no-wave controls, time-weighted per minute): at the wave minute the
+spread is 0.88× the fade minutes' in cents, 0.85× in bp (controls at minute 8: 0.97 / 0.99) — it does tighten as the volume
+returns. Pooled, log spread_bp = 6.52 − 0.174 log \$vol + 0.156 log price, so "tighter than the volume predicts" is the
+residual change. By tercile of each measure, the tightest third: cents ratio ≤ 0.79 → +30 min median −5.2 %, PF 1.02;
+bp ≤ 0.75 → −5.9 %, 1.00; residual → −5.6 %, 1.06 (the middle and widest thirds 0.56-0.80). Every tercile's median loses
+5-10 %; the tightest third is only break-even on the mean (a few big winners).
+→ On thin names the second wave is not a long, and spread tightening does not find the QXL-type winners — the pattern
+mostly marks a bigger crowd to fade (short side: the wave's +60 min median −8.6 %, but sub-\$20M names = borrow / SSR).
+Untested: liquid names (ADV ≥ \$20M), and spread tightening as a filter at OTHER moments (a later breakout, the base).
+
+### §30b PYRAMIDING into the post-spike moves — the shape is right (small losers, big winners) but it does not pay (2026-12-11)
+
+User: "What if we were constantly averaging up into the winners every 30-60s? … a new buy every 30s if that buy is higher
+than the previous buy … our losers would be quite small." `scripts/news/second_wave_pyramid.py` → `data/news/second_wave/pyramid.md`
+(+ `.parquet`): §30's events; \$1k clips at the \$1k VWAP, the first at the wave signal (minute 8 without a wave); every 30 /
+60 s one more clip if the last 1 s VWAP is above the last buy (≤ 10 clips); STOP every second below the last buy or below
+the average cost by 5 / 10 %; else exit at +30 min, the exit at the VWAP of the whole position's dollars. Controls: no adds
+(one clip, same stop) and RANDOM adds (a coin flip each step). No fees.
+
+| second waves (311), 30 s steps | stop | \$ total | PF | PF w/o top 3 | win | avg win / loss | clips | stopped |
+|---|---|---|---|---|---|---|---|---|
+| add when above the last buy | avg cost −5 % | +1,536 | 1.04 | 0.67 | 9 % | +\$1,490 / −\$136 | 3.1 | 91 % |
+| … random adds | avg cost −5 % | −5,642 | 0.91 | 0.63 | 9 % | | 4.4 | 90 % |
+| … one clip | avg cost −5 % | −3,293 | 0.78 | 0.61 | 15 % | +\$248 / −\$55 | 1 | 85 % |
+| add when above the last buy | avg cost −10 % | +3,026 | 1.04 | 0.74 | 16 % | +\$1,692 / −\$320 | 4.3 | 76 % |
+| … random adds | avg cost −10 % | +14,490 | 1.11 | 0.88 | 25 % | | 7.4 | 64 % |
+| add when above the last buy | last buy −5 % / −10 % | −9,529 / −12,584 | 0.56 / 0.78 | 0.32 / 0.53 | 12-14 % | | 2.6-4.0 | 90-98 % |
+
+- It does make the losers small and the winners large (avg win ≈ 11× the avg loss) — but 85-91 % of the trades stop out:
+  the 1 s VWAP of these thin names swings 5-10 % inside a minute, so a tight stop fires on noise and the rare runners
+  (9-16 % win) do not pay for the stream of small losses. Without the top 3, every variant is below 1 (0.32-0.74).
+- Adding on strength is no better than adding at RANDOM (60 s, avg −10 %: up −\$4,488 PF 0.93, random +\$19,508 PF 1.22): the
+  "add when it is working" rule carries no information here — the result is the tail of a few runners.
+- All 709 spikes: every variant loses (PF 0.40-0.91). With fees (IBKR \$0.35 a clip minimum, sub-dollar names 1 %) worse.
+→ Not a system on thin-name news spikes. The idea needs a base with an edge to pyramid on; here the base move fades.
+
+### §30c … and WITHOUT price stops — still a loss; the losers are no longer small (2026-12-11)
+
+User: "What if we did it without price stops?" `second_wave_pyramid.py --nostop` → `data/news/second_wave/pyramid_nostop.md`:
+the same adds, no stop, exit at +30 or +60 min.
+
+| second waves (311) | exit | \$ total | return on cost | PF | PF w/o top 3 | win | avg win / loss | worst | clips |
+|---|---|---|---|---|---|---|---|---|---|
+| add when above the last buy, 30 s | +30 min | −3,826 | −0.23 % | 0.97 | 0.78 | 29 % | +\$1,389 / −\$592 | −\$3,083 | 5.3 |
+| … random adds | +30 min | −53,036 | −1.71 % | 0.80 | 0.68 | 38 % | +\$1,768 / −\$1,372 | −\$4,252 | 10 |
+| … one clip | +30 min | −6,755 | −2.17 % | 0.80 | 0.70 | 38 % | +\$228 / −\$173 | −\$561 | 1 |
+| add when above the last buy, 30 s | +60 min | −25,844 | −1.43 % | 0.86 | 0.67 | 23 % | +\$2,165 / −\$760 | −\$4,780 | 5.8 |
+
+- Adding on strength does tilt the money toward the names still rising: return on cost −0.23 % vs −2.17 % for one clip and
+  −1.71 % for random adds — the add rule carries some information without a stop. But the base move loses, so the book is
+  still below break-even, and a name that runs and then collapses now leaves a full 5-10-clip position at the top (worst
+  −\$3,083 at 30 min; the average loss 3.4× the one-clip loss). Holding to +60 min is worse (the fade continues).
+- All 709 spikes: every variant loses (return on cost −1.2 to −3.8 %).
