@@ -1856,3 +1856,86 @@ Margin halves the dollars again (\$27k at IBKR fees → \$12.6k at a \$50k budge
 cheapest. By band at \$5k: 5-10c PF 23 (21 fills), 10-20c 4.38 (51), 20-50c **0.78** (65), 50c-\$1 2.98 (53), ≥ \$1 0.22 /
 0.00 (15) — a non-monotone pattern on ~1 year; not a filter to fit. With the EDGAR delisting short (≈ \$3.9k/yr) the
 sub-dollar shorts ≈ \$16-17k/yr on a \$50k-per-trade budget, both drawing on one IBKR margin pool.
+
+## §29 ACTIVIST / CONTROL STAKES — the initial 13D carries no tradeable edge (2026-12-11)
+
+User: "Let's leave this aside for now and go over the activist stakes." Every initial Schedule 13D 2024-01 → 2026-11
+(2,681 filings, edgar_filing_docs.py --forms 'SC 13D,SCHEDULE 13D' --xml --keep-index → data/news/edgar13d/docs; the
+11,231 amendments → data/news/edgar13da/docs, not yet used). Parsed for FREE (no LLM): the subject CIK from the index page
+(100 %); since Dec 2024 the 13D is structured XML (schedule13D X0202: per reporting person percentOfClass,
+aggregateAmountOwned, typeOfReportingPerson, fundType, dateOfEvent, item 4 transactionPurpose) — 1,788 of the 2025-26
+initial filings; 2024 is HTML (percent by regex, 70 %). `scripts/news/edgar_13d.py` → `data/news/edgar13d/events.md`:
+one event per issuer per 20 days on a listed common stock, LONG, signal = acceptance + 30 s, tape / drift / §28g control
+as edgar_events.py.
+
+| | events | tradeable (+5 s fill ≤ 60 s) | fast (+30 min) mean / median / win | fast PF (w/o top 3) | close median | 5-day median | beats its no-event cell |
+|---|---|---|---|---|---|---|---|
+| all | 1,810 | 381 | +2.7 % / +0.1 % / 52 % | 2.99 (2.36) | +0.1 % | −0.4 % | 49.6 % |
+| 2024 / 2025 / 2026 | 599 / 617 / 594 | 142 / 128 / 111 | +4.7 / +2.2 / +0.9 % | 5.0 / 2.4 / 1.6 | | | 52 / 51 / 47 % |
+| funds (IA/PN filers) | 514 | 110 | +3.8 % / +0.2 % / 57 % | 5.9 | +0.3 % | +0.1 % | 53.8 % |
+| activist keywords in item 4 (XML) | 364 | 80 | +1.9 % / 0.0 % | 2.76 (1.28) | +0.4 % | −0.3 % | 51 % |
+| … ≥ \$1 | 322 | 64 | +0.6 % / −0.1 % | 1.55 (**0.88**) | | | 51 % |
+
+- The median 13D does nothing (fast +0.1 %, 5-day −0.4 %, half beat their cell). The mean is a few sub-dollar squeezes
+  (BNED 18c +183 %, WW 15c in bankruptcy +73 %, GTI 10c +74 %) — the sub-\$1 band carries the fast PF 5.8, with the IBKR
+  fee / margin problem of §28j.
+- 57 % of the filings land after the close and only 21 % of events fill within 60 s.
+- Activist language (nominate, proxy, strategic alternatives, sale of the company, …; keyword split, 2025-26 XML) adds
+  nothing; the fund filers' edge is 2024 + 2026 and dies without the top 3 in 2025 (0.91).
+→ No initial-13D system; the labelling batch for item 4 purpose is not worth running. Untested: AMENDMENTS that carry a
+new take-private / acquisition PROPOSAL (a holder offering to buy the rest at a price — often public first in the 13D/A).
+
+### §29b TAKE-PRIVATE PROPOSALS in 13Ds — a real long: fresh offers ≥ 10 % above the last print run +6 % in 30 min (2026-12-11)
+
+User: "Test the amendments for take-private proposals." `scripts/news/edgar_13d_proposals.py` → `data/news/edgar13d/proposals.md`
+(+ `proposals_2024_26.parquet`): item 4 of every 13D and 13D/A 2024-01 → 2026-11 (13,912 filings; XML transactionPurpose,
+or the HTML text between Item 4 and Item 5) matched for a buy-the-company phrase (non-binding proposal / offer / letter,
+proposal or offer to acquire, acquire all of the outstanding shares, going / take private): 671 filings → 435 events with
+a tape (first per issuer per 90 days). The raw set is noisy (the generic Item 4 list "… a take-private transaction that
+could result in …", prices picked up far from the phrase, signed mergers already announced). CLEAN = not a signed merger,
+the "\$X per share" within 600 characters after the phrase, not the boilerplate, offer 0-200 % above p_0 (65 events);
+FRESH = no date within ±300 characters of the phrase older than 10 days (57). LONG, signal = acceptance + 30 s.
+
+| fresh proposals | events | tradeable | +30 min mean / median / win | PF (w/o top 3) | next open median | close median / mean / win | 5-day median |
+|---|---|---|---|---|---|---|---|
+| premium 0-10 % | 17 | 10 | +0.7 / +0.3 % / 70 % | 3.21 (0.42) | 0.0 % | −0.3 / −0.2 % / 35 % | +0.2 % |
+| 10-25 % | 14 | 7 | +6.4 / +5.7 % / 71 % | 21 (3.7) | +4.3 % | +6.0 / +8.6 % / 86 % | +4.5 % |
+| 25-50 % | 15 | 13 | +5.0 / +6.7 % / 69 % | 3.5 (1.4) | +11.2 % | +12.9 / +11.5 % / 87 % | +11.0 % |
+| 50-200 % | 11 | 8 | +22.1 / +14.5 % / 88 % | 68 (13) | +21.5 % | +8.9 / +21.5 % / 73 % | +6.5 % |
+| **≥ 10 %** | **40** | **28** | **+10.3 / +6.2 % / 75 %** | **10.3 (5.6)** | **+7.6 %** | **+9.0 / +13.2 % / 82 %** | **+6.6 %** |
+| … 2024 / 2025 / 2026 | 11 / 18 / 11 | 8 / 13 / 7 | +15.1 / +5.6 / +13.4 % | w/o top 3: 85 / 1.14 / 1.22 | | close win 91 / 89 / 64 % | |
+| … ≥ \$1 | 38 | 27 | +9.9 / +5.7 % | 9.65 (4.93) | | +9.0 / +13.5 % / 84 % | |
+| … adv20 ≥ \$1M | 23 | 19 | +7.1 / +5.7 % | 6.90 (3.33) | | +9.1 / +12.3 % / 91 % | +8.2 % |
+
+- The market prices a public offer only partly: from the last print before the filing, the stock closes a median +9 %
+  higher when the offer stands ≥ 10 % above it; offers within 10 % do nothing (already priced — or not credible).
+- 38 of the 40 trade above \$1 (median p_0 ≈ \$4.4): the sub-dollar fee and margin problems of §28j do not apply; a long,
+  so no borrow and no SSR. ~14 events a year (55 % premarket, 33 % after the close).
+- ⚠ Small n with hand-set filters (the clean/fresh rules and the 10 % premium line were set after a first look); the fast
+  leg is the \$5k VWAP model, not the real-fill sim; and the bidder often issues a press release at the same time — the
+  wire may carry some of these first. Next: the real-fill long sim, and the overlap with the wire book.
+
+### §29c 13D proposals — REAL FILLS: only a marketable entry catches it (+5.2 % a fill, PF 4.5); ~3/4 are EDGAR-first (2026-12-11)
+
+User: "Run the real-fill sim and check the wire overlap". `pr_fill_sim.py --side long --events
+data/news/edgar13d/fill_long_events.parquet --types all --cache data/news/pr_fill_13d --post 4400 --delays 3` (the 65 clean
+proposals; 57 simulated, overnight skipped) → `scripts/news/edgar_13d_fill_report.py` → `data/news/pr_fill_13d/report.md`.
+IBKR fees, \$5k, exit at +30 min.
+
+| fresh offers ≥ 10 % (38) | fills | \$ (2.87 yr) | mean / fill | PF | PF w/o top 3 | win |
+|---|---|---|---|---|---|---|
+| **take ≤ +5 % / exit step10 fb300** | **30** | **+7,830** | **+5.2 %** | **4.50** | **2.03** | 60 % |
+| take1 3 s ≤ +2 % | 22 | +1,458 | +1.3 % | 1.86 | 0.76 | 68 % |
+| step 3 s ≤ +5 % | 24 | +1,525 | +1.3 % | 1.73 | 0.74 | 54 % |
+| join touch 60 s | 4 | +559 | | | | |
+| (premium < 10 %, take) | 10 | −1,089 | −2.2 % | 0.03 | | 20 % |
+
+- The patient entries fill only the names that do NOT run (adverse selection): the edge needs a MARKETABLE limit capped at
+  +5 % — the same take|500bp the news shorts use with SSR off. Real fills halve the \$5k-VWAP model's +10.3 %.
+- Take, by year: 2024 +\$985 PF 2.4 (6 fills), 2025 +\$3,085 PF 3.6 (14), 2026 +\$3,761 PF 11.4 (10). By session: premarket
+  19 fills +\$4,619 PF 3.5; after the close 8 fills +\$210; RTH 3 fills +\$3,001. ≈ \$2.7k a year at \$5k a trade — liquid
+  names (median ≈ \$4), so the size could go up, untested.
+- WIRE OVERLAP (the labelled wire exists from 2025-11-24; 26 clean events since): 18 filing-only, 1 filing-first (BARK: the
+  wire 21 min later), 5 wire-first (SEER, GDC, INMD, PETS 06-29, RPAY — the release 9 min to 9 h before the 13D), 2 false
+  matches (YI earnings, DIN a promotion). ≈ 3/4 are first or only on EDGAR. The wire-first ones still made money (PETS
+  +\$1,144, RPAY +\$345): the offer is not fully priced even after the release.
