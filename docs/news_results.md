@@ -1241,6 +1241,33 @@ offer-price extraction; (b) EDGAR text for the issuers that do not press-release
 (c) then the gate "no FlushFader entry after a priced offering at effective discount ≤ X% today" against the three controls.
 
 
+**§27c (2026-12-11) — the registration-statement veto on the PRODUCTION book: the flagged trades are WORSE but still
+PROFITABLE — removing them costs equity; no veto.** User: "those offering articles at the start of yesterday … they only
+need the metadata and we were looking into FlushFader entries within 1-3 day of their release." `scripts/news/regveto_prod.py`
+→ `data/news/dilution/regveto_prod.md`: the V2-49 book with the retail gate (28,953 trades 2020-01 → 2026-08, PF 1.745,
+sized 2.035, eq 4,332 %), r with the maker credit, sized by the A3 multiplier; `data/news/edgar_2020` (30,757 S-1 / F-1 /
+S-3 / F-3 (+ /A, MEF) acceptances, to the second; a filing counts only if accepted before the entry second); 96.9 % mapped.
+
+| registration accepted ≤ W before the entry | W | trades | PF flagged / rest | sized PF flagged | Δ % eq if vetoed | random null (raw / sized) | worse than the rest |
+|---|---|---|---|---|---|---|---|
+| any (reg) | 1 d | 241 | 1.14 / 1.75 | 1.73 | −27 | 99th / 80th | 5/7 years |
+| any (reg) | 3 d | 530 (1.8 %) | 1.24 / 1.76 | 1.72 | **−61** | 99.8th / 84th | 5/7 |
+| any (reg) | 5 d | 885 | 1.37 / 1.76 | 1.72 | −102 | 98th / 87th | 7/7 |
+| IPO-style S-1 / F-1 | 3 d | 292 | **1.07** / 1.76 | 1.51 | −30 | 99.8th / 92nd | 5/7 |
+| IPO-style S-1 / F-1 | 5 d | 480 | 1.14 / 1.76 | 1.46 | −44 | 99.6th / 97th | 7/7 |
+| shelf S-3 / F-3 | 3 d | 238 | 1.62 / 1.75 | 2.18 | −31 | 61st / 46th | 3/7 |
+
+- The §27 1b finding reproduces RAW (reg ≤ 3 d PF 1.24 vs 1.76; the S-1 / F-1 half carries it, the shelf half is
+  nothing) — but SIZED the flagged trades are profitable (sized PF 1.46-1.73): every veto LOSES equity (−27 … −102 of
+  4,332 %). The model already sizes them (sized PF 1.72 vs the book's 2.04) and what is left is still an edge.
+- Flagged PF by year (reg ≤ 3 d): 1.05 (91) / 1.78 (120) / 0.71 (54) / 1.00 (52) / 1.06 (70) / 1.85 (102) / 2.18 (41);
+  without each year's worst trade 1.48 / 1.98 / 1.12 / 1.36 / 1.57 / 2.02 / 2.79 — the sub-1 years are single names
+  (AGRX 2022-06-30 −43 %, UAVS 2020-04-30 −41 %, NXU 2024-12-31 −41 %).
+- **Verdict: no veto** (the third JEM-motivated filter in two days to fail the same way: z10 / distance — S49ar 5-6 — and
+  the warrant overhang §28g). At most a SIZING term for the S-1 / F-1 ≤ 5 d cell (raw PF 1.14, 480 trades, worse in 7/7
+  years) — but cutting profitable trades' size lowers equity unless the book's unit cap binds.
+
+
 ### Scripts
 
 ```bash
@@ -1603,3 +1630,81 @@ is the wire book's 30-minute short (§17), which needs no overnight borrow (IBKR
 The picture does not change with W: trips with a registered overhang > 50 % have PF 1.69-2.32 (2024), 1.61-2.65 (2025),
 0.44-0.61 (2026) vs ~1.39-1.41 without; > 100 %: 1.01 / 1.28-1.41 / 0.41-0.56. Only 2026 is bad, at every window — the
 2025 trips with the same overhang are BETTER than the rest. No window rescues the veto.
+
+### §28i The OTHER filing setups of §28 — delisting determinations and reverse splits show a fast short; buyouts, distress, deficiency notices nothing (2026-12-11)
+
+User: "It seems the SEC fillings don't give much of an edge so far. What about the other ideas in this post?" (§28's list:
+reverse split, buyout, delisting notice, distress — the 13D needs its own download). `scripts/news/edgar_events.py` →
+`data/news/edgar_llm/events_2024_26.md` (+ `.parquet`, `events_2024_26/events/`): the v3 labels 2024-01 → 2026-11, one event
+per (issuer, family) per 20 days (its first filing), the signal = EDGAR receipt (acceptance + 30 s); FAST = the side's return
+\$5k VWAP +5 s → +30 min (tradeable = the entry filled within 60 s); SLOW from p_0 to the close / the 5th close (no fills;
+a split between the signal and the horizon drops the slow leg — 562 of the reverse-split events, whose raw 5-day return
+otherwise read −360 %); the 5-day control = §28g's no-event run-up × price cells.
+
+| family (side) | events | tradeable | fast mean / median / PF | liquid (adv20 ≥ \$1M): n / PF | 5-day: median / beat the no-event cell |
+|---|---|---|---|---|---|
+| **delisting determination / suspension** (short) | 368 | 64 | **+15.0 % / +12.6 % / 7.31** | 37 / 24.7 | +9.4 % / 71 % |
+| **reverse split, ratio set or effective** (short) | 966 | 170 | **+5.7 % / +4.1 % / 5.63** | 121 / 5.28 | +6.6 % / 62 % |
+| reverse split proposed / range approved (short) | 214 | 16 | −1.6 % / 0.40 | 14 / 0.75 | +6.6 % / 63 % |
+| cash buyout (long) | 746 | 183 | +1.0 % / +0.0 % / 4.36 | 152 / 2.73 | +0.3 % / (pinned) |
+| stock buyout (long) | 565 | 107 | −0.3 % / 0.80 | 86 / 1.06 | +0.0 % |
+| bid-price deficiency (short) | 711 | 39 | +0.7 % / 1.33 | 21 / 0.46 | +4.1 % / 62 % |
+| equity deficiency / late report (short) | 316 / 192 | 10 / 8 | small n | | +6.5 % / +3.1 % |
+| regained compliance (long) | 1,205 | 150 | +0.9 % / −0.5 % / 1.38 | 113 / 1.04 | −4.8 % / 40 % (a short?) |
+| bankruptcy / default / restatement (short) | 112 / 126 / 55 | 8 / 8 / 6 | too few to fill | | |
+
+By year (fast PF): delisting 7.1 / 22.2 / 5.3 (2024 / 25 / 26); reverse split 5.7 / 4.6 / 6.3.
+
+- **Buyouts: none.** The premium left at the filing is a median 1.3 % — the wire carried the deal first and the price had
+  jumped; 3 of 746 cash buyouts had a > 10 % premium with no move in the hour before (EVO, GRFS, AAUC: EUR / C\$ offers, a
+  currency mismatch, not a lead).
+- **Distress (bankruptcy, default, restatement): too few fill** (8 / 8 / 6 tradeable in 2½ years).
+- **The wire overlap** (2025-11-24 → 2026-11, the window with wire labels; a wire release of the same event within 4 days):
+
+| family | wire first: n (tradeable) · fast mean / PF | filing first | filing ONLY |
+|---|---|---|---|
+| delisting | 30 (7) · +3.1 % / 1.25 | 4 (2) · +8.6 % | **99 (25) · +21.9 % / 19.1** |
+| reverse split | 220 (52) · +4.5 % / 3.31 | 17 (3) | **274 (45) · +6.1 % / 12.5** |
+| bid deficiency | 117 (9) · −1.2 % | 14 (1) | 213 (5) · +0.7 % |
+
+  The filings ADD events the wire book does not have (mostly 6-K foreign issuers and US issuers whose release our wire set
+  misses), and those are the stronger half.
+- ⚠ **The \$5k-VWAP fast model overstated exactly this trade before** (§25: the HARD delisting release, +15.6 % / PF 7.8 at
+  +5 min in the VWAP model → PF 1.75 with SSR-aware real fills, 0.79 without its top 3; SSR was on at the signal for 20 of
+  32). These are sub-\$1 names, mostly not IBKR-lendable. ⏭ Before any build: `pr_fill_sim.py --side short` with
+  `pr_ssr_state.py` on the filing-only delisting and reverse-split events, and their IBKR borrow.
+
+### §28j REAL FILLS for the filing shorts — both survive (unlike §25's wire version); the wire-first ones are the losers (2026-12-11)
+
+`fill_short_events.parquet` (§28i's delisting determinations + ratio-set reverse splits, 2024-01 → 2026-11, not overnight, a
+print within 120 s: 93 + 237) → `pr_fill_sim.py --side short --delays 3` (Massive NBBO quotes, the bulk prints, the queue
+model, 216 ms latency; cache `data/news/pr_fill_edgar/`), `pr_ssr_state.py` (SSR on at the signal for 210 of 330 — 64 %),
+IBKR borrow (`borrow_check.py`, 147 units → 1,750 left; borrowable = ≥ \$5k available at the snapshot known before the
+signal: 273 of 330). `scripts/news/edgar_fill_report.py` → `data/news/pr_fill_edgar/report.md`: §25's rules (SSR-aware = take
+the bid ≥ s − 5 % with SSR off, peg one tick inside the bid for 300 s with it on; fees in; \$5k a signal; exit at +30 min by
+the MAKER cover step30 with a 300 s fallback — §25's fb1800 needs quotes to +70 min, this run fetched +41).
+
+| \$5k a signal, fees in, 2.87 years | fills / signals | \$ / yr | PF | PF w/o top 3 | win | worst |
+|---|---|---|---|---|---|---|
+| **delisting**, SSR-aware, maker exit | 84 / 93 | +9,058 | **2.63** | **1.95** | 68 % | −4,336 |
+| … the same, cover by taking the ask | 84 / 93 | +4,865 | 1.75 | 1.23 | 58 % | |
+| … IBKR-borrowable | 68 / 76 | +6,106 | 2.22 | 1.59 | 69 % | |
+| … borrowable and NOT wire-first | 61 / 68 | +7,111 | **3.54** | **2.42** | 70 % | |
+| … wire-first (the release came first) | 10 / 11 | −845 | 0.64 | 0.04 | | |
+| … by year 2024 / 2025 / 2026 (borrowable) | 15 / 21 / 32 | | 11.8 / 3.14 / **1.72** | 5.41 / 1.41 / **0.92** | | |
+| **reverse split (ratio set)**, SSR-aware, maker exit | 223 / 237 | +11,036 | **2.47** | **2.19** | 57 % | −1,431 |
+| … cover by taking the ask | 223 / 237 | +2,903 | 1.29 | 1.09 | 46 % | |
+| … IBKR-borrowable | 188 / 197 | +7,169 | 2.11 | 1.84 | 55 % | |
+| … filing-only / wire-first | 59 / 72 | +3,142 / +2,947 | 3.77 / 2.05 | 2.56 / 1.56 | | |
+| … by year 2024 / 2025 / 2026 (borrowable) | 24 / 56 / 108 | | 2.45 / **1.27** / 2.65 | 0.85 / **0.86** / 2.13 | | |
+
+- **Unlike §25 these survive real fills** (§25's wire delisting short: PF 1.75, 0.79 without its top 3). The difference is
+  the wire-first events: on the wire they ARE the book; from EDGAR they are 11 of 93 and lose (PF 0.64) — the release's
+  crowd is in before the filing. What EDGAR adds is the delisting the wire never carried (filing-only PF 4.18).
+- **The exit matters as much as the entry:** the maker cover doubles the dollars of taking the ask (delisting +9.1k vs
+  +4.9k a year; reverse split +11.0k vs +2.9k).
+- **Weak spots:** the borrowable delisting book in 2026 (PF 1.72, 0.92 without its top 3, 32 fills) and the borrowable
+  reverse splits in 2025 (1.27 / 0.86, 56 fills). Most names are under \$1 (⚠ IBKR's short rules for sub-\$1 names not
+  checked). The reverse-split short already exists as a WIRE rule in the news book; the filings add its filing-only half.
+- ⏭ To make it a system: the live EDGAR poll already exists (news chunk 3) — a delisting / reverse-split classifier on
+  8-K / 6-K text in the live pipeline, these entry / exit rules, and a skip when the wire carried the same event first.
