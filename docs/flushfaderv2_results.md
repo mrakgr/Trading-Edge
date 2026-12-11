@@ -2419,3 +2419,90 @@ A second cut on mid inside the retail gate's survivors (the worst 10 %): drop hi
 - The second cut is within noise of the retail gate (+0.017 PF, 5/7 years), so it is not built.
 - **Production stays the retail share alone.** BJZZ's exclusion of the midpoint band is right for this use: those
   prints are not the uninformed flow the fade feeds on.
+
+## V2-55 — SHORT-WINDOW VOLUME SLOPES (3 / 4 / 5 min) beside the 20m vrate — nothing the model does not already have (2026-12-11)
+
+**User:** "testing out the 3,4,5m volume slope features on it. Currently we have the 20m volume slope, but while looking into
+BTC flushes I realized the turn came after the short term volume slope had gone negative." Option 1 (agreed): a shorter
+slope at the EXISTING signal, as a gate and as a sizing term; option 2 (the slope turning negative as an entry DELAY) not run.
+
+`scripts/equity/flushfaderv2_vslope_short.py` (→ `data/flushfaderv2/vslope_short/vslope_trips.parquet`): on the production
+book (rshare153_apply, 28,953 trades) vs_K = the OLS slope of ln(1 s bar volume) on the bar's second over the last K present
+bars × K (vrate's formula; K = 1200 reproduces the book's `vrate` — already × 1200 — to 2.8e-11), vq_K = the same on 15 s
+slots (summed volume, one point per slot), K = 180 / 240 / 300; the 300 bars span a median 390 s.
+`scripts/equity/flushfaderv2_vslope_short_eval.py` → `logs/vslope_short_eval.log`:
+
+- **Independent of everything:** Spearman with vrate −0.04 … +0.06, s20 / volat / cusr ≤ 0.07, the signal time ≤ 0.02.
+- **No shape:** the quintile tables are not monotone (vs_300 PF−1 0.84 / 0.70 / 0.62 / 0.79 / 0.79), and where the falling-
+  volume quintile is better the production model already predicts it (vs_300 q1: realized 0.835, predicted 0.900, mean
+  multiplier 1.32 — the bottom quintile is already sized UP by the other terms).
+- **The sign** (slope < 0 = volume already falling): PF−1 0.81 vs 0.72 (vs_300; 9,238 vs 19,715 trades) — in the BTC
+  direction and in 6/7 years for vs_300, but not robust across the window: vs_300 < 0 is better in 2020-22 / 2023 / 2024 / 2026 and worse in 2025 (0.53 vs 0.64);
+  vs_240 < 0 is worse in 2022 (0.52 vs 0.54), 2023 (0.30 vs 0.53) and 2025 (0.48 vs 0.66); vq_240: 0.748 vs 0.744 — nothing. Not a gate either way: the ≥ 0 side is two thirds of the book at PF−1 0.72, and the
+  < 0 side is already sized up by the model (below).
+- **Time control** (vs_300 quintiles inside four time buckets): no consistent ordering in any bucket.
+- **Sizing (out-of-sample, each era by the other's fit, paired day bootstrap):** every candidate ≤ production — linear
+  terms Δ PF−1 −0.0000 … −0.0037 (share > 0: 15-48 %), the < 0 flags −0.0042 / −0.0059 (6 % / 3 %).
+
+**Verdict: no.** At the signal, the 3-5 minute volume slope adds nothing to the production model. Option 2 (wait after
+the signal until the short slope turns negative, then enter: a different entry price, some signals never filled) is a
+different question this does not answer — but the falling-volume trades are no better than the model expects, which
+lowers the prior for it.
+
+### V2-55c — the VOLUME-TURN ENTRY DELAY (option 2): worse than production, and worse than waiting as such (2026-12-11)
+
+**User:** "Let's try the entry delay." `scripts/equity/flushfaderv2_vturn_entry.py` (+ `--report`; `logs/vturn_entry*.log`):
+every production trade (28,953) entered at the bar after the first bar at/after the signal whose vs_K < 0 (K = 240 / 300 present
+bars from 09:30); no trigger within the cap (300 / 900 s) = no trade; the exit simulated as V2-28 (the first vwap above the
+prior 300-bar max, next bar; control: = the book's exit price on 99.98 % of same-day exits). ⭐ The CONTROL: the same delays
+shuffled across the triggered trades (V2-28 showed waiting itself costs edge).
+
+| entry | trades | mean | PF | % of equity | at the signal | median delay | worst 4 weeks |
+|---|---|---|---|---|---|---|---|
+| production | 28,953 | +0.73 % | **1.745** | **+4,332** | — | 0 s | −2.2 |
+| turn K=240, cap 300 s | 27,195 | +0.50 % | 1.541 | +2,987 | 35 % | 80 s | −17.2 |
+| … the same delays shuffled | 27,195 | +0.57 % | 1.636 | +3,170 | | 80 s | −11.5 |
+| turn K=300, cap 300 s | 25,895 | +0.48 % | 1.543 | +2,862 | 36 % | 89 s | −13.1 |
+| … the same delays shuffled | 25,895 | +0.58 % | 1.664 | +3,133 | | 89 s | −5.4 |
+| turn K=300, cap 900 s | 28,838 | +0.45 % | 1.503 | +2,890 | 32 % | 114 s | −13.3 |
+| … the same delays shuffled | 28,838 | +0.52 % | 1.588 | +3,088 | | 114 s | −10.7 |
+
+- **Worse than production in every year and every variant** (2020 2.20 → 1.81-1.95 … 2026 1.77 → 1.48-1.55), and **worse
+  than the shuffled-delay control in every year** but one cell (K300 c900 2022: 1.422 vs 1.411): waiting for the volume to
+  turn picks WORSE entry moments than waiting the same time at random. The delayed trades (~17-20k, median 133-175 s)
+  fill a median +0.38-0.47 % above production (lower on 35-37 %); their PF 1.84-1.95 at production → 1.35-1.39.
+- The tail shrinks, as every wait does (V2-28): the 30 worst trades −41.4 % → −20.6 … −29.4 %.
+- ⭐ **The one signal in it — the trades whose volume NEVER turned within 5 minutes:** 1,758 (K240) / 3,058 (K300) trades,
+  production PF **0.990 / 0.982** (% eq −32 / −66) vs the book's 1.745. Not an entry gate (known only 300 s after the
+  entry), but a possible IN-TRADE rule — exit a position whose short volume slope is still ≥ 0 five minutes after the fill.
+  Untested; it needs its own controls (V2-28's: any 300 s mark is a selection on the path).
+
+**Verdict:** no entry delay — the flush entry stays (the third wait rule to fail, after V2-27's 1m-high break and V2-28's
+quiet time).
+
+### V2-55d — the VOLUME-TURN IN-TRADE EXIT: every variant loses; the flagged trades RECOVER after the check (2026-12-11)
+
+**User:** "Let's test the in-trade exit rule." `scripts/equity/flushfaderv2_vturn_exit.py` (+ `--report`; `logs/vturn_exit*.log`):
+every production trade keeps its entry; at signal + C (C = 180 / 300 / 600 s), a trade still open whose vs_K (K = 240 / 300)
+was ≥ 0 on every present bar since the signal is sold at the first present bar after the check; the rest keep their exit.
+Controls among the trades open at the check: RANDOM (the same n exited, 500 draws) and PRICE (the same n most underwater).
+
+| rule | flagged / open | flagged: production PF → exited at the check | book PF | Δ % eq | random null Δ (median [5, 95]) · pctile | price control Δ |
+|---|---|---|---|---|---|---|
+| production | — | — | 1.745 | — (+4,332) | — | — |
+| C 180 s, K 240 | 6,080 / 27,654 | 1.021 → 0.640 | 1.712 | −366 | −399 [−468, −331] · 79 % | −741 |
+| C 180 s, K 300 | 9,209 / 27,654 | 1.124 → 0.838 | 1.740 | −482 | −601 [−685, −528] · 99 % | −980 |
+| C 300 s, K 240 | 1,724 / 24,098 | 0.947 → 0.576 | 1.731 | −116 | −93 [−129, −57] · 15 % | −300 |
+| C 300 s, K 300 | 2,959 / 24,098 | 0.903 → 0.615 | 1.739 | −112 | −164 [−208, −115] · 95 % | −468 |
+| C 600 s, K 240 | 174 / 14,369 | 0.297 → 0.157 | 1.738 | −19 | −8 [−18, +4] · 4 % | −20 |
+| C 600 s, K 300 | 415 / 14,369 | 0.477 → 0.324 | 1.744 | −15 | −19 [−34, −1] · 65 % | −54 |
+
+- **Every variant loses equity** (−15 … −482 of 4,332 %), in nearly every year (the C180 variants: −9 … −153 per year).
+  The flagged trades ARE the weak ones (production PF 0.30-1.12), but at the check they are worse still (exited PF
+  0.16-0.84): from the check to the production exit they RECOVER — cutting them takes the loss and skips the rebound.
+- Against the controls the flag is a better-than-random choice of WHAT to cut (pctile 79-99 % for four of six), and far
+  better than cutting the most underwater (−300 … −980) — but cutting anything early costs. The tail: the 30 worst trades
+  −41.4 % → −22.7 … −39.4 %.
+- **Verdict: no exit rule.** The production exit (the 5m high break) stays. V2-55 (a/b/c/d) closes the short volume slope
+  for FlushFader: at the signal (no information beyond the model), as an entry delay (worse than random waiting), as an
+  exit (worse than holding).

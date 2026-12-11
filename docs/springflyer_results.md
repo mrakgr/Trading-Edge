@@ -1876,3 +1876,36 @@ demand and the bigger fall — the fee eats a third of it but it stays the bette
 by D's evening, so the locate has to be taken BEFORE the close (a 15:5x locate at the screen; the Oms's SpringFlyer locate
 logger already asks at 15:58 on Lightspeed). ⏭ the 2026-07-17+ signals on the 15-min feed (is it gone by 15:45?); IBKR vs
 the Lightspeed locate log since 11-06.
+
+## S17 — er10 FROM THE CLOSING LOW (2026-12-11)
+
+User: "Instead of calculating the er10 from the last 10 days, I wonder if calculating it from the closing low of the last
+10 days would have worked better instead? That would have detected JEM more cleanly." JEM 2026-12-02 (close \$31.94) passed
+every SPEC v2 condition but er10 = 0.886 — the 11-30 drop (3.20 → 1.85) two sessions before cost the path; shorted at the
+close it made ≈ +94 % by 12-03's close.
+
+`scripts/equity/springflyer_erlow.py` → `data/equity/springflyer/erlow.md` (+ `erlow_candidates.parquet`):
+erlow10 = (C_D − L) / Σ |ΔC| from the day of L to D, L = the lowest close of D−10 … D−1 (close × n, causal); every other
+SPEC v2 condition, the frame and the phantom exclusion unchanged; the 10-day exact-session book. 2,192 candidate days
+2005 → 2026-10-12 (the features end 10-30: JEM is not in them; its erlow10 = 1.0, low age 2).
+
+erlow10 ≥ er10 on every candidate (the low is at or below C_{D−10}), so erlow10 > t is a SUPERSET of er10 > t: at 0.9 it
+keeps all 439 SPEC v2 trades and adds 279 (PF r10 2.70, r5 1.85; ≥ 1.64 in every year since 2020). The book at MATCHED size:
+
+| rule | trades | PF r10 | PF r5 | mean r10 | Σ r10 (k bp) | PF r10 2020+ | PF r10 pre-2020 | years PF < 1 |
+|---|---|---|---|---|---|---|---|---|
+| er10 > 0.875 | 542 | 3.39 | 2.94 | +1,853 | 997 | 3.70 | 2.39 | 5 |
+| **SPEC v2: er10 > 0.9** | 439 | 3.34 | 3.07 | +1,852 | 808 | 3.47 | 2.80 | 5 |
+| er10 > 0.925 | 333 | 3.54 | 3.40 | +1,970 | 654 | 3.87 | 2.46 | 6 |
+| erlow10 > 0.925 | 568 | 3.42 | 2.84 | +1,802 | 1,018 | 3.61 | 2.58 | 4 |
+| **erlow10 > 0.95** | 491 | **3.83** | 2.88 | +1,984 | 968 | **4.11** | 2.63 | 5 |
+| erlow10 > 0.97 | 410 | 4.15 | 3.30 | +2,104 | 856 | 4.60 | 2.49 | 5 |
+
+- At the PRODUCTION horizon (the 10-day timestop) erlow10 > 0.95 beats the er10 books of the same size (491 trades: PF 3.83
+  vs 3.34-3.39; +12 % more trades than SPEC v2 and +20 % Σ r10). At 5 days it does NOT (PF r5 2.88 vs 2.94-3.07): the
+  added names are slower to fall. Pre-2020 the two are level (2.63 vs 2.39-2.80).
+- The JEM shape — the low one or two sessions back (a 1-2 day spike) — is rare: 41 trades in 21 years (PF r10 3.32, r5
+  2.88; 5 of 12 years with a trade below 1). Low age 3-4 is the best cell (74 trades, PF 13.6) — too thin to read.
+- Six thresholds × two features tried: the gain is modest and the 0.95 pick is a mild multiple-testing winner. A candidate
+  for SPEC v3 (erlow10 > 0.95 in place of er10 > 0.9) only after the borrow (S12-S16: the binding constraint) is re-run
+  on the added names.
