@@ -56,21 +56,23 @@ def client():
     return anthropic.Anthropic()
 
 
+TAPE_EV = ('data/news/pr_study/llm_tape_events.parquet', 'data/news/pr_study/llm_tape_events_20_100.parquet',
+           'data/news/pr_study/llm_tape_events_100plus.parquet')
+INPUTS = ('data/news/pr_llm/full_input.parquet', 'data/news/pr_llm/full_input_liquid.parquet')
+
+
 def inputs():
     ids = []
-    for f in ('data/news/pr_study/llm_tape_events.parquet', 'data/news/pr_study/llm_tape_events_20_100.parquet',
-              'data/news/pr_study/llm_tape_events_100plus.parquet'):
+    for f in TAPE_EV:
         e = pd.read_parquet(f, columns=['id', 'event']); ids += e[e.event.isin(TYPES)].id.astype(str).tolist()
     ids = set(ids)
     x = pd.concat([pd.read_parquet(f, columns=['id', 'ticker', 'day', 'title', 'text']) for f in
-                   ('data/news/pr_llm/full_input.parquet', 'data/news/pr_llm/full_input_liquid.parquet')])
+                   INPUTS])
     x['id'] = x.id.astype(str)
     x = x[x.id.isin(ids)].drop_duplicates('id')
     # cost (user's credit, 2026-11-29): only tickers with at least one TRADEABLE earnings release (\$5k within 60 s) — all
     # their earnings releases kept, the earlier ones give the acceleration; text capped at 12,000 characters
-    ev = pd.concat([pd.read_parquet(f, columns=['ticker', 'event', 'w_5', 'f_5', 'f_1800']) for f in
-                    ('data/news/pr_study/llm_tape_events.parquet', 'data/news/pr_study/llm_tape_events_20_100.parquet',
-                     'data/news/pr_study/llm_tape_events_100plus.parquet')])
+    ev = pd.concat([pd.read_parquet(f, columns=['ticker', 'event', 'w_5', 'f_5', 'f_1800']) for f in TAPE_EV])
     tick = set(ev[ev.event.isin(TYPES) & (ev.w_5 <= 60) & ev.f_5.gt(0) & ev.f_1800.gt(0)].ticker)
     x = x[x.ticker.isin(tick)].copy(); x['text'] = x.text.str.slice(0, 12000)
     return x.reset_index(drop=True)
@@ -89,7 +91,14 @@ def state():
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('cmd', choices=['submit', 'status', 'collect']); a = ap.parse_args()
+    global OUT, TAPE_EV, INPUTS
+    ap = argparse.ArgumentParser(); ap.add_argument('cmd', choices=['submit', 'status', 'collect'])
+    # §36 (2026-12-13): --nw = the NewsWare history (its own tape events, inputs and output dir)
+    ap.add_argument('--nw', action='store_true'); a = ap.parse_args()
+    if a.nw:
+        OUT = 'data/news/pr_llm/nw_earnings_haiku55'
+        TAPE_EV = tuple(f.replace('data/news/pr_study/', 'data/news/pr_study_nw/') for f in TAPE_EV)
+        INPUTS = ('data/news/pr_llm/nw_full_input.parquet', 'data/news/pr_llm/nw_full_input_liquid.parquet')
     os.makedirs(OUT, exist_ok=True); c = client(); st = state()
     if a.cmd == 'submit':
         from anthropic.types.messages.batch_create_params import Request

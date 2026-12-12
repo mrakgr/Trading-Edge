@@ -1268,6 +1268,29 @@ S-3 / F-3 (+ /A, MEF) acceptances, to the second; a filing counts only if accept
   years) — but cutting profitable trades' size lowers equity unless the book's unit cap binds.
 
 
+**§27d (2026-12-13) — the DEEP-DISCOUNT OFFERING-DAY guard over 3 years: it does NOT hold; no guard.** User: "What is
+the consistency of these guards year to year?" → test the offering-day guard on the NewsWare years (§36). `scripts/news/
+offerday_guard.py` → `data/news/dilution/offerday_guard.md`: 3,464 wire-priced offerings, all tiers (NewsWare 2,344 from
+2023-09 + Benzinga 1,120), effective discount as pr_dilution.py (known for 78 %); the production book (§27c) 2023-09-05 →
+2026-08-21, 12,139 trades, PF 1.61; a trade is flagged when the issuer's offering was released before the entry second and
+≤ W days before it.
+
+| offering class | W | trades | PF flagged / rest | sized PF | Δ % eq if vetoed (of 1,928) | by year |
+|---|---|---|---|---|---|---|
+| eff. discount ≤ −50 % | 1 d | 47 | 1.87 / 1.61 | 2.96 | −12 | 2024 1.78 · 2025 2.05 · 2026 0.58 (3) |
+| eff. discount ≤ −30 % | 1 d | 105 | 1.62 / 1.61 | 2.29 | −19 | 2024 1.10 · 2025 2.08 · 2026 1.35 (4) |
+| eff. discount ≤ −30 % | 3 d | 156 | 1.84 / 1.61 | 2.71 | −32 | 2024 0.91 · 2025 2.31 · 2026 10.3 |
+| eff. −30 … −10 % | 1 d | 41 | 0.68 / 1.61 | 1.00 | 0 | 0.77 · 0.82 · 0.19 (post hoc cell, n = 41) |
+| mild > −10 % | 1 d | 77 | 2.07 / 1.61 | 2.58 | −15 | |
+| any priced offering | 1 d | 271 | 1.49 / 1.61 | 2.24 | −46 | 2024 0.99 · 2025 1.71 · 2026 1.78 |
+
+- §27 part 2's PF 0.28 on 11 trips was noise: on 105 trades the deep-discount day is an ORDINARY FlushFader day (PF 1.62
+  vs 1.61), and the deepest (≤ −50 %) is better than the book. Every veto costs equity.
+- With §27c (registration statement: worse but profitable sized) and §28g (warrant overhang), the three dilution guards
+  motivated by JEM all fail on the production book. JEM's 6-K PIPE was EDGAR-only — not in this wire set — but §28g's
+  filing-side overhang test covered that class and failed too. → No dilution guard in the deployment.
+
+
 ### Scripts
 
 ```bash
@@ -2565,3 +2588,30 @@ long at its end + 3 s; maker step30 fb300 exit at +30 min; IBKR fees; \$5k.
 The ratchet maker entry (step 1 s) is 0.02-0.04 better everywhere and still below 1. A bigger re-ignition does not make it a
 long: the strongest bursts still fade within 30 minutes — the volume bar matters for the STOP of the short (§30l: the re-ignition
 is a risk to a short) but carries no long momentum. Not a system.
+
+## §36 NewsWare's history labelled — the press-release books out of sample, 2023-09 → 2025-11 (2026-12-13)
+
+User: "we have the data from Newsware so let's take this chance to label it as well. That will give us a more accurate
+picture of how much these systems are worth." `scripts/news/newsware_as_benzinga.py`: NewsWare 2023-09-05 → 2025-11-23
+(1,322,055 items, the day before the Benzinga archive starts — no overlap) in Benzinga's record shape → data/news/nwbz/pr;
+t0 = NewsWare RECEIPT rounded up to the second (no §23 early-stamp lookahead); ids 'nw' + 40 hex (Batch API cap 64; ~1 %
+of the older items carry a numeric id saved as '1.2e+06' → sha1 of receipt|headline|source). Then the unchanged pipeline
+with new paths: pr_tape_study.py --src data/news/nwbz/pr --out data/news/pr_study_nw (558 days, 6 min) →
+pr_llm_sample.py --study/--src (141,946 small names, 115,043 liquid) → Haiku 5.5 batches nw_full_haiku55 (\$24.43) +
+nw_full_haiku55_liquid (\$19.80) + pr_llm_earnings_batch.py --nw (14,745) → pr_llm_tape.py --study/--facts (3 tiers).
+
+**Reverse-split and HARD-delisting shorts** (`scripts/news/nw_short_books.py` → `data/news/pr_fill_nw/report.md`; rules as
+the Benzinga-year books: SSR off → take ≤ −5 %, on → peg inside 300 s; exit step30 fb1800; IBKR fees; borrowable before
+the release from IBorrowDesk daily via borrow_check.py file mode, 202 units; 440 events simulated, 377 filled):
+
+| reverse split | NewsWare 2.2 yr: fills · \$/yr · PF (w/o top 3) | Benzinga year |
+|---|---|---|
+| borrowable, \$5k | 262 · 15,635 · 2.10 (1.90) | 212 · 27,027 · 2.37 (2.15) |
+| borrowable, \$50k margin budget | 262 · 8,100 · 1.67 (1.48) | 13,161 · 1.72 |
+| … ≥ 5c | 249 · 7,676 · 1.64 (1.44) | 205 · 12,590 · 1.69 (1.48) |
+
+By year (\$5k): 2023 (Sep-Dec) 0.83 · 2024 1.84 · 2025 3.34 · Benzinga year 2.37. By band: < 5c 30.7, 5-10c 10.1, 10-20c
+2.38, **20-50c 1.70** (Benzinga 0.78 — the hole does not repeat), 50c-\$1 1.08 (Benzinga 2.98), ≥ \$1 0.10 (Benzinga 0.15 —
+loses in both). → **The wire reverse-split short holds out of sample** (user: "we'll trade reverse splits on the wire").
+HARD delisting (§25 title rule, written after reading the Benzinga titles): 41 borrowable fills, PF 1.55, **0.74 w/o top 3**,
+2024 PF 0.65 → fails out of sample; with the EDGAR delisting book (§28j, 1.31 w/o top 3) the delisting short is dropped.

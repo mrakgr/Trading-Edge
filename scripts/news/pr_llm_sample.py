@@ -99,13 +99,16 @@ def main():
     ap.add_argument('--out', default='data/news/pr_llm/pilot_input.parquet')
     ap.add_argument('--n', type=int, default=500)
     ap.add_argument('--maxchars', type=int, default=18000)
+    # §36 (2026-12-13): the NewsWare history in Benzinga's shape — --study data/news/pr_study_nw --src data/news/nwbz/pr
+    ap.add_argument('--study', default='data/news/pr_study')
+    ap.add_argument('--src', default='data/news/benzinga/pr')
     ap.add_argument('--all', action='store_true', help='every small-name release (the full run), not the 500 pilot sample')
     # 2026-11-29: the liquid tiers too (upside follow-through is best at \$20-100M ADV) — --adv-min 20e6 --adv-max inf
     ap.add_argument('--adv-min', type=float, default=0)
     ap.add_argument('--adv-max', type=float, default=20e6)
     a = ap.parse_args()
     liq = R.liquidity()
-    ev = R.load('data/news/pr_study', liq)
+    ev = R.load(a.study, liq)
     must = ev[((ev.ticker == 'WFF') & (ev.day == '2026-10-14')) | ((ev.ticker == 'AMOD') & (ev.day == '2026-10-21'))]
     must = must[must.title.str.contains('Offering')]          # taken BEFORE the size filter (both sat above \$20M ADV)
     ev = ev[(ev.adv20_prior >= a.adv_min) & (ev.adv20_prior < a.adv_max) & ~ev.ad].copy()
@@ -126,7 +129,7 @@ def main():
 
     want = set(s.id)
     bodies, dz = {}, zstandard.ZstdDecompressor()
-    for f in sorted(glob.glob('data/news/benzinga/pr/*.jsonl.zst')):
+    for f in sorted(glob.glob(f'{a.src}/*.jsonl.zst')):
         for line in dz.decompress(open(f, 'rb').read(), max_output_size=2 ** 31).decode().split('\n'):
             if not line: continue
             x = json.loads(line)

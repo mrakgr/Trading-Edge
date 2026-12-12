@@ -22,12 +22,12 @@ SPLIT = '2026-05-25'
 CLIP = 0.5
 
 
-def facts():
+def facts(pat='data/news/pr_llm/full_haiku55*/part_*.parquet'):
     cols = ['id', 'event_type', 'other_event_types', 'topic_in_own_words', 'offering_kind_rule', 'offering_gross_proceeds_usd',
             'acquisition_price_per_share_usd', 'deal_or_contract_value_usd', 'counterparty_named',
             'counterparty_is_large_well_known_company', 'agreement_status', 'fda_action', 'trial_phase', 'trial_primary_endpoint',
             'reverse_split_ratio', 'revenue_or_guidance_quantified', 'zero_price_shares_per_warrant']
-    h = pd.concat([pd.read_parquet(f, columns=cols) for f in sorted(glob.glob('data/news/pr_llm/full_haiku55*/part_*.parquet'))])
+    h = pd.concat([pd.read_parquet(f, columns=cols) for f in sorted(glob.glob(pat))])
     # a TAKEOVER states a per-share price; without one "being acquired" is mostly an asset SALE (no divestiture
     # category; 2026-11-29 check of the Haiku/Qwen disagreements)
     h['event'] = h.event_type
@@ -71,11 +71,14 @@ def main():
     ap.add_argument('--adv-min', type=float, default=0)
     ap.add_argument('--adv-max', type=float, default=20e6)
     ap.add_argument('--events-out', default='data/news/pr_study/llm_tape_events.parquet')
+    # §36 (2026-12-13): the NewsWare history — --study data/news/pr_study_nw --facts 'data/news/pr_llm/nw_full_haiku55*/part_*.parquet'
+    ap.add_argument('--study', default='data/news/pr_study')
+    ap.add_argument('--facts', default='data/news/pr_llm/full_haiku55*/part_*.parquet')
     a = ap.parse_args()
     liq = R.liquidity()
-    ev = R.load('data/news/pr_study', liq)
+    ev = R.load(a.study, liq)
     ev = ev[(ev.adv20_prior >= a.adv_min) & (ev.adv20_prior < a.adv_max) & ~ev.ad]
-    ev = ev.merge(facts(), on='id', how='inner')
+    ev = ev.merge(facts(a.facts), on='id', how='inner')
     ev = ev.sort_values(['ticker', 'day', 't0']).drop_duplicates(['ticker', 'day'])
     ev['ext'] = np.where(ev.sess == 'rth', 'rth', 'extended')
     print('# The LLM facts × the tape — buying after the release\n')

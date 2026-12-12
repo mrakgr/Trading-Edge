@@ -52,7 +52,10 @@ def stats(r):
 def liquidity():
     q = """select ticker, regexp_extract(filename, '(\\d{4}-\\d{2}-\\d{2})', 1) as day, dv_pre + dv_rth + dv_post as dv
            from read_parquet('%s/stats/*.parquet', filename = true)"""
-    s = pd.concat([duckdb.sql(q % 'data/news/pilot').df().assign(src=1), duckdb.sql(q % 'data/news/pr_study').df().assign(src=0)])
+    s = pd.concat([duckdb.sql(q % 'data/news/pilot').df().assign(src=1), duckdb.sql(q % 'data/news/pr_study').df().assign(src=0)]
+                  # §36: the NewsWare tape study's whole-market stats (2023-09 → 2025-11), last priority — adds only days
+                  # the other two lack (2023-09 → 2023-12), so the Benzinga year's adv20 is unchanged
+                  + ([duckdb.sql(q % 'data/news/pr_study_nw').df().assign(src=2)] if glob.glob('data/news/pr_study_nw/stats/*.parquet') else []))
     s = s.sort_values('src').drop_duplicates(['ticker', 'day']).drop(columns='src')
     return duckdb.sql("""select ticker, day, avg(dv) over (partition by ticker order by day
                          rows between 20 preceding and 1 preceding) as adv20_prior from s""").df()
