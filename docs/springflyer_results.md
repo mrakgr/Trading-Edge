@@ -1909,3 +1909,46 @@ keeps all 439 SPEC v2 trades and adds 279 (PF r10 2.70, r5 1.85; ≥ 1.64 in eve
 - Six thresholds × two features tried: the gain is modest and the 0.95 pick is a mild multiple-testing winner. A candidate
   for SPEC v3 (erlow10 > 0.95 in place of er10 > 0.9) only after the borrow (S12-S16: the binding constraint) is re-run
   on the added names.
+
+## S18 — er20 and the new high FROM THE 20-SESSION LOW, and the \$2 floor on D's close: +60 % more signals at the same PF (2026-12-12)
+
+User (BYND chart): "In order to include trades like BYND, we should also try calculating the er20 from the 20d low. After that
+we should try calculating the new high indicator from the 20d low as well." `scripts/equity/springflyer_erlow20.py` →
+`data/equity/springflyer/erlow20.md` (+ `erlow20_candidates.parquet`). erlow20 = (C_D − L20) / Σ|ΔC| from the 20-session
+closing low; "high since the low" = C_D ≥ every close after L20; the 10-day exact-session book, short bp.
+BYND's squeeze was 2025-10 (the chart is split-adjusted): 2025-10-21 close \$3.62 after \$0.52 on 10-16 — er10 0.30, er20 0.11
+(the windows hold the slide from \$2.01), erlow10 = erlow20 = 1.0, a new 20-session high; and the SPEC v2 raw floor is on the
+PREVIOUS close (\$1.47). Shorting the 10-21 close made +6,326 bp in 10 days. A floor on D's own close is as knowable (we short at it).
+
+| 2005 → 2026-10 | trades | /yr | win | mean10 | sum10 (bp) | PF10 | PF5 | years PF < 1 |
+|---|---|---|---|---|---|---|---|---|
+| SPEC v2 | 439 | 20 | 74 % | 1,852 | 807,672 | 3.34 | 3.07 | 5/21 |
+| er20 → erlow20 > 0.8 (rest v2) | 437 | 20 | 74 % | 1,880 | 816,004 | 3.59 | 3.39 | 4/21 |
+| SPEC v2, floor on D's close | 471 | 22 | 74 % | 1,842 | 862,199 | 3.39 | 2.99 | 4/21 |
+| **ALL FROM THE LOW: erlow10 > 0.9, erlow20 > 0.8, 20-d high, close ≥ \$2** | **709** | **32** | **75 %** | **1,917** | **1,347,760** | **3.57** | **2.51** | **4/22** |
+| … erlow10 > 0.95 | 552 | 25 | 76 % | 2,101 | 1,151,140 | 3.99 | 2.63 | 4/22 |
+| … the NEW signals only (not in SPEC v2) | 384 | 18 | 77 % | 1,962 | 745,486 | 3.66 | 2.13 | 4/22 |
+| all from the low, but "high since the 20-d low" for the 20-d high | 1,719 | 79 | 62 % | 552 | 940,186 | 1.46 | 1.11 | 8/22 |
+| (2020 →) all from the low, erlow10 > 0.9 / erlow20 > 0.8 | 578 | 85 | 76 % | 2,040 | 1,166,840 | 3.58 | 2.28 | 0/7 |
+
+- Measuring both efficiencies from the 20-session low and putting the \$2 floor on D's close takes the book from 439 to 709
+  trades (+67 % of the 10-day bp) at a slightly HIGHER PF (3.57 vs 3.34); the 384 new signals alone are PF 3.66 and 77 % winners.
+  They pay more slowly (PF5 2.13): a 10-day hold, as SPEC v2.
+- "A new high since the 20-session low" is far too loose with the from-low efficiencies (PF 1.46, worst −237,547 bp): after a
+  crash any bounce is a high since the low. Keep the 20-session closing high (with the standard er10 the two are identical).
+- ⏭ Borrow: SpringFlyer's binding constraint (53-62 % borrowable, 2026-11-30); the new signals include names that ran from
+  pennies (BYND from \$0.52) — the IBKR borrow check on the new signals decides whether this is a SPEC v3.
+
+**S18 borrow (IBKR, IBorrowDesk acct 2, 31 units → 1,502 left)**: the 2024-01 → 2026-10 book of the all-from-the-low rule
+(erlow10 > 0.9, erlow20 > 0.8, 20-session high, close ≥ \$2): 320 signals, 190 NEW (not SPEC v2) →
+`data/borrow_ibkr/signals_file_s18_signals.parquet`. Borrowable = ≥ \$5k available before the entry; net = the 10-day short bp
+− the entry fee × 14 calendar days / 360.
+
+| 2024-26 | n | borrowable | fee median | PF all (gross) | borrowable: gross / NET PF | net mean | unborrowable gross PF | net PF 2024 / 25 / 26 |
+|---|---|---|---|---|---|---|---|---|
+| NEW signals | 190 | 31 % | 18.1 % | 3.86 | 3.22 / **2.43** | +1,392 bp | 4.16 | 2.46 / 4.58 / 1.62 |
+| SPEC v2 signals | 130 | 54 % | 24.6 % | 2.98 | 2.39 / 1.93 | +975 bp | 3.67 | 1.37 / 2.42 / 3.61 |
+
+- The new signals are harder to borrow (31 % vs 54 %: they ran from low prices) but the borrowable ones are BETTER than SPEC
+  v2's (net PF 2.43 vs 1.93) and positive every year → ≈ 20 more borrowable shorts a year on top of v2's ≈ 24: S18's
+  all-from-the-low rule is the SPEC v3 candidate.

@@ -2365,3 +2365,203 @@ User: "try relaxing the fee limit." `edgar_deathspiral_squeeze.py --q 0.3,0.6,0.
   falling-availability tilt). Keep fee ≤ 50 %.
 - Most of the "not borrowable" squeezes are not a fee problem: at +80 %, 17 of 24 have NO IBKR series that day (not lendable
   at IBKR / no data) and 7 had under \$5k available.
+
+### §30d-e FADING thin-name news spikes with MAKER RATCHETS — the second wave is not the fade; minute 8 without a wave is (≥ \$1) (2026-12-12)
+
+User: "while the second wave was a disappointment from a momentum perspective, it never occurred to me that the increased
+liquidity and narrower spreads might make the fade trades that we originally discounted profitable. We should test that." +
+"we want to use ratchet [maker] orders for entries and exits. Market order would make anything unprofitable."
+`pr_fill_sim.py --side short --delays 3` on §30's 709 spikes (data/news/second_wave/fade_events.parquet: the 311 second waves
+shorted at the end of the wave minute, the 398 without a wave at minute 8) → `data/news/pr_fill_wavefade/sim.parquet`;
+`scripts/news/second_wave_fade_report.py` → `report.md`. MAKER entries only (step ratchet ≤ s − 5 %, peg inside, join touch),
+MAKER covers stepping with the 300 s fallback, +30 min, IBKR fees, \$5k; borrow IBorrowDesk acct 2 (107 + 12 units → 1,384 left).
+- FADING THE SECOND WAVE: PF 1.07-1.11 (w/o top 3 ≈ 1.0) on 273-311 fills under every maker rule; worst −\$9.7k. The better
+  liquidity does not make it a trade — the second waves that keep running pay for the rest. Not a system.
+- ⚠ The first cut showed the spikes WITHOUT a second wave fading at PF 1.7-2.5 — a LOOKAHEAD (the group was defined by no wave
+  in minutes 4-20 while shorting at minute 8). §30e (`second_wave_fade_causal.py` → `causal.md`): the causal group = no wave BY
+  minute 8, i.e. + the 61 spikes whose wave came later, shorted at minute 8 too (their own sim → `sim_latewave.parquet`;
+  ⚠ a first run shared the prints cache with the main run — pr_fill_sim's per-day prints file is keyed to the events of the
+  run that made it, so new events found no prints: ALWAYS a fresh --cache for a new event set).
+
+| causal: no wave by minute 8, short at minute 8 | fills | \$ (≈ 1 yr) | mean | PF | PF w/o 3 | win | worst | PF H1 / H2 |
+|---|---|---|---|---|---|---|---|---|
+| step 5 s ratchet, all | 435 | −20,750 | −0.95 % | 0.82 | 0.77 | 55 % | −13,562 | 0.89 / 0.79 |
+| … price ≥ \$1 | 304 | +24,845 | +1.63 % | 1.51 | 1.39 | 59 % | −4,021 | 1.36 / 1.62 |
+| **… ≥ \$1, borrowable** | **219** | **+21,380** | **+1.95 %** | **1.91** | **1.68** | 58 % | −3,972 | **1.46 / 2.31** |
+| … < \$1 | 131 | −45,595 | −6.96 % | 0.34 | | 47 % | | |
+| … the late waves alone (wave after minute 8) | 60 | −60,571 | −20.2 % | 0.14 | | 33 % | | |
+| join touch 60 s, ≥ \$1, borrowable | 114 | +15,989 | +2.81 % | 2.16 | 1.78 | 63 % | −3,956 | 1.35 / 3.27 |
+
+- The fade that works is the spike that has NOT re-ignited by minute 8, on names ≥ \$1, borrowable (73 % are): ≈ 220 shorts a
+  year, PF 1.9, +\$21k at \$5k (an intraday short pays no borrow fee). Sub-dollar names lose (the squeezes and the 1 %-of-value
+  fees); a late second wave is the risk (−20 % a trade on 60).
+- ⚠ One year of labelled wire (2025-11 → 2026-11); the ≥ \$1 line was set after a look (consistent with the §28j fee work).
+
+### §30f The second wave as a LONG (no) and as the STOP of the minute-8 fade (yes: it cuts the tail) (2026-12-12)
+
+User: "[the late waves' PF] seems quite extreme. Could we take advantage of this on the long side?" + "We could also consider
+using the start of the second wave as a stop for the short trade." `pr_fill_sim.py --side long --delays 3` on the 311 second
+waves at their signal (`data/news/second_wave/long_events.parquet` → `data/news/pr_fill_wavelong/sim.parquet`, a fresh cache) →
+`scripts/news/second_wave_long_stop.py` → `data/news/pr_fill_wavefade/long_stop.md`. IBKR fees, \$5k.
+- The −20 % of the late waves under the minute-8 short is knowledge of the FUTURE wave; once the wave is visible the move is
+  mostly done. LONG at the wave signal (exit maker step30 fb300 at +30 min): early waves (minutes 4-8) PF 0.61-0.65 on 234-250
+  fills; late waves (9-20) PF 1.08-1.23 on 52-61, w/o top 3 0.57-0.63. Not a long.
+- STOP: cover the minute-8 short at the wave signal (marketable, take ≤ +5 % — a stop is a taker) when a wave starts after the
+  entry; the rest exit at +30 min. On the late waves the loss is mostly in already (all stopped trades lose, mean −16.5 % vs
+  −20.2 %), but the worst trade falls from −\$13.6k to −\$4.0k.
+
+| the fade book, ≥ \$1, borrowable | fills | \$ (≈ 1 yr) | PF | PF w/o 3 | worst | PF H1 / H2 |
+|---|---|---|---|---|---|---|
+| step 5 s ratchet, no stop (§30e) | 219 | +21,380 | 1.91 | 1.68 | −3,972 | 1.46 / 2.31 |
+| **step 5 s ratchet, WAVE STOP** | 219 | +21,007 | **1.98** | 1.74 | **−1,388** | 1.82 / 2.10 |
+| join touch 60 s, no stop | 114 | +15,989 | 2.16 | 1.78 | −3,956 | 1.35 / 3.27 |
+| **join touch 60 s, WAVE STOP** | 114 | +17,825 | **2.52** | 2.08 | **−1,371** | 2.12 / 2.84 |
+
+→ An EVENT stop (re-ignition: a minute out-trading the spike's first two minutes and closing up), not a price stop: same or
+better P&L with the worst trade cut by ≈ 2/3 and both halves steadier. Keep it in the fade spec.
+
+### §30g The wave stop over the WHOLE hold, and a +5 % close condition — keep the plain "close up"; the longer watch is neutral (2026-12-12)
+
+User: "let's extend this to the entire time the trade is in force" + "rather [than] just closing above the previous minute's
+close, maybe we could make it 5%. High volume just by itself isn't dangerous." `scripts/news/second_wave_stop_full.py` →
+`data/news/pr_fill_wavefade/stop_full.md` (stop minutes → `data/news/second_wave/wave_stops.parquet`; covers = a marketable
+buy at each stop signal, `pr_fill_sim.py --side long` → `data/news/pr_fill_wavestop/sim.parquet`, a fresh cache). Stops among
+the 459 causal events: 'up' 79 (61 in minutes 9-20, 18 in 21-38), 'up5' 55 (40 / 15).
+
+| ≥ \$1, borrowable | rule | stopped | \$ (≈ 1 yr) | PF | PF w/o 3 | worst | stopped trades' mean | PF H1 / H2 |
+|---|---|---|---|---|---|---|---|---|
+| step 5 s | no stop | 0 | 21,380 | 1.91 | 1.68 | −3,972 | | 1.46 / 2.31 |
+| step 5 s | up, minutes 9-20 (§30f) | 16 | 21,007 | 1.98 | 1.74 | −1,388 | −9.6 % | 1.82 / 2.10 |
+| step 5 s | up, minutes 9-38 | 26 | 19,901 | 1.90 | 1.66 | −1,388 | −9.0 % | 1.95 / 1.87 |
+| step 5 s | up5, minutes 9-38 | 19 | 19,287 | 1.84 | 1.61 | −1,666 | −12.2 % | 1.96 / 1.77 |
+| join touch 60 s | no stop | 0 | 15,989 | 2.16 | 1.78 | −3,956 | | 1.35 / 3.27 |
+| join touch 60 s | up, minutes 9-20 (§30f) | 11 | 17,825 | 2.52 | 2.08 | −1,371 | −10.0 % | 2.12 / 2.84 |
+| join touch 60 s | up, minutes 9-38 | 21 | 17,599 | 2.52 | 2.07 | −1,371 | −7.5 % | 2.73 / 2.42 |
+| join touch 60 s | up5, minutes 9-38 | 15 | 16,243 | 2.26 | 1.86 | −1,371 | −12.2 % | 2.10 / 2.36 |
+
+- The +5 % condition is WORSE: it stops later or not at all, so the stopped trades lose more (−12 % vs −8-9 %). The volume
+  condition already says "the crowd is back"; waiting for +5 % on top lets the move run first. Keep "closes up".
+- Watching the whole hold costs ≈ \$0.2-1.1k a year (some late stops cover what would have come back) and keeps the worst trade
+  at −\$1.4k; it evens the two halves. Neutral — keep it for the protection (a late re-ignition is otherwise unbounded).
+- SPEC (the fade): no wave by minute 8 → maker short at minute 8 (≥ \$1, borrowable); STOP = the first minute 9-38 with more
+  shares than max(minute 0, minute 1) closing above the previous minute's close → marketable cover 3 s after it; else the
+  maker cover at +30 min.
+
+### §30h The stop on "above our ENTRY" — no better than "closes up"; without the volume condition it destroys the book (2026-12-12)
+
+User: "What if we instead closed out the trade if it's above our entry price instead of requiring it to be up 5% from the last
+minute?" `scripts/news/second_wave_stop_entry.py events | report` → `data/news/pr_fill_wavefade/stop_entry.md` (the stop minute
+from each trade's own fill price; covers: `pr_fill_sim.py --side long` at all 483 needed stop signals → `data/news/pr_fill_wavestop2/`).
+
+| ≥ \$1, borrowable, minutes 9-38 | step 5 s: stopped · \$ · PF (w/o 3) · worst | join touch 60 s: stopped · \$ · PF (w/o 3) · worst |
+|---|---|---|
+| no stop | 0 · 21,380 · 1.91 (1.68) · −3,972 | 0 · 15,989 · 2.16 (1.78) · −3,956 |
+| **volume + closes up (§30g)** | 26 · 19,901 · **1.90** (1.66) · −1,388 | 21 · 17,599 · **2.52** (2.07) · −1,371 |
+| volume + close above the entry | 27 · 18,725 · 1.81 (1.58) · −1,388 | 22 · 16,894 · 2.39 (1.96) · −1,371 |
+| close above the entry, any volume (breakeven) | 172 · −315 · 0.98 (0.75) · −559 | 89 · 1,842 · 1.18 (0.76) · −555 |
+
+- The VOLUME condition is the stop; which price test rides along hardly matters ("closes up" a little better). A plain breakeven
+  price stop fires on 80 % of the trades and takes the whole edge — the price-stop result of every system so far.
+
+### §30i The wave stop on 2-MINUTE windows — worse than 1 minute: it fires later and the stopped trades lose more (2026-12-12)
+
+User: "keep the initial spike detector the same, but … use 2m windows to find the max volume inside the initial 4m window.
+Then … test the stops using the same rule, but 2m windows instead of the 1m" (toward GapFader HV). `scripts/news/second_wave_stop_2m.py`
+→ `data/news/pr_fill_wavefade/stop_2m.md` (covers: 148 stop signals → `data/news/pr_fill_wavestop3/`). REF2 = the most shares
+in any 2-minute window inside minutes 0-3; the stop = a 2-minute window after the entry with more shares than REF2 closing above
+the previous window's close — checked every minute (rolling) or on non-overlapping blocks; all watched to minute 38.
+
+| ≥ \$1, borrowable | step 5 s: stopped · \$ · PF (w/o 3) · worst · stopped mean | join touch 60 s: stopped · \$ · PF (w/o 3) · worst · stopped mean |
+|---|---|---|
+| no stop | 0 · 21,380 · 1.91 (1.68) · −3,972 | 0 · 15,989 · 2.16 (1.78) · −3,956 |
+| **1-minute (§30g)** | 26 · 19,901 · **1.90** (1.66) · −1,388 · −9.0 % | 21 · 17,599 · **2.52** (2.07) · −1,371 · −7.5 % |
+| 2-minute rolling | 25 · 15,871 · 1.60 (1.40) · −1,826 · −12.5 % | 20 · 14,367 · 1.95 (1.61) · −1,810 · −11.3 % |
+| 2-minute blocks | 20 · 16,345 · 1.61 (1.41) · −2,365 · −15.3 % | 16 · 12,568 · 1.74 (1.43) · −2,349 · −16.4 % |
+
+- The 2-minute windows react a minute later and the re-ignition has run further by then (the stopped trades −11 to −16 % vs
+  −8 to −9 %); both are WORSE than no stop. The 1-minute window is the one — speed is the stop's value. For GapFader HV: port
+  the 1-minute rule.
+
+### §30j The wave stop on 30 / 40 / 50-second windows — none beats 60 s (2026-12-12)
+
+User: "Since 2m windows are so much worse, maybe 30,40,50s windows could do even better than 1m windows?" (and: the 1-minute rule
+is the BLOCK version — fixed minutes aligned to the release). `scripts/news/second_wave_stop_sec.py events | report` →
+`data/news/pr_fill_wavefade/stop_sec.md` (stop times → `data/news/second_wave/wave_stops_sec.parquet`; 263 covers →
+`data/news/pr_fill_wavestop4/`). Windows of W s on a block grid from the release; REF_W = the largest window inside the first
+120 s; the stop = the first window from the minute-8 signal to the exit with more shares than REF_W closing above the previous
+window's close. Stops: 30 s 86, 40 s 84, 50 s 88, 60 s 79.
+
+| ≥ \$1, borrowable | step 5 s: stopped · \$ · PF (w/o 3) · worst | join touch 60 s: stopped · \$ · PF (w/o 3) · worst |
+|---|---|---|
+| no stop | 0 · 21,380 · 1.91 (1.68) · −3,972 | 0 · 15,989 · 2.16 (1.78) · −3,956 |
+| 30 s | 29 · 16,936 · 1.72 (1.50) · −1,388 | 23 · 15,778 · 2.32 (1.88) · −1,371 |
+| 40 s | 27 · 18,782 · 1.80 (1.58) · −1,229 | 22 · 16,986 · 2.36 (1.94) · −1,212 |
+| 50 s | 35 · 14,885 · 1.59 (1.38) · −1,901 | 27 · 14,501 · 2.07 (1.68) · −1,884 |
+| **60 s** | 26 · 19,901 · **1.90** (1.66) · −1,388 | 21 · 17,599 · **2.52** (2.07) · −1,371 |
+
+- Shorter windows stop more often on bursts that come back; the stopped trades lose about the same (−7.5 to −9.5 %), so the extra
+  stops are pure cost. No trend across 30-50 s (50 s the worst) — noise around a 60 s optimum. Keep the 1-minute block rule.
+
+### §30k ROLLING 60 s is worse than the block minute; a RATCHET MAKER cover is a little better than taking (2026-12-12)
+
+User: "What about a rolling version of the 60s stop? Would covering using ratchet maker orders be better?"
+`scripts/news/second_wave_stop_roll.py events | report` → `data/news/pr_fill_wavefade/stop_roll.md` (rolling stops →
+`data/news/second_wave/wave_stops_roll.parquet`, 100 stops; covers → `data/news/pr_fill_wavestop5/`; block-minute covers from
+`pr_fill_wavestop4/`). Rolling = every second, the trailing 60 s with more shares than max(minute 0, minute 1) and the price
+above its level 60 s before. Maker covers at the stop signal + 3 s: step 1 s / 3 s ratchet ≤ +5 %, or join the bid for 60 s;
+the part a maker cover leaves unfilled rides to the normal +30 min exit (inside the numbers).
+
+| ≥ \$1, borrowable | step 5 s entry: stopped · \$ · PF (w/o 3) · worst | join touch 60 s entry: stopped · \$ · PF (w/o 3) · worst |
+|---|---|---|
+| no stop | 0 · 21,380 · 1.91 (1.68) · −3,972 | 0 · 15,989 · 2.16 (1.78) · −3,956 |
+| block minute, take ≤ +5 % (§30g) | 26 · 19,901 · 1.90 (1.66) · −1,388 | 21 · 17,599 · 2.52 (2.07) · −1,371 |
+| **block minute, ratchet step 1 s** | 26 · 20,406 · **1.94** (1.70) · −1,329 | 21 · 17,801 · **2.57** (2.11) · −1,313 |
+| block minute, ratchet step 3 s | 26 · 20,303 · 1.93 (1.69) · −1,329 | 21 · 17,736 · 2.55 (2.10) · −1,313 |
+| block minute, join the bid 60 s | 22 · 21,083 · 2.00 (1.75) · −1,308 | 17 · 17,890 · 2.58 (2.12) · −1,292 |
+| rolling 60 s, take | 34 · 16,371 · 1.70 (1.48) · −1,475 | 26 · 15,058 · 2.22 (1.80) · −1,459 |
+| rolling 60 s, ratchet step 3 s | 34 · 17,132 · 1.76 (1.53) · −1,515 | 26 · 15,595 · 2.32 (1.88) · −1,499 |
+
+- ROLLING fires on more bursts (34 vs 26 stops) — each stop loses less (−6 % vs −8.6 %) but the extra stops cost more than that;
+  the minute grid aligned to the release works better (as §30j: 60 s is the optimum, in time AND in alignment).
+- MAKER covers beat the marketable one by \$0.2-1.2k a year at the same worst trade: the stop minute's own burst usually gives a
+  pullback to buy into. The ratchet (step 1 s, ≤ +5 %) fills the whole position; joining the bid fills only part (17-22 of the
+  stops) and leaves the rest to ride — slightly more \$ but an open remainder in a squeeze.
+→ SPEC: the block-minute wave stop, covered with the step-1 s RATCHET (≤ +5 % above the signal mid), a take only if it is
+  still unfilled at the cap.
+
+### §30l The wave stop's VOLUME BAR — 1.0× is the best; 1.2× / 1.5× lose the protection (and show how few trades carry it) (2026-12-12)
+
+User: "What if we required the volume to be 1.2x or 1.5x the reference volume?" `scripts/news/second_wave_stop_mult.py events |
+report` → `data/news/pr_fill_wavefade/stop_mult.md` (42 new cover signals → `data/news/pr_fill_wavestop6/`; the rest from 2/3/4).
+Block minutes 9-38, close up, volume > m × max(minute 0, minute 1).
+
+| ≥ \$1, borrowable | step 5 s entry, ratchet cover: stopped · \$ · PF (w/o 3) · worst · stopped mean | join touch 60 s entry, ratchet cover |
+|---|---|---|
+| no stop | 0 · 21,380 · 1.91 (1.68) · −3,972 | 0 · 15,989 · 2.16 (1.78) · −3,956 |
+| 0.8× | 36 · 15,429 · 1.64 (1.42) · −1,522 · −7.2 % | 28 · 15,027 · 2.22 (1.79) · −1,313 · −6.0 % |
+| **1.0×** | 26 · 20,406 · **1.94** (1.70) · −1,329 · −8.6 % | 21 · 17,801 · **2.57** (2.11) · −1,313 · −7.4 % |
+| 1.2× | 22 · 17,391 · 1.69 (1.48) · −3,972 · −9.3 % | 17 · 15,765 · 2.14 (1.76) · −3,956 · −7.1 % |
+| 1.5× | 18 · 16,201 · 1.62 (1.42) · −3,972 · −10.6 % | 14 · 14,410 · 1.95 (1.60) · −3,956 · −11.0 % |
+
+- 0.8× stops on bursts that come back; 1.2× and 1.5× stop later or not at all — the stopped trades lose more and the WORST trade
+  (−\$3,972) is back: its re-ignition minute traded between 1.0× and 1.2× the spike's busiest minute. Both are below no stop.
+- ⚠ A sharp optimum at exactly 1.0× on ≈ 20-26 stopped trades of one year, and the gain vs no stop rests on a few of them (the
+  worst trade alone is \$2.6k of the protection). The stop is a tail-risk guard, not a P&L feature: keep 1.0× (the natural "out-
+  trades the spike" definition) and do not tune it further on this sample.
+
+### §30m The second-wave LONG with a 1.5-3× volume bar — every version loses (2026-12-12)
+
+User: "What if for momentum entries on the long side we required the volume to be 1.5x the reference volume?"
+`scripts/news/second_wave_long_mult.py events | report` → `data/news/pr_fill_wavefade/long_mult.md` (540 entry signals →
+`data/news/pr_fill_wavelong2/`, a fresh cache): the first block minute 4-38 with ≥ m × max(minute 0, minute 1) shares, closing up;
+long at its end + 3 s; maker step30 fb300 exit at +30 min; IBKR fees; \$5k.
+
+| marketable entry (take ≤ +5 %) | m = 1.0 | 1.5 | 2 | 3 |
+|---|---|---|---|---|
+| fills · \$ · PF (w/o 3) | 329 · −60,970 · 0.68 (0.59) | 243 · −36,794 · 0.73 (0.61) | 188 · −18,717 · 0.82 (0.66) | 118 · −18,963 · 0.71 (0.50) |
+| ≥ \$1: PF | 0.69 | 0.71 | 0.80 | 0.73 |
+| entry minute 9-38: PF | 1.00 (79) | 0.87 (77) | 0.80 (73) | 0.86 (58) |
+
+The ratchet maker entry (step 1 s) is 0.02-0.04 better everywhere and still below 1. A bigger re-ignition does not make it a
+long: the strongest bursts still fade within 30 minutes — the volume bar matters for the STOP of the short (§30l: the re-ignition
+is a risk to a short) but carries no long momentum. Not a system.

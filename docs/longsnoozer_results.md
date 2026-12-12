@@ -1893,3 +1893,86 @@ Reading:
   tail adds ~4–6 pp).
 - Caveats: no latency (the Oms re-plans per 200 ms frame + the broker round trip — an uncapped order chasing a
   rising bid lags a little); queue-ahead from consolidated NBBO size (conservative); the after-hours NBBO is thin.
+
+## §S54 — a LINEAR expectancy model vs the gates; the move size in the live window (2026-12-12)
+
+User: "we should try fitting a linear model on some of the LongSnoozer and ShortSnoozer features, especially the % move in the last
+hour … I am wondering whether % moves in the last 2 months might have been on the smaller side. We know that the expectancy improves
+with the move size … Back when we were making them we knew only about gates." `scripts/equity/snoozer_linear.py` →
+`data/equity/snoozer_linear.md` (+ `snoozer_linear_{long,short}.parquet`).
+
+**The move in the live window WAS smaller.** |chg60k59| p25 / median / p75: the long book's history 6.9 / 8.2 / 11.0 %; the research
+engine's long signals 10-14 → 12-04 (parity, `out/snoozer_parity/0901_1204/`) 6.3 / 6.9 / 9.0 %. The book by the move: 6-7 % PF 2.63
+(253), 7-8 % 2.66, 8-10 % 2.93, 10-12 % 3.13, 12-15 % 4.60 (84), 15-20 % 1.07 (57), 20-30 % 2.70, > 30 % 6.50 (13). The shorts' moves
+were normal (median 10.9 % vs 10.1 %). Without the cells the long population barely pays (PF 1.08-1.24 in every move band to 20 %):
+the cells, not the move, make the long book.
+
+**The model** (GapFader model B's form: P(win) logit × the mean win and loss, log-link; features ln|move|, ln volat_open30, inten59,
+pers59, gaps / 3540, ln p1559, ln dv_0945_tape, ln dv_lh59 — clipped, standardized; FIT 2016-08 → 2022-12, TEST 2023 → 2026-09).
+Long coefficients: the move → bigger wins (+0.17) and slightly bigger losses (+0.08), P(win) −0.06 — a mild plus; the strongest
+feature is the last hour's dollar volume (P(win) +0.39, the mean win +0.50).
+
+| TEST 2023-26 | LONG: per unit · PF (w/o top 3) | SHORT: per unit · PF (w/o top 3) |
+|---|---|---|
+| the cells (S50 weights) | +6.14 % · 4.03 (3.43) | +4.21 % · 3.99 (3.21) |
+| cells + linear size, uncapped | +6.52 % · 3.85 (3.33) | +11.70 % · 15.84 (4.17) — MSGY 2026-01-28 at 55.5 units = 79 % of the net with 2 others |
+| cells + linear size, ≤ 3 units | +6.35 % · 3.74 (3.22) | **+5.03 % · 5.76 (4.09)** |
+| cells + linear size, ≤ 2 units | +5.90 % · 3.44 (2.96) | +4.38 % · 4.85 (3.64) |
+| linear only (no cells), the cells' fit-era count, sized | +4.51 % · 1.91 (1.74) — 2026 PF 0.95 | +13.14 % · 6.25 (3.97) |
+
+- LONG: the linear model does NOT beat the gates (alone PF 1.91 vs 4.03) and sizing the cells adds nothing out of sample (PF 3.74-3.85
+  vs 4.03). The weak live window is partly the smaller moves (the 6-8 % band is the book's weakest) and partly the 42 % win stretch.
+- SHORT: sizing the cells with the model, CAPPED at 3 units, is better out of sample (+5.03 % a unit, PF 5.76 vs 3.99; w/o top 3
+  4.09 vs 3.21; in-sample 5.52 vs 3.93) — persistence and the staleness gaps cut the losses (loss −0.55, −0.57), opening volatility
+  raises them (+0.55). Uncapped PF−1 sizing is unusable (one trade at 55 units). ⏭ the short side is a candidate for capped linear sizing.
+
+## §S55 — a trade that OPENS DOWN: GapFader's exits instead of selling at the open? No (2026-12-12)
+
+User: "With LongSnoozer if the trade opens down would we be better off using the GapFader exits instead?"
+`scripts/equity/snoozer_gapdown_exit.py` → `data/equity/snoozer_gapdown_exit.md` (+ `.parquet`): the S50 long book, the next session's 1 s
+tape; ½-gap = a resting sell at open + ½ (entry − open), filled on a 1 s VWAP strictly above it from 09:30:01, else the \$5k VWAP from
+10:00 (GF-106's stop); entry target the same at the entry price; 10:00 = no target. No fees.
+
+| 351 trades that opened DOWN (of 952) | mean | median | weighted net | worst |
+|---|---|---|---|---|
+| **sell at the open (production)** | **−6.40 %** | −4.33 % | **−1,555** | −44.0 % |
+| ½-gap target, else 10:00 | −7.43 % | −3.75 % | −1,826 | −41.6 % |
+| entry target, else 10:00 | −7.59 % | −5.08 % | −1,868 | −41.6 % |
+| 10:00, no target | −7.47 % | −6.63 % | −1,801 (19 % recover above the entry) | −41.6 % |
+
+- Every hold loses about 1 % more on average: the ½-gap target fills on 59 % (cutting those losses), but the 41 % that miss keep falling
+  to 10:00. The open is the best exit in every gap band (−2…0 %: −1.01 vs −2.42 at 10:00; −10 % or worse: −16.9 vs −18.0) and in 9 of
+  11 years (2025 the exception: 10:00 −168 vs −209).
+- The whole book: production 3,581 · PF 3.30 vs ½-gap 3,310 · 2.81, 10:00 3,335 · 2.33. A LongSnoozer loser that opens down is a
+  continuation, not GapFader's opening-imbalance gap that refills. Keep the open exit.
+
+## §S56 — the move CLIPPED to [6, 15] / [6, 30] %: no help inside the full model; a simple move-sized cell book is mildly better (2026-12-12)
+
+User: "For LongSnoozer what if we clipped it between [6,15] or [6,30] range? I presume you were winsorizing it, right?" (§S54 winsorized
+ln|move| at the fit's 1/99 % ≈ [6.0, 36] %.) `scripts/equity/snoozer_move_clip.py` → `data/equity/snoozer_move_clip.md`.
+
+| | fit 2016-22: per unit · PF (w/o 3) | TEST 2023-26: per unit · PF (w/o 3) |
+|---|---|---|
+| the cells (S50 weights) | +3.80 % · 2.88 (2.50) | +6.14 % · 4.03 (3.43) |
+| (A) §S54's model, move clipped [6, 15], cells sized ≤ 3 units | +4.32 % · 2.83 (2.33) | +6.41 % · 3.76 (3.24) |
+| (A) the same, [6, 30] (= §S54's 1-99 %) | +4.36 % · 2.86 (2.36) | +6.36 % · 3.74 (3.22) |
+| (B) cells × (1 + 1 · (clip(move, 6, 15) − 6) / 9) | +4.02 % · 2.86 (2.39) | +6.86 % · 4.14 (3.44) |
+| **(B) cells × (1 + 2 · (clip(move, 6, 15) − 6) / 9)** | **+4.15 % · 2.85 (2.33)** | **+7.28 % · 4.19 (3.44)** |
+| (B) cells × (1 + 2 · (clip(move, 6, 30) − 6) / 24) | +4.12 % · 2.87 (2.36) | +7.05 % · 4.16 (3.40) |
+
+- Inside §S54's model the clip changes nothing (the move's coefficients are small next to the volume / volatility features: win
+  +0.16-0.17, loss +0.06-0.08, P(win) −0.06) — the model-sized cells stay below the plain cells out of sample.
+- Sizing the CELLS by the clipped move alone (1× at a 6 % drop up to 3× at 15 % and beyond) raises the return per unit in both eras
+  (fit +9 %, test +19 %) at an unchanged PF: more capital where the drop was bigger. [6, 15] edges [6, 30] (the 15-20 % band is the
+  book's weak spot). A modest, consistent gain — a candidate for the live sizing; it would also have put less on the live window's
+  small (median 6.9 %) moves.
+
+**§S56 follow-up — capped at 2× (user: "I am not sure it makes sense to scale it as much as 3x. Let's try 2x.").** units = w_cell ×
+(1 + (clip(|move|, 6, 15) − 6) / 9) — 1× at a 6 % drop to 2× at 15 % and beyond (the a = 1 row above): fit +4.02 % a unit · PF 2.86
+(cells 3.80 · 2.88), TEST +6.86 % · 4.14 (6.14 · 4.03). By year the return per unit beats the cells in **10 of 11 years** (2021 the
+exception: 2.68 vs 2.82), PF higher in 8; the average size is 1.25-1.50× (≈ 1.35×). The more conservative cap keeps most of the gain
+(test +12 % per unit vs +19 % at 3×) at a third less added exposure.
+
+**⏸ PARKED (user 2026-12-12).** The move size was implemented in the Oms (applied downward under the 2-unit cap) and then
+REVERTED: the intent is that a sizing feature raises pf1, and under L2's global ClipHi = 2 the top cells (long A++ / A+, short
+S / A) are already capped, so it cannot. Revisit once all systems are in production and the global cap goes to 4 units.

@@ -2214,3 +2214,26 @@ By cell, ≥ \$5k: **S 119 of 133 at PF 5.28 (5.10 net)**, A 89 of 95 at 3.05, B
 **Reading:** ShortSnoozer is shortable at IBKR as specified — S and A almost entirely — and the overnight fee is small.
 Unlike SpringFlyer, CHEAP borrow is the better short here (a fee ≥ 20 % marks the weak trades): a fee cap is a candidate
 gate (fit it on a split before using it).
+
+## §S56s — the last-hour MOVE as a size on the short cells, and §S54's capped model (2026-12-12)
+
+User: "What about ShortSnoozer?" (after LongSnoozer adopted 1× → 2× by the move clipped to [6, 15] %, longsnoozer §S56).
+`scripts/equity/snoozer_move_clip_short.py` → `data/equity/snoozer_move_clip_short.md` (§S54's short population; FIT 2016-22, TEST 2023-26).
+
+| sizing of the cells | fit: per unit · PF (w/o 3) | TEST: per unit · PF (w/o 3) | years per unit > the cells |
+|---|---|---|---|
+| the cells (S50 weights) | +3.85 % · 3.93 (3.69) | +4.21 % · 3.99 (3.21) | — |
+| 1→2× by the move in [8, 15] % | +3.94 % · 4.02 (3.73) | +4.84 % · 4.28 (3.23) | 10 / 11 |
+| **1→2× by the move in [8, 20] %** | **+3.95 % · 4.02 (3.72)** | **+4.92 % · 4.42 (3.31)** | 9 / 11 |
+| 1→2× by the move in [8, 30] % | +3.93 % · 4.00 (3.73) | +4.95 % · 4.53 (3.35) | 9 / 11 |
+| §S54's model PF−1, ≤ 2 units | +4.25 % · 5.13 (4.78) | +4.38 % · 4.85 (3.64) | 9 / 11 |
+| §S54's model PF−1, ≤ 3 units | +4.33 % · 5.52 (5.09) | +5.03 % · 5.76 (4.09) | 8 / 11 |
+
+The book by the move: 8-10 % PF 3.19 (310), 10-12 % 2.31 (148), 12-15 % 5.45 (85), 15-20 % 2.97 (47), 20-30 % 3.89 (34), > 30 % ∞ (10).
+- The simple move size helps the shorts as it helps the longs (+17 % per unit out of sample with [8, 20], better in 9 of 11 years) at a
+  slightly higher PF; the fitted model does more for the PF (it cuts the losses through persistence and the staleness gaps: test 5.76
+  at ≤ 3 units) but is a fitted model to port and maintain. ShortSnoozer runs only on IBKR paper today.
+
+**⏸ PARKED (user 2026-12-12).** The move size was implemented in the Oms (applied downward under the 2-unit cap) and then
+REVERTED: the intent is that a sizing feature raises pf1, and under L2's global ClipHi = 2 the top cells (long A++ / A+, short
+S / A) are already capped, so it cannot. Revisit once all systems are in production and the global cap goes to 4 units.
