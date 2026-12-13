@@ -29,8 +29,11 @@ def vwap_from(b, t, usd=5000.0):
     return float((y.vwap * y.volume).sum() / y.volume.sum()), float(y.bucket.iloc[-1] - t)
 
 
-def scan():
-    E = pd.read_parquet('data/news/pr_study/llm_tape_events.parquet')
+def scan(inp='data/news/pr_study/llm_tape_events.parquet', out=None):
+    """§30m-nw (2026-12-14): scan <events> <out dir> runs the same scan on another event set (the NewsWare years)."""
+    global OUT
+    OUT = out or OUT; os.makedirs(OUT, exist_ok=True)
+    E = pd.read_parquet(inp)
     E = E[(E.adv20_prior < 20e6) & E.sess.isin(['pre', 'rth']) & (E.n_tickers == 1) & E.p_0.gt(0) & ~E.split_today.astype('boolean').fillna(False).astype(bool)]
     E = E.sort_values('t0').drop_duplicates(['ticker', 'day'])          # the first release of the day per name
     days = {os.path.basename(f)[:10] for f in glob.glob(f'{TAPE}/*.parquet')}
@@ -127,4 +130,4 @@ def spread():
 
 
 if __name__ == '__main__':
-    globals()[sys.argv[1]]()
+    globals()[sys.argv[1]](*sys.argv[2:])

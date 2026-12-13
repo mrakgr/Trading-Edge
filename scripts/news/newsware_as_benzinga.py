@@ -8,7 +8,9 @@ NewsWare data/news/newsware/pr (2023-09-05 → 2026-12-08) -> data/news/nwbz/pr/
 2023-09-05 → 2025-11-23 (the day before the Benzinga archive starts, so the two never overlap):
   id       'nw' + the first 40 hex of NewsWare's 64-hex id (the Batch API caps custom_id at 64 characters; unique);
            ~1 % of the older items carry a NUMERIC id stored as '1.236627e+06' (precision lost) -> sha1(receivedTime|headline|source)
-  created  NewsWare receivedTime, rounded UP to the whole second (never early), as "%a, %d %b %Y %H:%M:%S +0000" —
+  created  NewsWare receivedTime, FLOORED to its second, as "%a, %d %b %Y %H:%M:%S +0000" — the Benzinga convention: the
+           tape's 1 s bar of the receipt second counts as AFTER the release (2026-12-13, §36b: rounding UP put the release
+           second's reaction 'before' the stamp and every entry 1 s late) —
            the receipt clock is the honest one (§23: Benzinga's whole-minute PRN stamps run EARLY)
   author   the wire, in Benzinga's spelling (PRNewswire / Globe Newswire / Business Wire / ACCESS Newswire / Newsfile)
   title    headline;  body  body;  stocks  [{'name': TICKER}] from NewsWare's tickers (upper-cased)
@@ -45,7 +47,7 @@ def main():
             title = x.get('headline') or ''
             m = PART.search(title)
             if m and int(m.group(1)) >= 2: n_part += 1; continue
-            t = pd.Timestamp(x['receivedTime']).ceil('s')
+            t = pd.Timestamp(x['receivedTime']).floor('s')
             tk = x.get('tickers') or []
             if isinstance(tk, str): tk = re.findall(r"'([^']+)'", tk)
             st = [{'name': s.upper()} for s in tk if s]

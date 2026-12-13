@@ -42,7 +42,17 @@ def fin(t, key):
 
 
 def main():
-    F = pd.read_parquet('data/news/pr_llm/earnings_haiku55/facts_growth.parquet')
+    global TIERS
+    import argparse
+    ap = argparse.ArgumentParser()
+    # §36 (2026-12-13): --nw = the NewsWare history (its tape events + the raw earnings facts; the financials cache is shared)
+    ap.add_argument('--nw', action='store_true'); a = ap.parse_args()
+    out = 'data/news/pr_study/sales_breakout_events.parquet'
+    if a.nw:
+        TIERS = {k: v.replace('data/news/pr_study/', 'data/news/pr_study_nw/') for k, v in TIERS.items()}
+        out = 'data/news/pr_study_nw/sales_breakout_events.parquet'
+    F = pd.read_parquet('data/news/pr_llm/nw_earnings_haiku55/facts.parquet' if a.nw else 'data/news/pr_llm/earnings_haiku55/facts_growth.parquet')
+    F['id'] = F.id.astype(str)
     F = F[F.period_type.isin(['quarter', 'preliminary_quarter']) & (F.currency == 'USD') & (F.revenue > 0)]
     E = pd.concat([pd.read_parquet(f).assign(tier=k) for k, f in TIERS.items()], ignore_index=True); E['id'] = E.id.astype(str)
     E = E[[c for c in E.columns if c not in F.columns or c == 'id']].merge(F, on='id', how='inner')
@@ -68,7 +78,7 @@ def main():
         cl.append(g[['id', 'ticker']].merge(x, on='ticker', how='left')[['id', 'c16']])
     E = E.merge(pd.concat(cl, ignore_index=True), on='id', how='left')
     E['to_close'] = (E.c16 / E.f_300 - 1).where(E.f_300.gt(0))
-    E.to_parquet('data/news/pr_study/sales_breakout_events.parquet', index=False)
+    E.to_parquet(out, index=False)
 
     def summ(g):
         d = dict(n=len(g))

@@ -9,6 +9,10 @@ masked — the counterparty's name ("Walmart", "Merck") is part of the informati
 cannot hide them all. The tagged tickers are given; the model assigns each a ROLE and extracts the deal / readout facts.
 ⚠ Lookahead: an unmasked large company can be recognised — the facts are stated in the text; no judgement fields here.
     cd research && ~/venvs/vllm/bin/python scripts/news/pr_llm_multi_batch.py inputs|count|submit|status|collect
+--nw (2026-12-14, §39): the NewsWare years (pr_study_nw/events + nwbz/pr) → data/news/pr_llm/nw_multi_haiku55. NewsWare
+tags ~7× more multi-ticker releases (104,769 in 2.2 years), so only the M&A-looking ones go in: an M&A word in the title
+or "per share in cash" in the body (recall on the Benzinga year's 110 definitive cash target releases: 90 %, and all 11
+misses are follow-ups — votes, earnings, spam — not announcements; 13 % of releases pass).
 """
 import argparse, glob, json, os, sys, time
 sys.path.insert(0, 'scripts/news')
@@ -54,21 +58,31 @@ SYSTEM = ("You read a corporate press release that names several listed companie
           "consideration. summary: one short factual sentence.")
 
 
-def inputs():
+MA_TITLE = r'acqui|merger|merge\b|bought|buyout|taken? private|go(ing)? private|tender offer|combin|purchase|definitive agreement'
+MA_BODY = r'per share in cash|in cash per share|cash per share|per share, in cash|per ordinary share in cash|per ads in cash'
+
+
+def inputs(nw=False):
+    import re
     import pr_tape_report as R, zstandard
     from pr_llm_sample import clean, body_cut
+    study, src = ('data/news/pr_study_nw', 'data/news/nwbz/pr') if nw else ('data/news/pr_study', 'data/news/benzinga/pr')
     ev = pd.concat([pd.read_parquet(f, columns=['id', 'ticker', 'title', 'n_tickers', 'day']) for f in
-                    sorted(glob.glob('data/news/pr_study/events/*.parquet'))], ignore_index=True)
+                    sorted(glob.glob(f'{study}/events/*.parquet'))], ignore_index=True)
     ev = ev[ev.n_tickers.between(2, 5) & ~ev.title.str.contains(R.AD, regex=True, na=False)]
     want = set(ev.id)
     rows, dz = {}, zstandard.ZstdDecompressor()
-    for f in sorted(glob.glob('data/news/benzinga/pr/*.jsonl.zst')):
+    for f in sorted(glob.glob(f'{src}/*.jsonl.zst')):
         for line in dz.decompress(open(f, 'rb').read(), max_output_size=2 ** 31).decode().split('\n'):
             if not line: continue
             x = json.loads(line)
             if x['id'] in want and x['id'] not in rows:
                 rows[x['id']] = (x['title'], [s.get('name') for s in x.get('stocks', [])], body_cut(clean(x.get('body') or ''))[:12000])
     d = pd.DataFrame([dict(id=str(k), title=v[0], tickers=','.join(t for t in v[1] if t), text=v[2]) for k, v in rows.items()])
+    if nw:
+        n0 = len(d)
+        d = d[d.title.str.contains(MA_TITLE, case=False, regex=True) | d.text.str.contains(MA_BODY, case=False, regex=True)]
+        print(f'M&A prefilter: {len(d)} of {n0}')
     d.to_parquet(os.path.join(OUT, 'input.parquet'), index=False)
     print(f'{len(d)} multi-ticker releases -> {OUT}/input.parquet; text chars median {d.text.str.len().median():.0f}, '
           f'total {d.text.str.len().sum() / 1e6:.1f}M')
@@ -83,13 +97,16 @@ def params(r):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('cmd', choices=['inputs', 'count', 'submit', 'status', 'collect']); a = ap.parse_args()
+    global OUT
+    ap = argparse.ArgumentParser(); ap.add_argument('cmd', choices=['inputs', 'count', 'submit', 'status', 'collect'])
+    ap.add_argument('--nw', action='store_true'); a = ap.parse_args()
+    if a.nw: OUT = 'data/news/pr_llm/nw_multi_haiku55'
     os.makedirs(OUT, exist_ok=True)
-    if a.cmd == 'inputs': inputs(); return
+    if a.cmd == 'inputs': inputs(a.nw); return
     import anthropic
     c = anthropic.Anthropic()
     f = os.path.join(OUT, 'batches.json'); st = json.load(open(f)) if os.path.exists(f) else []
-    d = pd.read_parquet(os.path.join(OUT, 'input.parquet')) if os.path.exists(os.path.join(OUT, 'input.parquet')) else inputs()
+    d = pd.read_parquet(os.path.join(OUT, 'input.parquet')) if os.path.exists(os.path.join(OUT, 'input.parquet')) else inputs(a.nw)
     if a.cmd == 'count':
         s = d.sample(min(60, len(d)), random_state=1); n = []
         for r in s.itertuples():

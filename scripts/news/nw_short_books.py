@@ -38,15 +38,18 @@ E['borrowable'] = E.avail >= 5000 / E.p_0
 S = ld('data/news/pr_fill_nw/sim.parquet')
 S['id'] = S.id.astype(str)
 d = S.merge(pd.read_parquet('data/news/pr_fill_nw/short_ssr.parquet')[['id', 'ssr']].assign(id=lambda x: x.id.astype(str)), on='id') \
-     .merge(E[['id', 'sig', 'borrowable', 'avail', 'fee', 'status', 'p_0', 'title']], on='id').reset_index(drop=True)
+     .merge(E[['id', 'sig', 'borrowable', 'avail', 'fee', 'status', 'p_0', 'title', 'wire', 'eff_discount']], on='id').reset_index(drop=True)
 r = ssr_ib(d, 'take|500bp', 'peg inside 300s|500bp', X)
-for c in ('sig', 'borrowable', 'day', 's', 'ssr', 'status', 'ticker', 'title'):
+for c in ('sig', 'borrowable', 'day', 's', 'ssr', 'status', 'ticker', 'title', 'wire', 'eff_discount', 'id'):
     r[c] = d[c].values
 r = r[r.f.astype(bool)].reset_index(drop=True)
 p = r.s
 req = np.where(p <= 2.5, 2.5 / p, np.where(p <= 5, 1.0, np.where(p <= 16.67, 5.0 / p, 0.315)))
 r['w50'] = np.minimum(1.0, 50000 / (5000 * req))
 r['yr'] = r.day.str[:4]
+# §36b: NewsWare's PR Newswire / Newsfile receipts lag the wire by 15-80 s (late entries); BW / Globe / Accesswire are
+# clean in 2023-24 and slightly late in 2025
+r['clock'] = np.where(r.wire.isin(['PRNewswire', 'Newsfile']), 'PRN / Newsfile (late)', 'BW / Globe / Accesswire')
 r['band'] = pd.cut(p, [0, 0.05, 0.10, 0.20, 0.50, 1, 2.5, 1e9], right=False, labels=['<5c', '5-10c', '10-20c', '20-50c', '50c-1', '1-2.5', '>2.5'])
 YRS = (pd.to_datetime(r.day).max() - pd.to_datetime(r.day).min()).days / 365.25
 
@@ -59,11 +62,13 @@ def agg(t, w=None):
                           win=f'{(x > 0).mean() * 100:.0f}%'))
 
 
-print('# The reverse-split and hard-delisting shorts on NewsWare 2023-09 → 2025-11 (out of sample)\n')
+print('# The reverse-split, hard-delisting and deep-discount offering shorts on NewsWare 2023-09 → 2025-11 (out of sample)\n')
 print(f'{len(d)} events simulated, {len(r)} filled ({YRS:.2f} yr: {r.day.min()} → {r.day.max()}); SSR on at {r.ssr.mean() * 100:.0f} % of fills; '
       f'borrow status {r.status.value_counts().to_dict()}.\n')
-for sig in ('reverse_split', 'delisting_hard'):
-    x = r[r.sig == sig]; xb = x[x.borrowable]
+r['book'] = np.select([r.sig.ne('offering_priced'), r.eff_discount <= -0.3, r.eff_discount > -0.1],
+                      [r.sig, 'offering eff ≤ −30 %', 'offering mild > −10 % (control)'], 'offering other')
+for sig in ('reverse_split', 'delisting_hard', 'offering eff ≤ −30 %', 'offering mild > −10 % (control)'):
+    x = r[r.book == sig]; xb = x[x.borrowable]
     print(f'## {sig}\n')
     T = pd.DataFrame({'all filled, \\$5k': agg(x), 'borrowable, \\$5k': agg(xb), 'borrowable, \\$50k margin': agg(xb, xb.w50.values),
                       'borrowable, ≥ 5c, \\$50k margin': agg(xb[xb.s >= 0.05], xb[xb.s >= 0.05].w50.values)}).T
@@ -71,6 +76,8 @@ for sig in ('reverse_split', 'delisting_hard'):
     print(T.to_markdown(), '\n')
     print('By year (borrowable, \\$5k):\n')
     print(xb.groupby('yr').apply(agg, include_groups=False).to_markdown(), '\n')
+    print('By clock quality (borrowable, \\$5k) — the late wires understate:\n')
+    print(xb.groupby(['clock', np.where(xb.yr == '2025', '2025', '2023-24')]).apply(agg, include_groups=False).to_markdown(), '\n')
     print('By price band (borrowable, \\$5k):\n')
     print(xb.groupby('band', observed=True).apply(agg, include_groups=False).to_markdown(), '\n')
 r.to_parquet('data/news/pr_fill_nw/book.parquet', index=False)

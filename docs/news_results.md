@@ -2615,3 +2615,355 @@ By year (\$5k): 2023 (Sep-Dec) 0.83 · 2024 1.84 · 2025 3.34 · Benzinga year 2
 loses in both). → **The wire reverse-split short holds out of sample** (user: "we'll trade reverse splits on the wire").
 HARD delisting (§25 title rule, written after reading the Benzinga titles): 41 borrowable fills, PF 1.55, **0.74 w/o top 3**,
 2024 PF 0.65 → fails out of sample; with the EDGAR delisting book (§28j, 1.31 w/o top 3) the delisting short is dropped.
+
+### §36b NewsWare's older stamps vs the tape — my rounding was 1 s late; PR Newswire is genuinely late; books rerun (2026-12-13)
+
+User: "We need to make sure that the older Newsware data has accurate timestamps." `scripts/news/newsware_stamp_check.py` →
+`data/news/newsware/stamp_check.md`: releases with |ln p_300 / p_m60| ≥ 10 %, single ticker, no law-firm ads; a LATE stamp
+shows as a move in the 10 s BEFORE it (reference: the Benzinga year, ≈ 1 %).
+- **First pass: 21-32 % of BW / Globe reactions "jumped before the stamp"** — an artifact of §36's conversion: receipt was
+  rounded UP to the next second, so the 1 s bar of the receipt second (where the reaction starts: first 3 % move at
+  exactly −1 s in 4 of 8 sampled releases) counted as before, and every entry was 1 s late. Fixed: FLOOR to the second
+  (Benzinga's convention); the rounded-up outputs are kept as data/news/pr_study_nw_ceil, pr_fill_nw_ceil.
+- **After the fix**, jump in the 10 s before the stamp: Business Wire 2 / 1 / 12 % (2023 / 2024 / 2025), GlobeNewswire
+  2 / 2 / 8 %, Accesswire 18 % (11) / 12 %, **PR Newswire 39 / 39 / 22 %**, Newsfile (2025) 18 %. NewsWare's archive
+  stamps PR Newswire with a whole-minute publicationTime and a receipt 15-80 s later (median 15-20 s 2023-24, 40-80 s
+  2025); BW / Globe receipts are 0.1-0.2 s after publication until 2025-H2 (BW p90 4.6 s). → BW / Globe / Accesswire
+  2023-24 are as clean as the Benzinga year; 2025 is slightly late everywhere; PR Newswire / Newsfile are LATE
+  (entries after the move — they understate).
+
+**The books rerun on the floored stamps** (`nw_short_books.py`, fresh fill cache; borrow 235 → 949 units left), plus the
+§17 deep-discount offering short (all tiers, effective discount as pr_dilution.py) and its mild control:
+
+| book (borrowable, \$5k unless noted) | fills (2.2 yr) | PF (w/o top 3) | \$/yr | by year | clean wires 2023-24 / 2025 |
+|---|---|---|---|---|---|
+| reverse split | 268 | 2.39 (2.16) | 17,286 | 2023 0.76 · 2024 2.21 · 2025 4.22 | 1.46 (1.13) / 5.08 |
+| … \$50k margin, ≥ 5c | 255 | 1.92 (1.68) | 9,413 | | |
+| hard delisting | 43 | 1.73 (**0.91**) | 3,040 | 2024 0.62 | 1.02 / 2.80 |
+| **deep-discount offering, eff ≤ −30 %** | **55** | **2.98 (2.06)** | **9,468** | 2023 inf (5) · 2024 8.64 · 2025 1.75 (0.94 w/o 3) | 10.73 / 1.71 |
+| … all filled, ignoring borrow | 124 | 3.05 (2.66) | 22,858 | | |
+| CONTROL mild offering, eff > −10 % | 331 | **0.15** | −53,775 | every year ≤ 0.25 | 0.08 / 0.22 |
+
+- Reverse split: the 1 s fix lifts it (PF 2.10 → 2.39; \$50k margin \$7.7k → \$9.4k/yr). It strengthens over time — the
+  clean-wire 2023-24 part is only PF 1.46 (1.13 w/o top 3); the recent years carry it.
+- Hard delisting: still fails (0.91 w/o top 3, 2024 loses) — stays dropped.
+- **Deep-discount offering short holds out of sample** (PF 2.98 on 55 borrowable fills; Benzinga year 4.34 on 38), but
+  2025 is weak (1.75, 0.94 w/o top 3); borrow halves the book (124 → 55). Mostly ≥ \$1 names, so margin does not bind.
+- The MILD offering is the opposite trade: shorting it loses 7.4 % of value in 30 min on 331 fills (PF 0.15, every year,
+  every price band) — the §17 squeeze. ⚠ A short-side fill model says nothing direct about a LONG's fills (the short
+  sells into strength); untested as a long.
+
+## §37 The MILD-DISCOUNT OFFERING as a LONG — no: both sides lose to the spread (2026-12-13)
+
+User: "It's very surprising that mild offering longs could have an edge … It could be just the system paying the spread in
+thin stocks though." `scripts/news/mild_offering_long.py` → `data/news/pr_fill_mildlong/report.md`: 1,144 mild offerings
+(effective discount > −10 %, all tiers; NewsWare 787 floored + Benzinga 357; 83 % premarket), pr_fill_sim.py --side long,
+\$5k, exit step30 fb300, IBKR fees.
+
+| entry | fills | gross move | PF (w/o top 3) | win |
+|---|---|---|---|---|
+| take ≤ +5 % | 772 | −4.2 % | 0.35 (0.29) | 30 % |
+| step 3 s ≤ +5 % | 652 | −5.0 % | 0.31 | 38 % |
+| join touch 300 s | 480 | −6.3 % | 0.23 | 40 % |
+| peg inside 300 s | 953 | −5.5 % | 0.27 | 27 % |
+
+Every year (0.22-0.41), both eras and every clock lose; only the liquid end is flat (> \$100M ADV PF 2.5 on 32 fills;
+≥ \$5 near break-even). The stock itself barely moves (last print +5 s → +30 min: median 0.00 %, mean −1.0 %); the median
+spread at the signal is **440 bp**. So §36b's "short the mild offering loses 7.4 %" was NOT a squeeze — the short and the
+long both pay a ~4-7 % round trip in thin premarket names (spread + adverse selection: a resting order fills when the
+price goes against it). The user's hypothesis holds; no system.
+
+### §36c A STOP for the deep-discount offering short — the pre-release high is too tight; a wide +20-30 % stop caps the tail for free (2026-12-13)
+
+User (after the SBET chart): "Maybe we could put in a stop at the other side of the range just so to avoid this happening
+again. I want to see the chart of this." `scripts/news/news_trade_chart.py` → `data/news/charts/SBET_2025-05-27.html`:
+prev day \$3.63-7.24; the stock had ALREADY run \$6.71 → \$12.34 premarket before the 08:00 release; short at \$11.62
+(+3 s); day high \$53.11. `scripts/news/offering_short_stop.py` → `data/news/pr_fill_nw/offering_stop.md`: the 93
+borrowable eff ≤ −30 % shorts of both eras (NewsWare 55 + Benzinga 38); a bar's vwap above the stop → cover at the NEXT
+bar's vwap × 1.01.
+
+| stop | \$ | PF (w/o top 3) | worst | stopped |
+|---|---|---|---|---|
+| none | 40,799 | 3.47 (2.88) | −5,084 | 0 |
+| above the pre-release high | 36,064 | 3.24 (2.66) | −2,067 | 16 |
+| … never closer than +5 % | 37,249 | 3.37 (2.77) | −2,067 | 13 |
+| entry +10 % | 33,567 | 3.10 (2.52) | −1,306 | 25 |
+| **entry +20 %** | **41,800** | **3.84 (3.18)** | **−1,662** | 10 |
+| entry +30 % | 41,467 | 3.68 (3.05) | −2,067 | 5 |
+
+The pre-high stop saves SBET (−5,084 → −555) but stops winners that poke above the premarket high and then fade (BNED
++3,505 → −570, AMBR, MMA, XAIR): −\$4.7k, worse in 2024 / 2026. A wide fixed stop (+20-30 %) caps the squeeze tail at no
+cost (+\$1.0k, worst −1,662). ⚠ Chosen from three widths on 93 trades — "a wide ~20-30 % stop", not a tuned number; a
+stop cover must TAKE (the agreed stop / halt exception to the no-taker rule).
+
+**§36c follow-up — stops anchored to the MARKET, not to our entry** (user: "the entry +20% price will be different live …
+once vendor news lag and LLM service lags start to hit. It'd be better to have a more objective measure … a certain % above
+the high, or it closes above the high on record volume, or it spends a certain amount of time above the high"). H = the
+day's high before the release; H2 = the high KNOWN at the entry (max of H and the release → fill high; BNED was entered
+above H). Record volume = a 1-minute block bar that out-trades every earlier minute since the release (the wave-stop rule).
+
+| stop | \$ | PF (w/o top 3) | worst | stopped |
+|---|---|---|---|---|
+| none | 40,799 | 3.47 (2.88) | −5,084 | 0 |
+| H +5 % / +10 % / +20 % | 38,041 / 38,884 / 38,078 | 3.48 / 3.68 / 3.48 | −2,282 | 9 / 6 / 4 |
+| above H for 30 / 60 / 120 s | 39,141 / 36,342 / 39,119 | 3.75 / 3.14 / 3.20 | −2,282 / −2,666 / −6,058 | 9 / 9 / 7 |
+| minute closes above H | 38,722 | 3.64 (3.01) | −2,282 | 10 |
+| minute closes above H on record volume | 39,615 | 3.87 (3.20) | −2,282 | 6 |
+| **H2 +10 %** | **41,998** | **3.82 (3.16)** | −2,282 | 5 |
+| H2 +5 % | 36,731 | 3.21 | −2,282 | 8 |
+| minute closes above H2 (on record volume) | 37,660 (38,553) | 3.40 (3.60) | −2,282 | 10 (6) |
+| (entry +20 %, for reference) | 41,800 | 3.84 (3.18) | −1,662 | 10 |
+
+Every market-anchored stop cuts SBET (−5,084 → −0.8-0.9k); between them the differences are ±\$2-3k = one or two trades
+(BNED +3,505 kept only by H2 +10 %; MMA, XAIR, CLDI) — not separable on 93 trades. H2 +10 % (10 % above the high known
+when we enter) is the simplest objective rule and the best number; "a minute closes above H on record volume" is the
+consistent alternative with the wave stop. Holding above H for 120 s is too slow (worst −6,058).
+
+**§36c follow-up 2 — the worst trade, and a lag-free CAP.** Under H2 +10 % the worst is ELOG 2026-11-19 (−\$2,282; chart
+`data/news/charts/ELOG_2026-11-19.html`): offering at \$0.36 vs \$0.99 (−64 %), the stock fell to \$0.67 in 10 s, SSR on →
+peg short 7,194 at \$0.671, back to \$0.99 by the 30-min cover (day high \$1.31). H2 was the pre-gap \$0.99, so the stop
+sat at \$1.09 = +63 % from the entry and never fired (ADV \$208k, 720 bp spread, one print before the release). User: "Do
+we have the wire timestamp … We could try anchoring the stop to that." NewsWare's publicationTime is the wire's stamp but
+mostly whole-minute (BW always, PRN in the archive, Globe ~75 %), and BW / Globe receipt is 0.1-0.2 s after it — the
+backtest's t0 already is the wire time. What the wire time gives is a LAG-FREE reference price: ref10 = the last print 10 s
+after the release (the same live and in the backtest, whatever our feed / LLM lag).
+
+| stop = min(H2 × 1.10, cap) | \$ | PF (w/o top 3) | worst | stopped |
+|---|---|---|---|---|
+| no cap (H2 +10 %) | 41,998 | 3.82 (3.16) | −2,282 (ELOG) | 5 |
+| cap ref10 +20 % | 35,354 | 3.27 (2.67) | −1,682 | 13 |
+| **cap ref10 +25 %** | **42,482** | **3.92 (3.24)** | **−1,682** (MMA, MOVE) | 9 |
+| cap ref10 +30 % | 42,359 | 3.88 (3.21) | −2,067 | 8 |
+| cap entry +25 % (lag-dependent) | 42,414 | 3.93 (3.26) | −1,662 | 8 |
+
+→ The candidate spec: **cover when a print exceeds min(1.10 × the high known at entry, 1.25 × the last print 10 s after the
+wire release)**, armed at once, marketable. ELOG −2,282 → −609; SBET −5,084 → −948. ⚠ 93 trades, three cap widths tried.
+
+### §36d The REST of the press-release book on NewsWare 2023-09 → 2025-11 (2026-12-13)
+
+`scripts/news/nw_book_rest.py` → `data/news/pr_fill_nw/book_rest.md`; rules as the Benzinga-year books (pr_book_ibkr_fees.py),
+\$5k, signal + 3 s, IBKR fees; events from pr_study_nw (floored stamps) + the NewsWare earnings pass; sales history from
+Massive income statements (`pr_sales_breakout.py --nw`, statements filed before the release). Guidance-short borrow NOT
+fetched (98-99 % borrowable in the Benzinga year, fee ≈ 0.3 %; saves ~474 IBorrowDesk units).
+
+| book | NewsWare 2.2 yr: fills · \$/yr · PF (w/o top 3) | by year | clean wires | Benzinga year |
+|---|---|---|---|---|
+| guidance-lowered short (all tiers) | 309 · 10,586 · 1.91 (1.77) | 2023 1.34 · 2024 3.04 · 2025 1.41 | 2.32 (2.11) | 137 · 20,129 · 5.41 (4.53) |
+| … \$20-100M tier | 93 · — · 3.46 (2.82) | | | |
+| contract long (premarket, \$20-100M) | 171 · 4,831 · 2.78 (2.05) | 2023 0.16 · 2024 1.64 (0.83) · 2025 5.19 | 2.99 (2.10) | 117 · 16,179 · 4.68 (2.83) |
+| sales breakout long (≥ 20 %, \$20-100M) | 195 · 1,452 · 1.13 (**0.93**) | 2024 0.98 | 1.08 | 67 · 7,772 · 2.85 (2.10) |
+
+- Guidance-lowered short holds out of sample, at about a third of the Benzinga year's strength; the \$20-100M tier is the
+  best (3.46). Contract long holds overall but is a 2025-26 phenomenon (2024 PF 0.83 w/o top 3). Sales breakout fails
+  (0.93 w/o top 3; every tier together PF 0.90) → dropped.
+
+**The book after §36 (out of sample 2023-09 → 2025-11, IBKR fees):** reverse-split short (wire) ✅ · deep-discount offering
+short ✅ (with the §36c stop) · guidance-lowered short ✅ (weaker) · contract long ✅ (recent years) · 13D take-private
+long ✅ (EDGAR, §29) — dropped: hard delisting, sales breakout, mild-offering long, EDGAR reverse split / delisting.
+
+**§36d follow-up — the sales breakout at the USER's original 50 % line survives** (user: "Did you look at the 20-100m volume
+ones specifically?"). The 195 fills above were the \$20-100M tier at the ≥ 20 % line the Benzinga-year book used (set after a
+first look). Within \$20-100M by breakout: 20-35 % PF 0.76 (91) · 35-50 % 0.68 (41) · **50-100 % 3.96 (31) · ≥ 100 % 2.28
+(32)**. The user's PRE-SPECIFIED threshold (2026-11-29: "if sales exceed the last 4 quarters by 50% or more"):
+
+| \$20-100M, breakout ≥ 50 % | fills | \$ | PF (w/o top 3) | win |
+|---|---|---|---|---|
+| NewsWare 2023-09 → 2025-11 | 63 | 8,423 | 2.97 (1.86) | 59 % |
+| Benzinga 2025-11 → 2026-11 | 29 | 3,051 | 2.39 (1.28) | 52 % |
+
+→ Keep the sales breakout at ≥ 50 % (≈ 29 fills / yr, ≈ \$3.7k / yr at \$5k); the ≥ 20 % version is dropped. Small and
+thin without its top trades — a satellite. By session the premarket ones are better (1.88 vs post 1.02 on the ≥ 20 % set).
+
+### §36f Do the OTHER books need a stop? Only the reverse split has a tail, and every stop that catches it costs (2026-12-13)
+
+User: "Do any of the other setups require stops besides the deep discount offerings?" `scripts/news/stops_all_books.py` →
+`data/news/pr_fill_nw/stops_all_books.md`: each kept book, both eras, its own rules, with §36c's lag-free capped stop
+(shorts: above min(1.10 × H2, 1.25 × ref10); longs mirrored: below max(0.90 × L2, 0.75 × ref10)), exit at the next bar ∓ 1 %.
+
+| book (both eras, \$5k) | fills | no stop: \$ · PF (w/o 3) · worst | capped stop: \$ · PF · worst · stopped |
+|---|---|---|---|
+| reverse-split short | 480 | 65,124 · 2.38 (2.25) · **−6,489** (PIXY 2023-09-26) | 57,202 · 2.08 · −2,460 · 25 |
+| guidance-lowered short | 446 | 43,431 · 2.44 (2.30) · −2,136 | 44,196 · 2.51 · −1,864 · 13 |
+| contract long | 288 | 26,787 · 3.59 (2.80) · −633 | identical — never fires |
+| sales breakout long (≥ 50 %) | 92 | 11,475 · 2.77 (2.04) · −528 | 10,495 · 2.41 · −741 · 5 |
+| 13D take-private long | 43 | 10,574 · 4.92 (2.84) · −659 | identical — never fires |
+
+Reverse split, wider stops: ref10 × 1.4 → 62,266 (worst −3,152, 8 stopped); × 1.6 → 63,519 (−4,065); × 2.0 → 66,598 (−5,015, 1
+stopped); min(1.25 H2, 1.5 ref10) → 58,124 (−2,967). → The longs have no tail (worst ≈ −\$650 on \$5k) — no stop. Guidance
+short: the stop is neutral-positive (+\$0.8k) — optional. Reverse split: a real tail (PIXY −\$6.5k, ISUN −\$3.4k) but its
+squeezes come back often enough that every catching stop costs \$1.6-8k (insurance, the user's call); live it is
+margin-sized (sub-\$1 names get a fraction of \$5k), which shrinks the dollar tail.
+
+**§36f decision (user 2026-12-13): the reverse-split short gets the +40 % stop.** Live spec for both stops (user: "By 10s
+after release, do you mean the wire timestamp (truncated to the minute) + 10 seconds?" — no): release second = the second
+our FEED received the release (RTPR / NewsWare receipt, floored; the backtest's NewsWare clock — for Business Wire usually
+the wire's minute, for Globe / mid-minute releases the actual second), never the LLM's or our fill's time; ref10 = the last
+print before release + 10 s, from the tape. ref10 is unknown until + 10 s, so its part is armed then (re-checked: same
+results — every stop fired after + 10 s):
+- reverse-split short: cover (marketable) at the first print > 1.40 × ref10, armed at release + 10 s; nothing before.
+  65,124 → 62,266 (both eras), worst −6,489 → −3,152, 8 of 480 stopped.
+- deep-discount offering short: from the entry, > 1.10 × H2; from release + 10 s, > min(1.10 × H2, 1.25 × ref10).
+
+**§36d follow-up 2 — GUIDANCE RAISED on the NewsWare years** (user: "the sales breakouts >= 20% that worked also had raised
+guidance … We need to test this on the Newsware book as well" — §10's "\$20-100M, ≥ 20 % and guidance raised": 22 fills,
+\$6,048, PF 16.2, win 86 %). \$20-100M, fills · PF (w/o top 3):
+
+| | NewsWare 2023-09 → 2025-11 | Benzinga year |
+|---|---|---|
+| ≥ 20 %, any guidance | 195 · 1.13 (0.93) | 67 · 2.85 (2.10) |
+| **≥ 20 %, guidance raised** | **72 · 1.57 (1.20)** | 22 · 15.84 (8.42) |
+| ≥ 20 %, not raised | 123 · 0.93 (0.65) | 45 · 1.46 (0.88) |
+| 20-50 %, raised | 53 · 1.29 (0.86) | 15 · 597 (140) |
+| **≥ 50 %, any guidance** | **63 · 2.97 (1.86)** | 29 · 2.39 (1.28) |
+| ≥ 50 %, raised | 19 · 2.39 (1.07) | 7 · 8.04 (1.96) |
+
+Raised guidance does separate the ≥ 20 % book in both eras (not-raised ≈ break-even), but out of sample it is PF 1.57, not
+16 — the Benzinga year's 22 were an exceptional run, and the 20-50 % raised trades are weak (0.86 w/o top 3). At ≥ 50 %
+"raised" adds nothing out of sample (2.39 vs 2.97). → The rule stays breakout ≥ 50 %, any guidance.
+
+## §38 The sales breakout as a SWING long — Bonde's "earnings acceleration" holds when the day-0 reaction confirms it (2026-12-13)
+
+User: "How these trades perform not just 30m after the breakout, but up to several days after … potential swing longs. I
+know that Pradeep Bonde teaches that earnings acceleration leads to explosive moves, so we should test that."
+`scripts/news/sales_breakout_swing.py` → `data/news/pr_study/sales_breakout_swing.md`: 12,489 quarterly USD earnings releases
+with 4 prior filed quarters, both eras (NewsWare 8,674 + Benzinga 3,815, 2023-09 → 2026-10); day 0 = the first regular
+close after the release; long from day 0's close to the close of day +h; daily_adjusted (causal) close × n; no costs.
+EP = Bonde's episodic pivot: day 0 up ≥ 10 % on ≥ 3× the prior 20-day volume. Cells: mean / median (share up).
+
+| | n | +5 d | +10 d | +20 d |
+|---|---|---|---|---|
+| every release (the base drift) | 12,489 | +0.6 / +0.2 (52 %) | +1.3 / +0.6 (53 %) | +2.4 / +1.2 (55 %) |
+| \$20-100M, breakout ≥ 50 % (any reaction) | 247 | | +2.0 | +3.7 |
+| EP, NO breakout (revenue below the 4-quarter max) | 614 | +0.1 / −0.6 (47 %) | +0.4 / −0.7 (48 %) | +3.2 / +0.4 (51 %) |
+| EP & breakout 20-50 % | 248 | +1.4 / +1.8 (59 %) | +2.5 / +2.6 (60 %) | +5.4 / +3.8 (61 %) |
+| **EP & breakout ≥ 50 %** | **143** | **+2.4 / +2.6 (58 %)** | **+5.2 / +5.0 (62 %)** | **+7.9 / +3.4 (62 %)** |
+| breakout ≥ 50 % & guidance raised | 184 | +1.9 / +1.3 (57 %) | +4.3 / +2.6 (59 %) | +7.8 / +4.2 (62 %) |
+
+By year, EP & breakout ≥ 50 % vs the base drift at +20 d (mean): 2023 +23.3 vs +9.5 (9 trades) · 2024 +7.8 vs +2.6 · 2025 +8.1
+vs +2.2 · 2026 +1.8 vs +0.1 (median −2.5 %, the Benzinga year). By tier: \$20-100M +3.7 / +4.7 · < \$20M +10.0 / +2.8 · > \$100M
++9.9 / +6.3.
+- A strong reaction WITHOUT a sales breakout drifts like any release; a breakout without a reaction drifts a little; both
+  together run +5 % in 10 days and ~+8 % in 20 (≈ +3-6 % over the base drift in 2024-25). Bonde's thesis holds in that form.
+- ⚠ 2026 is weak (+1.8 % at 20 d, median −2.5 %); means run above medians (a few big runners); no costs, no stops, no sizing
+  or overlap model yet — a candidate for the multi-day book (with SpringFlyer / HighFlyer / the death-spiral short), not a
+  system yet. The EP thresholds (10 %, 3×) were set once, not tuned.
+
+### §36g SSR fixed to REGULAR-HOURS triggers; the RTH offering short at ≥ 10 % (2026-12-14)
+
+User 2026-12-14: "does the SSR apply outside of RTH?" — per the SEC Rule 201 FAQ the circuit breaker can only be
+TRIGGERED by regular-hours prices (10 % under the prior close); once triggered it applies for the rest of the day and the
+whole next day, pre-market and after-hours included. `pr_ssr_state.py` counted every print from 04:00 (and the previous
+day's after-hours) as a trigger, so premarket shorts down 10 %+ were wrongly marked SSR and forced onto the maker peg.
+Fixed (09:30-16:00 prints only, today and the carried day); the old files kept as `*_ssr_v1.parquet`. SSR at the signal:
+reverse splits (Benzinga year) 46 % → 29 %, offerings 21.5 %, NewsWare shorts 21.6 %.
+`scripts/news/ssr_rth_fix_books.py` → `data/news/pr_fill_nw/ssr_rth_fix.md` (same sims and rules, IBKR fees, \$5k):
+
+| book | old SSR: fills · SSR on · \$ · PF (w/o top 3) | fixed SSR |
+|---|---|---|
+| reverse split, Benzinga year | 212 · 44 % · 27,027 · 2.37 (2.15) | 207 · 25 % · **30,775 · 3.11 (2.81)** |
+| reverse split, NewsWare | 268 · 34 % · 38,097 · 2.39 (2.16) | 265 · 22 % · **41,990 · 2.60 (2.35)** |
+| offering ≤ −30 %, Benzinga year | 38 · 61 % · 19,932 · 4.34 (3.00) | 37 · 27 % · 19,662 · 4.93 (3.32) |
+| offering ≤ −30 %, NewsWare | 55 · 51 % · 20,867 · 2.98 (2.06) | 52 · 27 % · 20,253 · 3.18 (2.14) |
+| offering −10..−30 % RTH, Benzinga year | 8 · 3,365 · 7.80 (1.36) | 8 · 3,349 · 7.77 (1.36) |
+| offering −10..−30 % RTH, NewsWare | 15 · 5,009 · 3.59 (1.20) | 15 · 5,243 · 4.08 (1.40) |
+
+- The fix helps the reverse-split short most (+10-14 % \$, PF up in both eras): its premarket signals can hit the bid.
+  The offering short barely moves (its gains come from the regular-hours deals, where SSR was right before).
+- The guidance-lowered short is unaffected: its rule is a maker ratchet in every state (legal under SSR).
+- By session (NewsWare, fixed): the reverse split is a PREMARKET trade — pre \$38.3k (PF 6.86, 141), RTH \$2.2k (1.24, 58),
+  post \$1.5k (1.14, 66). The deep-discount offering is the reverse — RTH \$8.0k (PF 61, 11), pre \$3.0k (1.34, 25).
+
+**The middle discount bucket (−10 % … −30 %) by session** (user: "How does this bucket do outside of RTH? Also, should
+we trade it during RTH?"): premarket NewsWare 81 fills +\$2.4k (PF 1.16) / Benzinga 64 fills −\$1.3k (0.90); after hours
+−\$8.6k / −\$0.4k; **regular hours 15 fills +\$5.2k (PF 4.08) / 8 fills +\$3.3k (7.77)**. Unknown-discount rows are mostly
+non-offerings (a strategic investment, a debut) and lost in RTH on NewsWare (−\$2.2k) — excluded.
+**Rule: in regular hours short at eff. discount ≤ −10 %; outside regular hours keep ≤ −30 %.** ~7 extra trades a year,
+~\$2.6k; the 10 % line was set after looking, but it holds in both eras.
+
+### §39 The CASH TAKEOVER long out of sample — holds: buy when ≥ 10 % of the gap to the deal price is left (2026-12-14)
+
+User 2026-12-13: "Let's not forget the cash offer longs from the Benzinga book, we need to verify those in the Newsware
+book as well." §20 built its set inline from the multi-ticker pass only and never fill-simmed it.
+`pr_takeover_events.py --era bz|nw` writes the set down from BOTH label sets: single-ticker releases (the main pass:
+being acquired, a per-share price, definitive) and multi-ticker ones (role target, consideration cash, definitive);
+law-firm spam and follow-up titles out (results, litigation, go-shop, tender commencement, closing, votes); premium ≥ 10 %
+over the last trade; the first release per target in 60 days. NewsWare's multi-ticker releases got their own Haiku pass
+(`pr_llm_multi_batch.py --nw`, prefiltered to 7,382 M&A-looking releases of 104,769 — title M&A word or "per share in
+cash" in the body; recall 90 % on the Benzinga year's definitive cash targets, the misses all follow-ups; \$1.03).
+Sets: Benzinga year 77 announcements (56 single, 21 multi), NewsWare 169 (78 a year); median premium +37 / +42 %;
+~84 % of the premium is priced by +5 s. Model (+5 s → +30 min), gap left ≥ 10 %: Benzinga +16.4 % (12 tradeable, win
+92 %), NewsWare **+24.6 %** (28, win 93 %).
+
+**Real fills** (`pr_fill_sim.py --side long`, signal +3 s, exit step-10 s maker from +30 min, IBKR fees, \$5k; the gap is
+measured at the SIGNAL price, deal / s − 1 — known at the decision; `pr_takeover_fills.py` →
+`data/news/pr_fill_takeover_bz/report.md`). About half the events have no quote at the signal (thin premarket names).
+
+| buy ≤ s + 500 bp (take) | Benzinga year: fills · \$ · per fill · PF (w/o top 3) · win | NewsWare 2.2 yrs |
+|---|---|---|
+| gap ≤ 2 % | 4 · −1,737 · −8.7 % · 0.00 | 6 · −1,058 · −3.5 % · 0.01 |
+| 2-5 % | 2 · −15 | 6 · −520 · −1.7 % · 0.07 |
+| 5-10 % | 3 · +742 · +4.9 % | 10 · +315 · +0.6 % · 1.30 (0.23) |
+| **≥ 10 %** | **15 · +10,151 · +13.5 % · 33.8 (14.2) · 87 %** | **19 · +18,492 · +19.5 % · 63.0 (34.8) · 84 %** |
+
+- **The ≥ 10 % line (§20's) holds out of sample; 5-10 % does not** (PF 0.23 without its top 3 on NewsWare). Rule: buy a
+  fresh cash-takeover target when the deal price is ≥ 10 % above the signal price.
+- Only TAKING works (take1 3 s / the step maker fill about half and miss the runners), as in the 13D take-private long; the
+  +5 % cap stays under the deal price. Below 2 % left the stock sits at the deal and drifts down (arb spread).
+- ~11 trades a year, ~\$9k a year at \$5k (both eras: \$28.6k over 3.2 years); worst trade −\$298. Mostly premarket.
+- Residual noise the title filter misses (GAN "extension", "CFIUS clearance", SGRP "affirms intent", MOR "recommend") —
+  small trades; add "extension|clearance|affirm|recommend" to the follow-up filter in production. The single-ticker
+  schema has no consideration field, so a few stock deals with an implied per-share price may be in (SDIG / Bitfarms).
+
+### §30m The minute-8 fade OUT OF SAMPLE (NewsWare 2023-09 → 2025-11) — holds; the wave stop is a tail guard (2026-12-14)
+
+User 2026-12-14: "Was the testing we did before only on the Benzinga book?" — yes (§30-30l: the labelled Benzinga year).
+`second_wave.py scan data/news/pr_study_nw/llm_tape_events.parquet data/news/second_wave_nw` (same spike / wave rules):
+87,198 thin pre / RTH releases → 1,084 spikes, 476 with a second wave in minutes 4-20; the causal fade (no wave BY minute 8,
+late waves in) = 692 events (83 late waves), short signal at the release + 540 s. Borrow IBorrowDesk acct 2 (121 units, 828
+left; `signals_file_wavefade_nw_signals.parquet` — ⚠ borrow_check names its output after the INPUT file's basename: a first
+run named `borrow_signals.parquet` overwrote the NewsWare short books' file; rebuilt from the shared cache at 0 units and
+the books re-verified identical). `second_wave_nw_fade.py` (stops / report) → `data/news/pr_fill_wavefade_nw/report.md`;
+stop covers `pr_fill_sim.py --side long` → `data/news/pr_fill_wavestop_nw/`. Price ≥ \$1 at the signal, borrowable (65 %),
+maker entries, exit step30 fb300 at +30 min, IBKR fees, \$5k:
+
+| entry | stop / cover | fills | stopped | \$ (2.2 yrs) | \$ / yr | PF (w/o top 3) | win | worst | PF 2023 / 24 / 25 |
+|---|---|---|---|---|---|---|---|---|---|
+| step 5 s ratchet | none | 322 | 0 | 32,192 | 14,753 | 1.72 (1.59) | 63 % | −3,012 | 4.63 / 2.65 / 1.51 |
+| step 5 s ratchet | wave stop, take ≤ +5 % | 322 | 51 | 33,318 | 15,269 | 1.88 (1.73) | 59 % | −1,608 | 2.45 / 2.23 / 1.79 |
+| step 5 s ratchet | **wave stop, 1 s ratchet** | 322 | 50 | **34,371** | **15,751** | **1.94 (1.78)** | 59 % | **−1,577** | 2.70 / 2.26 / 1.84 |
+| join touch 60 s | none | 200 | 0 | 34,027 | 15,594 | 2.74 (2.44) | 70 % | −1,944 | 3.62 / 6.27 / 2.34 |
+| join touch 60 s | wave stop, take | 200 | 42 | 29,523 | 13,530 | 2.54 (2.24) | 64 % | −1,004 | 1.51 / 3.12 / 2.48 |
+| join touch 60 s | wave stop, 1 s ratchet | 200 | 41 | 30,057 | 13,775 | 2.61 (2.30) | 64 % | −1,045 | 1.70 / 3.14 / 2.55 |
+
+- **The fade holds out of sample**: ~\$15k a year at \$5k (Benzinga year: \$21k, PF 1.91 / 2.16 for the same entries),
+  every year positive, PF without the top 3 1.6-2.4.
+- **The wave stop halves the worst trade in every variant**; its P&L effect is mixed (+\$2.2k with the step ratchet,
+  −\$4.0k with join touch) — a tail guard, as §30l concluded, not a source of profit. Keep it.
+- Late waves still lose (−\$16-19k over 2.2 years with the step entry): the jump comes inside the wave minute, before the stop.
+
+### §30n The minute-8 fade on PRICE ACTION ONLY — worse: the news anchor carries the edge (2026-12-14)
+
+User 2026-12-14: "we should try out a price action only version to see if it does better." `price_spike_scan.py` (prep / scan,
+Pool 4, ~5 min) finds the spikes on the 1 s tape alone: every STOCK (data/v2/ticker_types, dated) with prior-20-day dollar
+volume < \$20M (daily_adjusted, as-of), 04:00-16:00, 2023-09 → 2026-11; a spike = a minute that with the next reaches ≥ +10 %
+over the previous traded minute's close with ≥ \$300k traded (previous close ≥ \$0.80, not the 09:30 minute), the first per
+ticker-day; then §30's rules from that minute (no wave by minute 8 → short at +540 s; the wave stop in minutes 9-38). Tagged
+afterwards: a tape-study release (Benzinga / NewsWare, any ticker count) in [T − 180 s, T + 60 s]. `price_spike_report.py` →
+`data/news/price_spike/report.md`. **\$5k-VWAP model, gross (no fees, no fill model, no borrow)**, entry price ≥ \$1:
+
+| spikes (12,763 = 3,967 a year) → fades ≥ \$1 | n / yr | mean | median | win | PF (w/o top 3) | worst |
+|---|---|---|---|---|---|---|
+| all, wave stop | 2,518 | +1.17 % | +1.31 % | 57 % | 1.32 (1.31) | −99 % |
+| **news (release ≤ 3 min before), wave stop** | **404** | **+2.96 %** | +2.64 % | 63 % | **2.15 (2.10)** | −58 % |
+| no news now, a release earlier that day | 390 | +0.58 % | +0.74 % | 54 % | 1.15 | −78 % |
+| no news that day, wave stop | 1,724 | +0.88 % | +1.08 % | 56 % | 1.23 (1.22) | −99 % |
+| no news that day, no stop | 1,724 | +1.38 % | +2.21 % | 62 % | 1.33 | −273 % |
+
+- **Price action alone is a much weaker fade**: +0.9 % gross a trade against +3.0 % for the news spikes found by the same
+  scan. The real-fill news fade (§30m) nets ≈ +2 % a trade, i.e. fills and fees cost ≈ 1 % — which would take the no-news
+  fade to about zero. Every year agrees (no-news PF 1.15-1.26; news 1.66-2.50).
+- Bigger no-news spikes fade more (≥ +50 %: +2.7 %, PF 1.44, 99 a year) and the thinnest names (< \$1M ADV) a little more,
+  but nothing reaches the news fade before costs.
+- The wave stop helps the news spikes in the model (PF 1.89 → 2.15) and costs the no-news ones (1.33 → 1.23): without a
+  catalyst a re-ignition is more often noise that comes back.
+- Verdict: keep the NEWS-anchored fade; no real-fill sim for the price-only version (it would need ~1 % net of costs).
