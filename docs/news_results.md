@@ -2967,3 +2967,304 @@ afterwards: a tape-study release (Benzinga / NewsWare, any ticker count) in [T �
 - The wave stop helps the news spikes in the model (PF 1.89 → 2.15) and costs the no-news ones (1.33 → 1.23): without a
   catalyst a re-ignition is more often noise that comes back.
 - Verdict: keep the NEWS-anchored fade; no real-fill sim for the price-only version (it would need ~1 % net of costs).
+
+### §30o Features for the news minute-8 fade, first pass — CONTINUITY (gap count) and the RETRACE carry it (2026-12-14)
+
+User 2026-12-14: "FlushFader has a lot of feature ideas we could use for it. In particular, let's start with the gap count
+feature (the inverse of bar count). We should also break the trades down by liquidity since the spike". `news_fade_features.py`
+(build / report) → `data/news/fade_features.{parquet,md}`. Both eras pooled (Benzinga year + NewsWare 2023-09 → 2025-11), the
+causal fade, ≥ \$1, borrowable, IBKR fees, \$5k, no wave stop; every feature known at the signal (release + 540 s).
+Step-5 s ratchet entry (it fills almost everything; 558 fills, \$55.3k, PF 1.75):
+
+| feature | bucket | fills | per fill | PF (w/o top 3) | PF Benzinga / NewsWare |
+|---|---|---|---|---|---|
+| gap_since (missing seconds since the release, of 540) | **< 60** | 247 | **+4.19 %** | **2.28 (2.13)** | 2.16 / 2.37 |
+| | 60-150 | 126 | +1.05 % | 1.42 | 1.32 / 1.50 |
+| | ≥ 150 | 185 | −0.39 % | 0.80 | |
+| gap_120 (missing of the last 120 s) | < 10 | 186 | +4.96 % | 2.41 (2.22) | 2.17 / 2.63 |
+| | ≥ 60 | 192 | −0.29 % | 0.87 | |
+| dv_since (\$ traded since the release) | < \$1M | 120 | −0.07 % | 0.96 | |
+| | \$2-5M / ≥ \$5M | 152 / 149 | +2.33 / +4.10 % | 2.03 / 1.90 | |
+| retrace (last price / spike high − 1) | **> −5 %** | 64 | **−2.86 %** | **0.55** | 0.80 / 0.48 |
+| | ≤ −5 % | 494 | +2.64 % | 2.12 | |
+| spike_mag (spike high / p_0 − 1) | 50-100 % | 91 | +5.81 % | 3.24 (2.75) | 3.87 / 2.93 |
+| | ≥ 100 % | 19 | −4.38 % | 0.66 | |
+
+**The two together** (step ratchet): CONTINUOUS (gap_since < 60) AND RETRACED (≤ −5 % off the spike high) — **220 fills,
+\$59.2k, PF 3.11 (2.89 w/o top 3), +5.38 % a fill, Benzinga 3.48 (95) / NewsWare 2.89 (125)** — more money than the whole
+book (\$55.3k) on 39 % of its trades; ≈ 69 a year, ≈ \$18.5k a year at \$5k. The other cells: continuous but NOT retraced 27
+fills −\$7.4k (PF 0.40 — still pinned at the high: a squeeze in progress); retraced but gappy 274 fills +\$5.3k (1.19).
+- Liquidity since the spike is mostly the same thing as continuity (a gap_since < 60 name has traded ≥ \$2M in 140 of its
+  ~247 cases); the gap count is the cleaner read.
+- The join-touch entry already selects the continuous names (it fills where there is flow): PF 2.32 overall, gap_since < 60
+  2.55 (203 of its 330 fills).
+- ⚠ The bucket edges were read off this table; both eras agree on the direction of every cell used. Next: price features
+  (z-score, coil, legs), volume slope, an earlier entry, and the DROP side (news that collapses).
+
+### §30p PRICE features for the news minute-8 fade — the fade's TREND (slope, coil, lows) adds on top of the core (2026-12-14)
+
+User 2026-12-14: "let's try out the [other] features" (z-score, coil, leg counters). `news_fade_features2.py` (build / report)
+→ `data/news/fade_features2.{parquet,md}`; same book as §30o (step-5 s ratchet, 558 fills, PF 1.75; the CORE = gap_since < 60
+and retrace ≤ −5 %: 220 fills, PF 3.11). Features over (T, T + 540]: above_pre (last / p_0 − 1), z_since (volume-weighted z of
+ln last vs the spike's own window), highs (new running highs since the release), since_high, lows (new running lows since the
+top), coil3 / coil5 (FlushFader's slot-variance consolidation ratio on 6 / 10 slots of 30 present bars), slope300 (OLS of ln
+vwap over the last 300 wall seconds, bp / min).
+
+| feature (all fills) | best bucket: fills · PF · Benzinga / NewsWare | worst bucket |
+|---|---|---|
+| slope300 | ≤ −238 bp/min: 112 · **3.71** · 2.59 / 5.08 | −35 … +30 (flat): 111 · **0.82** |
+| coil5 | ≤ .08 (trending): 94 · **5.18** · 4.32 / 5.91 | .17-.27: 93 · 1.18 |
+| lows (since the top) | ≥ 40: 106 · **4.14** · 3.69 / 4.43 | 17-23: 122 · 1.18 |
+| z_since | ≤ −1.25: 223 · 2.5-3.6 | > −0.36 (still at the spike's mean): 112 · **0.92** |
+| highs, since_high, above_pre, coil3 | weak / non-monotone | |
+
+All three trend measures say the same thing (Spearman 0.5-0.6 among them): **short a fade that is still MOVING down, not one
+that has stalled flat.** Inside the core they add:
+
+| core × | fills | \$ | PF (w/o top 3) | per fill | Benzinga / NewsWare |
+|---|---|---|---|---|---|
+| core alone | 220 | 59,187 | 3.11 (2.89) | +5.38 % | 3.48 / 2.89 |
+| slope300 ≤ −35 | 167 | 48,278 | 3.76 (3.40) | +5.78 % | 4.77 / 3.27 |
+| slope300 > −35 | 53 | 10,909 | 2.03 (1.61) | +4.12 % | 1.93 / 2.12 |
+| coil5 ≤ .13 | 107 | 34,969 | **5.21 (4.52)** | +6.54 % | 3.55 / 7.30 |
+| coil5 > .13 | 113 | 24,218 | 2.22 (1.93) | +4.29 % | 3.42 / 1.72 |
+| slope300 ≤ −35 and coil5 ≤ .2 | 141 | 42,786 | 4.45 (3.96) | +6.07 % | 4.49 / 4.42 |
+
+- Every core sub-cell stays profitable (PF ≥ 2), so these are SIZING features, not gates: a gate on them gives up \$11-24k
+  of the core's \$59k for a higher PF. Park them for the sizing pass (with the unit cap raised, like the Snoozer move size).
+- Outside the core the trend does not rescue the trade (not core and slope ≤ −35: PF 1.55, +0.98 % a fill).
+
+### §30q The BJZZ RETAIL SHARE for the news fade — weak here, and its level drifts 6× over three years (2026-12-14)
+
+User 2026-12-14: "the retail participation rule that was so effective in FlushFader". `news_fade_retail.py` (build / report)
+→ `data/news/fade_features3.{parquet,md}`: Σ retail_volume / Σ total_volume of the 1 s corpus (BJZZ: TRF prints with Z =
+(100·price) mod 1 in (0, 0.4) ∪ (0.6, 1)) over the last 1,200 present bars at the signal (FlushFader's rshare_1200), since the
+release, before it, the last 120 s; the midpoint-cross share since the release. Same book as §30o-p.
+- **The level is not stable.** The median rshare_1200 of these premarket news spikes rose 0.023 (2023) → 0.050 (2024) → 0.103
+  (2025) → 0.143 (2026): extended-hours retail flow through the wholesalers grew about 6× (RTH names: 0.06-0.20, noisy). So
+  FlushFader's fixed line (≥ 0.153) splits the eras, not the trades: it helps in the Benzinga year (PF 2.99 vs 1.11) and
+  hurts on NewsWare (1.25 vs 1.95).
+- **Ranked WITHIN the year**, the bottom quintile is the weak one in both eras (all fills PF 0.95: Benzinga 0.77 / NewsWare
+  1.09; inside the core still 1.72: 1.84 / 1.67); the rest is non-monotone (the middle quintile best, 3.42 / 6.48 in the core).
+  The raw quintiles of rshare_since / _120 / _pre and the midpoint share are humps with era disagreement.
+- Verdict: not a gate. At most a size-down of the bottom within-period quintile in the sizing pass — and a live version would
+  need a rolling reference (a trailing distribution of the share), never a fixed threshold.
+
+### §30r The core features on the PRICE-ONLY fade — they help, but no-news spikes stay far below the news ones (2026-12-14)
+
+User 2026-12-14: "Would the gap count and distance from high features rescue those trades?" `price_spike_core.py` →
+`data/news/price_spike/{core.md, fades_core.parquet}`: gap_since and retrace (vs the max 1 s vwap of minutes 0-1) for the
+8,101 price-only fades of §30n; gross \$5k-VWAP model, ≥ \$1.
+
+| set | core? | per year | mean, wave stop | PF, wave stop | PF by year 2023 / 24 / 25 / 26 |
+|---|---|---|---|---|---|
+| news (release ≤ 3 min before) | core | 158 | **+4.94 %** | **2.50** | 1.23 / 2.48 / 3.30 / 2.02 |
+| news | not core | 246 | +1.69 % | 1.80 | |
+| no news that day | **core** | 427 | **+1.73 %** | **1.40** | 1.33 / 1.48 / 1.32 / 1.41 |
+| no news that day | not core | 1,297 | +0.60 % | 1.16 | |
+| no news now, a release earlier that day | core | 108 | +1.69 % | 1.40 | |
+
+- The core lifts the no-news fade from +0.6 % to +1.7 % a trade (PF 1.16 → 1.40, steady in every year), but it stays at a
+  third of the news core (+4.9 %, PF 2.5). The news anchor is still most of the edge.
+- The retrace rule does NOT transfer cleanly: no-news spikes still ABOVE their minute 0-1 high at the signal fade well
+  (+4.0 % / PF 2.02 when continuous) — without a release the scan's anchor minute is often not the top.
+- Whether +1.7 % gross survives fills and fees is open: in the news core the step-ratchet maker entry did not cost the
+  model anything (real +5.4 % a fill vs model +4.9 %). A real-fill test of the no-news core = 1,374 events (807 tickers),
+  Massive quotes plus IBorrowDesk (~250-350 of 828 units).
+
+### §30s ⭐ REAL FILLS for the no-news core fade — a second system, PREMARKET only; no wave stop (2026-12-14)
+
+User 2026-12-14: "Yes" (the real-fill test of §30r). `pso_core_report.py` → `data/news/pr_fill_pso_core/report.md`: the 1,374
+price-only spikes with NO tagged release that day, in the core (gap_since < 60, retrace ≤ −5 %), short at T + 540;
+borrow IBorrowDesk acct 2 (349 units, 479 left; 46 % borrowable at ≥ \$5k); entries `pr_fill_sim.py --side short` →
+`data/news/pr_fill_pso_core/`; wave-stop covers → `data/news/pr_fill_pso_stop/`. ≥ \$1, borrowable, maker entry, exit step30
+fb300 at +30 min, IBKR fees, \$5k:
+
+| entry | stop | fills | \$ / yr | per fill | PF (w/o top 3) | worst | PF 2023 / 24 / 25 / 26 | PF pre / RTH |
+|---|---|---|---|---|---|---|---|---|
+| step 5 s ratchet | none | 617 | 22,206 | +2.32 % | 1.56 (1.52) | −6,098 | 2.83 / 1.66 / 1.42 / 1.60 | **1.98 / 1.02** |
+| step 5 s ratchet | wave stop | 617 | 13,014 | +1.36 % | 1.31 | −2,964 | | 1.41 / 1.12 |
+| join touch 60 s | none | 446 | 12,420 | +1.79 % | 1.44 | −6,098 | | 1.89 / 0.89 |
+
+**Premarket only (step ratchet, no stop): 421 fills, \$70.4k over 3.2 years = \$21.9k a year, PF 1.98 (1.90 w/o top 3), +3.35 %
+a fill, worst −\$4,955; every year 1.61-2.31** (2023 13 fills · 2024 2.31 / 75 · 2025 1.67 / 137 · 2026 2.15 / 196).
+Regular hours: 196 fills, +\$1.0k, PF 1.02 — nothing.
+- The maker entry beat the model again (+2.3 % a fill real vs +1.4 % model, no stop): continuous names give the ratchet fills.
+- **The wave stop costs this book \$9k a year** (it halves the worst trade): without a catalyst a re-ignition is mostly noise
+  that comes back (§30n). For the no-news fade the stop is off; a size cap is the tail guard instead.
+- "No news" = no release in OUR tagged wires (Benzinga / NewsWare); some of these spikes have catalysts we do not carry
+  (filings, social media). Live that does not matter — the system needs only the tape.
+- ⚠ The core lines (60 s / −5 %) were set on the news book (§30o) and carried over unchanged — this test is out of sample
+  for them; the premarket split was read off this table.
+
+**§30s follow-ups (2026-12-14).**
+1. *Maker covers for the wave stop* (user: "I am guessing you're exiting these positions with market order"): the §30s stop row
+   already covered with the 1 s maker ratchet. Premarket, step entry: no stop \$21.9k / yr PF 1.98; take \$10.8k 1.39; ratchet
+   1 / 3 / 5 s \$11.3-11.5k 1.41-1.42; rest at the bid 60 / 300 s \$13.2-13.3k 1.50-1.51. The cover type moves ≈ \$2k; the stop
+   itself is the cost: the 100 stopped trades lose −6.9 % each UNSTOPPED (PF 0.35) but −13.7 % stopped — the stop fires at the end
+   of the re-ignition minute, near its top, and the price gives back about half of it. Off for the no-news fade.
+2. *Adding the spikes NOT yet 5 % off the high* (user: "What if we added those trades to the system as well"): no news,
+   continuous (gap_since < 60), retrace > −5 %, premarket — 309 events (50 IBorrowDesk units, 431 left) → 82 fills, \$4.5k / yr,
+   PF 1.87 (1.50), +3.55 % a fill; −5 … 0 %: 50 fills PF 1.17; above the minute 0-1 high: 32 fills PF 4.24 (2.61) but 2025 0.58.
+   **Combined — no-news, premarket, continuous, any retrace: 503 fills, \$26.4k / yr, PF 1.96 (1.88), +3.38 % a fill**
+   (2024 2.40 · 2025 1.52 · 2026 2.40). Same PF as the core alone on 19 % more trades: for the no-news fade the retrace rule is
+   unnecessary (continuity is the feature); the extra slice is thin (82 fills) and its years are mixed.
+
+### §30t 🛑 BORROW LOOKAHEAD in the fade books — §30s is VOID; the news fade survives at about half (2026-12-14)
+
+Found while answering the user's "Why is the average trade % so high for the no-news category now?" (model +1.73 % → real
++2.32 % → +3.38 %). Most of that gap was the BORROW filter: in the model the borrowable no-news core made +3.68 % a trade and
+the rest ≈ −0.5 %. `borrow_check.py`'s `avail_known` = the day's FIRST IBorrowDesk snapshot (~08:50 ET) when there is one,
+else the previous close — "the best snapshot known before an RTH signal". The fade books (§30d-s: second_wave_*,
+news_fade_features, pso_core_report) filtered on it for signals at 04:00-08:50 (71-95 % of them), so a name that SQUEEZED
+premarket and was borrowed out by 08:50 left the book: outcome selection. The news books never had it (pr_borrow_join /
+nw_short_books: before 08:50 → the previous day's close; 08:50-16:39 → the day's open; after → the close).
+Causal rerun (the same rule as the news books):
+
+| book (step-5 s ratchet unless noted) | old borrow: fills · \$ · PF (w/o top 3) | **causal borrow** | causal-borrowable but old-excluded |
+|---|---|---|---|
+| no-news core, premarket (§30s) | 421 · \$21.9k / yr · 1.98 (1.90) | **699 · \$1.1k / yr · 1.02 (0.99)** | 314 · −3.51 % a fill · PF 0.57 |
+| no-news near-high, premarket | 82 · \$4.5k / yr · 1.87 | 199 · \$6.1k / yr · 1.40 (1.24) | 120 · PF 1.15 |
+| news fade, all (§30m-o, both eras) | 558 · \$55.3k · 1.75 (1.67) | **570 · \$31.3k · 1.30 (1.24)** | |
+| **news fade CORE (§30o)** | 220 · \$59.2k · 3.11 (2.89) | **246 · \$38.0k · 1.68 (1.57)**; Benzinga 1.56 / NewsWare 1.80 | 50 · −5.19 % a fill · PF 0.58 |
+| news fade CORE, join touch 60 s | 184 · \$50.7k · 3.22 | **209 · \$35.4k · 1.80 (1.66)**; 1.90 / 1.72 | 45 · PF 0.63 |
+
+- **The no-news premarket fade (§30s) is dead** (PF 1.02): its edge was the excluded squeezes. §30r-s and their follow-ups are void.
+- **The news fade CORE survives**, about half as strong: PF 1.68-1.80, ≈ \$11-12k a year at \$5k, both eras positive. The
+  core still beats the whole fade (1.30). §30d-q's dollar figures and PFs are all overstated by the same bug (§30e's
+  "PF 1.91 / ≈ \$21k a year", §30m's "\$15k a year", §30o's "\$18.5k a year"); their feature DIRECTIONS should be re-checked
+  on the causal book before any is used.
+- Also exposed: `edgar_fill_report.py` (§28j EDGAR filing shorts) used `avail_known` for filings accepted 06:00-08:50 — those
+  books were already dropped from the kept list. The death-spiral books (next-open entries) and the system reports (signals
+  after 09:30) are causal.
+- Rule for every future borrow join: the snapshot must PRECEDE the signal second — before 08:50 ET use avail_prev.
+
+### §30u The fade's features rebuilt on the CAUSAL book — the core holds; the Z-SCORE becomes the second feature (2026-12-14)
+
+User 2026-12-14: "Yes" (rebuild §30o-q on the causal-borrow book). `news_fade_features.py` now picks the borrow snapshot by
+the signal second (§30t); news_fade_features2 / news_fade_retail reuse it. Reports overwritten: `data/news/fade_features{,2,3}.md`.
+Both eras, ≥ \$1, causally borrowable, step-5 s ratchet, IBKR fees, \$5k, no wave stop: **570 fills, \$31.3k, PF 1.30**.
+
+- **The core holds as the clean split**: continuous and retraced 246 fills, \$38.0k, PF 1.68 (1.57), Benzinga 1.56 / NewsWare
+  1.80; continuous but at the high 33 fills PF 0.59; gappy and retraced 255 fills PF 1.05; neither 36 fills PF 0.60.
+  gap_since < 60 alone 1.47 (1.31 / 1.62) vs ≥ 150 ≈ 0.3-1.1; dv_since < \$1M 0.71 in both eras.
+- **What changed: the z-score is now the strongest second feature** (it was flat inside the contaminated core). Inside the
+  core: z_since ≤ −1.15 — 117 fills, \$29.1k, **PF 4.03 (3.43)**, Benzinga 5.12 / NewsWare 3.58, every year 3.5-4.8;
+  z > −1.15 — 129 fills, \$8.9k, PF 1.19. Robust to the line: z ≤ −1.0 / −1.3 / −1.5 → PF 2.67 / 3.79 / 3.06.
+- slope300 ≤ −35 still helps inside the core (1.88 vs 1.36, both eras agree); coil5 and lows now DISAGREE between the eras
+  (coil5 ≤ .13: 1.03 Benzinga / 7.10 NewsWare) — dropped. spike_mag and spike_dv are non-monotone.
+- **Retail share, ranked within the year: the bottom quintile loses in both eras** (all fills PF 0.59: 0.45 / 0.72; core 0.76);
+  core without it: 189 fills, \$43.6k, PF 2.36 (Benzinga 1.96 / NewsWare 2.83). ⚠ A within-year rank uses the whole year's
+  values (a lookahead) — a live rule needs a TRAILING reference (e.g. the prior 90 days of signals) and must be re-tested so.
+- Candidate spec: the core + z_since ≤ −1.15 → ≈ 37 trades and \$9.1k a year at \$5k, PF 4.0 (core alone: ≈ 77 and \$11.9k,
+  PF 1.68). Core + z + retail not bottom: 94 fills, PF 4.73.
+
+**§30u decision (user 2026-12-14): the news fade = continuous + z-score** ("We'll use Core + z-score ≤ −1.15. With the z-score
+feature does `at least 5 % off the high?` do anything at all?"). No — with z_since ≤ −1.15 the retrace rule removes ONE trade
+(continuous & z ≤ −1.15: 118 fills, PF 3.96; plus retraced: 117, PF 4.03): a price that far below the spike's own volume-weighted
+mean is already well off the high. **Spec: gap_since < 60 (missing seconds since the release, of 540) AND z_since ≤ −1.15,
+short at release + 540 s.** Continuity still matters: z ≤ −1.15 alone 250 fills PF 2.60; its non-continuous part 132 fills
+PF 1.35 (Benzinga 0.49 / NewsWare 2.43).
+
+### §30v VOLUME SLOPE for the news fade — nothing beyond continuity (2026-12-14)
+
+`news_fade_volume.py` → `data/news/fade_volume.md` (per-minute shares from the spike scans' minutes tables; causal book).
+vslope (OLS of ln shares over minutes 2-8), v8_ref (minute 8 / max(minute 0, 1)), v78_26 (minutes 7-8 vs 2-6 per minute),
+v8_avg (minute 8 / the mean minute). On all fills more volume left at minute 8 is better (v8_ref top quintile PF 2.00 vs
+bottom 0.75, both eras) — the continuity feature again. **Inside the spec (continuous + z ≤ −1.15, 118 fills) every tercile
+of every volume feature is PF ≥ 1.8 with no direction the eras share** (e.g. v78_26: 9.12 / 1.81 / 8.54). Nothing to add.
+
+### §30w ENTRY TIMING for the news fade — earlier entries trade more for a lower PF; the spec minute stays the best (2026-12-14)
+
+User 2026-12-14 (the list): "tune our timings to see if we could enter the trade earlier in its lifecycle". `news_fade_timing.py`
+(events / report) → `data/news/fade_timing/`: the spec (continuous = missing seconds < 11 % of the elapsed window; z_since ≤
+−1.15; no wave in minutes 4 … k − 1) evaluated at k minutes ELAPSED (the signal at T + 60k; the §30u spec = k = 9, T + 540) for
+every spike of both eras; 1,780 spec-passing candidates ≥ \$0.80 → `pr_fill_sim.py --side short` (fresh caches `fill`, `fill_k9`);
+causal borrow (85 uncovered ticker-days looked up, 14 units, 417 left). Step-5 s ratchet, exit step30 fb300 +30 min, IBKR fees, \$5k:
+
+| k (entry at T + 60k) | 3 | 4 | 5 | 6 | 7 | 8 | **9 (spec)** | 10 | 12 |
+|---|---|---|---|---|---|---|---|---|---|
+| fills | 102 | 106 | 122 | 140 | 129 | 128 | **119** | 113 | 95 |
+| \$ / yr | 9,766 | 2,031 | 3,492 | 9,593 | 6,286 | 9,759 | **9,196** | 6,506 | 5,280 |
+| PF (w/o top 3) | 3.20 (2.80) | 1.21 | 1.40 | 2.33 (2.03) | 1.83 | 2.84 (2.47) | **4.01 (3.43)** | 2.60 | 2.34 |
+| Benzinga / NewsWare | 2.39 / 4.33 | 3.08 / 1.00 | 0.97 / 1.72 | 1.93 / 2.66 | 1.49 / 2.14 | 2.00 / 4.20 | **4.84 / 3.65** | 2.08 / 3.09 | 2.81 / 2.09 |
+
+Enter ONCE at the first qualifying minute from k0 on: from 3 — 365 trades, \$19.9k / yr, PF 1.72; from 5 — 290, \$16.6k, 1.88; from
+6 — 256, \$17.4k, PF 2.18 (Benzinga 1.94 / NewsWare 2.37); from 8 — 186, \$13.7k, 2.56; **from 9 — 163, \$11.5k, PF 3.05**
+(2.73 w/o top 3; the spec plus re-checks at minutes 10 and 12: +44 trades, +\$2.3k / yr).
+- k = 9 reproduces the spec (119 fills, PF 4.01 vs 118 / 3.96) and is the best single minute — partly by construction: the
+  z line was read off the k = 9 book. Minutes 4-5 are the weak spot (a second wave still comes then); k = 3 is strong in both
+  eras (2.39 / 4.33) — a spike that has ALREADY collapsed continuously in 3 minutes — but sits next to the two worst minutes.
+- Earlier entry = more trades and more dollars at a lower PF: "from minute 6" nearly doubles the dollars (\$17.4k vs \$9.2k a
+  year) at PF 2.18. Keep k = 9 as the spec; "from 9 with re-checks at 10 and 12" is the cheap extension.
+
+**§30w follow-up — minute 11 added** (user: "What about checking at minute 11? Why is that one not in the table?" — it was
+skipped only to save a run). k = 11 alone: 91 fills, \$3.7k / yr, PF 1.76 (1.45), Benzinga 2.38 / NewsWare 1.49 — the weakest
+minute after 4-5 and 7. Entering once from minute 9 with re-checks at 10, 11 and 12: 163 trades (119 / 25 / 9 / 10), \$11.5k /
+yr, PF 2.96 (2.65) — the same as with 10 and 12 only (3.05): minute 11 mostly takes spikes 12 would have caught.
+
+### §30x Where to anchor the z-score, and whether to volume-weight it — the release-anchored VW z stays (2026-12-14)
+
+User 2026-12-14: "Where are you anchoring the z score? 20m ago or at the start of the spike?" … "Let's test it. My bet is that
+it would work worse." … "Let's also try a volume weighted version, I bet that one would work better." (All the z's used so far
+were already volume-weighted; the comparison is against UNWEIGHTED.) `news_fade_zanchor.py` → `data/news/fade_zanchor.md`. At the
+minute-9 signal, inside the continuous trades of the causal book (279 fills, PF 1.47), each z cut at its own line selecting the
+same 118 most-stretched fills as the spec:
+
+| z of ln(last) vs | weighting | PF (w/o top 3) | \$ | Benzinga / NewsWare |
+|---|---|---|---|---|
+| since the release (the spec) | volume | **3.96 (3.38)** | 28,935 | 4.84 / 3.58 |
+| since the release | none | 3.54 (3.00) | 28,980 | 5.46 / 2.86 |
+| the last 1,200 wall seconds (11 min before the release + the spike) | volume | **4.15 (3.49)** | 29,204 | 6.73 / 3.21 |
+| the last 1,200 wall seconds | none | 2.55 (2.13) | 22,929 | 1.59 / 4.91 |
+| the last 1,200 PRESENT bars (FlushFader's z20; hours back on a thin name) | volume | 2.26 (1.89) | 21,089 | 1.78 / 2.80 |
+| from the spike top | volume | 3.33 (2.83) | 26,821 | 4.04 / 3.03 |
+
+- **Volume weighting is better** (the user's bet): 3.96 vs 3.54 since the release, 4.15 vs 2.55 over 20 wall minutes.
+- **A 20-minute window works only BECAUSE of the weighting**: the quiet pre-release bars carry almost no volume, so the VW
+  20-minute z ≈ the release-anchored one (Spearman 0.99, PF 4.15 vs 3.96 — a tie). Unweighted, the pre-release bars count in
+  full and it falls to 2.55; FlushFader's 1,200-present-bar window reaches hours back and is the worst (2.26).
+- Keep the spec's z: since the release, volume-weighted (it does not depend on how much pre-release tape a name has).
+
+**Decision (user 2026-12-14) — the production news fade WILL carry the BJZZ retail gate, an ABSOLUTE threshold at the FlushFader
+level (rshare_1200 ≥ 0.153), not a trailing one**: "we know that the threshold isn't going to go the other way for structural
+reasons. Retail loves zero cost commissions so it's more likely that we'll have to raise the threshold than lower it … having
+it at the FlushFader level won't hurt us. For now, we won't use the rule while we're still backtesting." Its effect on the spec
+(continuous + z ≤ −1.15, causal book), for the record: 2024 0 of 16 pass · 2025 18 of 55 (PF 3.22 pass / 3.65 rejected) ·
+2026 33 of 45 = 73 % (PF 4.37 pass / 4.83 rejected); all years 51 pass PF 3.90 vs 67 rejected PF 4.00 — inside the spec the
+gate does not separate winners from losers, so at today's levels it costs ≈ a quarter of the trades at an unchanged PF.
+
+### §30y The SPIKE's size and volume — the bigger the spike, the better the fade; its volume says nothing (2026-12-14)
+
+`news_fade_spike.py` → `data/news/fade_spike.md` (causal book; inside the spec = continuous + z ≤ −1.15, 118 fills, PF 3.96):
+
+| inside the spec, tercile | low | mid | high | Benzinga / NewsWare (high) |
+|---|---|---|---|---|
+| spike_mag (spike high / p_0 − 1): 10-30 % / 30-50 % / ≥ 50 % | 2.43 | 2.75 | **9.80 (6.72), +8.4 % a fill** | 3.92 / 23.08 |
+| spike_dv (\$ in minutes 0-1) | 4.13 | 8.67 | 2.60 | 5.16 / 2.05 |
+| spike_rvol (spike \$ / prior ADV) | 4.51 | 2.68 | 4.68 | 119 / 2.73 |
+| since_rvol (\$ since the release / ADV) | 3.28 | 3.49 | 4.69 | 142 / 2.72 |
+| adv (prior-20-day ADV) | **5.23** | 3.03 | 3.73 | (low) 7.99 / 4.13 |
+
+- **Spike magnitude is a clean sizing feature**: monotone inside the spec and the same direction in both eras; even the
+  smallest spikes (+10-30 %) fade at PF 2.4. On all fills it is noisier (the ≥ +54 % quintile 0.72 Benzinga / 2.19 NewsWare).
+- The spike's VOLUME — absolute, relative to ADV, or since the release — has no shape both eras share. The thinnest names
+  (ADV < \$0.28M) are the best tercile in both eras, but every tercile is PF ≥ 3.
+- For the sizing pass (parked until the unit cap is raised): spike_mag, with slope300 (§30u) and the within-spec z depth.
+
+**Decision revised (user 2026-12-14, after the split above): no BJZZ retail gate on the news fade** — "I guess we won't be using
+the BJZZ rule then." Inside the spec a fixed 0.153 line does not separate winners from losers (PF 3.90 pass / 4.00 rejected).
+
+### §30z The no-news fade with the news spec and the spike's size — no revival (2026-12-14)
+
+User 2026-12-14: "I wonder if the no-news trades could be revived by looking at just the larger spikes?" `pso_spike_size.py` →
+`data/news/pr_fill_pso_core/spike_size.md`: §30s's real-fill sims of the no-news core (continuous + retraced, all sessions),
+CAUSAL borrow, step-5 s ratchet, IBKR fees, \$5k; z_since at T + 540 and spike_mag (the minute 0-1 high / the previous traded
+minute's close − 1) per event.
+- The z gate does nothing without news: z ≤ −1.15 424 fills PF 1.04 (0.99) vs z > −1.15 424 fills PF 1.00.
+- **Big no-news spikes are the WORST, not the best**: ≥ +50 % 90 fills PF 0.86 (with z: 33 fills PF 0.69); ≥ +100 % 16 fills
+  PF 0.57 — the reverse of the news book, where ≥ +50 % was the best tercile (§30y). Without a catalyst a +50 % burst is a
+  squeeze or a promotion that keeps going.
+- Only +30-50 % with z ≤ −1.15 shows anything (49 fills PF 2.17, 1.67 w/o top 3) — a cell picked out of eight, not a system.
+- Most no-news spikes are small (inside z ≤ −1.15 the terciles cut at +13.6 % / +21.9 %; PF 1.10 / 1.55 / 0.85).
+The no-news fade stays dead; the news anchor is what makes the spike fade.
