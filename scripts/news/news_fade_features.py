@@ -61,6 +61,10 @@ for f, pre in (('data/news/pr_fill_wavefade/sim.parquet', 'sw:'), ('data/news/pr
                ('data/news/pr_fill_wavefade_nw/sim.parquet', 'swn8:')):
     s = ld(f); s['id'] = s.id.astype(str); s = s[s.id.str.startswith(pre)].copy(); s['base'] = s.id.str[len(pre):]; sims.append(s)
 S = pd.concat(sims, ignore_index=True)
+# §40e fix (2026-12-15): 'sw:' (§30e) entered a LATE-wave event at its wave minute; the causal minute-8 copy is 'swl8:' — drop the
+# 'sw:' copy of every event with a wave (19 duplicated ticker-days in the Benzinga year)
+_wv = F.set_index('id').wave
+S = S[~(S.id.str.startswith('sw:') & S.base.map(_wv).notna())].reset_index(drop=True)
 S = S.drop(columns=[c for c in ('era',) if c in S]).merge(F.rename(columns={'id': 'base'}).drop(columns=['ticker', 'day', 't0', 'sess']), on='base')
 S = S.merge(B, on=['ticker', 'day'], how='left')
 _av = np.select([S.t0 < 8 * 3600 + 50 * 60, S.t0 <= 16 * 3600 + 39 * 60], [S.avail_prev, S.avail_open], S.avail_close)

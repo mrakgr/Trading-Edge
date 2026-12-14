@@ -3268,3 +3268,414 @@ minute's close − 1) per event.
 - Only +30-50 % with z ≤ −1.15 shows anything (49 fills PF 2.17, 1.67 w/o top 3) — a cell picked out of eight, not a system.
 - Most no-news spikes are small (inside z ≤ −1.15 the terciles cut at +13.6 % / +21.9 %; PF 1.10 / 1.55 / 0.85).
 The no-news fade stays dead; the news anchor is what makes the spike fade.
+
+## §40 NEWS DROPS — they continue, not bounce: the long is dead, the 30-minute short is a small real setup, the multi-day drift is limits-to-arbitrage again (2026-12-15)
+
+User: "It's time that we look into the drops. Maybe it will turn out to be like with GapFader HV variants where high volume
+drops lead to further selling down the line." `scripts/news/news_drop_scan.py` → `data/news/drops/{events,minutes}.parquet`:
+both eras (Benzinga 2025-11 →, NewsWare 2023-09 → 2025-11), thin names (< \$20M ADV), pre / RTH, one ticker, first release of
+the day; DROP = min 1 s VWAP in minutes 0-1 ≤ −10 % under p_0, ≥ \$300k traded, not a spike (max < +10 %). Signal at release +
+540 s (the fade's minute), \$5k-VWAP model from + 545 s. 126,201 releases → **227 drops** (vs ~1,800 spikes; 133 at ≥ \$1). Half
+are offerings (115) and warrant deals (22); the rest trials (20), reverse splits (20), FDA (9), acquisitions, earnings.
+
+**§40a Model, gross, ≥ \$1 (133).** The LONG loses at every horizon: +30 min −4.0 % (long PF 0.32), +60 min −4.0 %, 15:59
+−2.4 %, next open −6.0 %, +5 days −17.0 % (median −21.9 %). No mirror of the fade: a news drop keeps falling. Short-side PF
+(Benzinga / NewsWare): +30 min 3.12 (2.80 / 3.28), next open 1.99, +5 days 4.13 (3.48 / 4.48). Continuous (gap_since < 60,
+42): +30 min +6.9 % PF 5.14 (4.96 / 5.21), next open +14.8 % PF 4.66, +5 d +25.4 % PF 6.46. Non-offering drops behave the
+same (+30 min PF 2.76). Only clinical-trial drops bounce by the close (17, long PF 1.76 at 15:59).
+
+**§40b Real fills for the 30-minute short** (`news_drop_report.py` → `data/news/pr_fill_drop/report.md`; pr_fill_sim --side
+short --types all, cache `data/news/pr_fill_drop`; borrow 24 units, 393 left; causal borrow 58 % of ≥ \$1; SSR at the signal
+24 %; exit step30 fb300, IBKR fees, \$5k):
+
+| SSR-aware entry (step 5 s; join touch 60 s under SSR) | fills | \$/yr | per fill | PF (w/o 3) | Benzinga / NewsWare |
+|---|---|---|---|---|---|
+| all | 68 | 2,857 | +2.68 % | 2.34 (1.78) | 2.95/18 · 2.22/50 |
+| continuous (gap < 60) | 26 | 2,174 | +5.33 % | 4.73 (2.75) | 69.4/4 · 4.06/22 |
+| offerings + warrant deals | 27 | 834 | +1.97 % | 3.70 (1.47) | |
+| everything else | 41 | 2,023 | +3.15 % | 2.11 (1.48) | |
+| drop \$ volume ≥ \$1.5M in minutes 0-1 | 16 | ~1,430 | +5.73 % | 5.33 (1.76) | inf/2 · 4.83/14 |
+| drop \$ volume ≥ 0.3 × ADV | 31 | ~2,080 | +4.29 % | 3.50 (2.07) | 1.42/4 · 3.95/27 |
+
+(\$ volume < \$600k: PF 1.72, 0.94 without the top 3 — the user's high-volume intuition holds, on small cells.)
+
+**§40c The multi-day drift = §28h again.** Net of ~0.6 % costs and the fee (fee median 11.7 %, p75 73 %), ≥ \$1:
+
+| short from release + 545 s | n | next open: mean · PF | 5th close: mean · PF (B / N) |
+|---|---|---|---|
+| borrowable | 79 | +3.5 % · 1.43 | +11.6 % · 2.53 (0.95 / 3.53) |
+| NOT borrowable | 54 | +8.0 % · 3.17 | +20.9 % · 8.11 |
+| borrowable, continuous | 28 | +11.1 % · 2.97 | +17.1 % · 3.35 (0.88 / 4.70) |
+| borrowable 2024 / 2025 / 2026 | 17 / 35 / 21 | | 5.77 / 2.65 / **0.91** |
+
+The names nobody can lend fall hardest, and the borrowable part loses in the Benzinga year / 2026. No multi-day drop short
+(as §28h: a recent-only failure on the borrowable side is a stop sign, not a sub-book).
+
+**Verdict.** The GapFader HV intuition is right about the direction (high-volume news drops keep selling) but the tradeable
+piece is small: the 30-minute short at minute 9, ~21 fills a year, ~\$2.9k a year at \$5k (PF 2.3, both eras ≥ 2.2); the
+continuous slice is the cleaner rule (PF 4.7, ~8 a year). It is the fade's mirror in one respect: both short a news name
+trading continuously below its since-release VWAP at minute 9.
+
+**§40d LIQUID names (≥ \$20M ADV) and the z long on drops** (user: "What above that level for both systems? … what about the z
+score feature? Would maybe buying up when it is over 1.15 turn them into a long?"). `news_drop_scan.py scan spike|drop liquid`
+on the labelled \$20-100M and \$100M+ tiers, both eras (106,537 releases) → `data/news/liquid_{spikes,drops}/` — 357 spikes,
+218 drops. \$5k-VWAP model, gross, ≥ \$1, entry release + 545 s:
+
+| set | n | +30 min: mean · PF (w/o 3) · B / N | 15:59: mean · PF · B / N |
+|---|---|---|---|
+| thin spike fade, all (no wave by min 8) | 843 | +4.00 % · 2.69 (2.63) · 3.00 / 2.55 | — |
+| thin spike fade, the spec (continuous & z ≤ −1.15) | 175 | +5.78 % · 3.81 (3.47) · 4.93 / 3.38 | — |
+| **liquid spike fade, all** | 223 | +1.68 % · 1.85 (1.65) · 1.56 / 2.13 | **+5.23 % · 2.75 (2.47) · 2.38 / 3.11** |
+| liquid spike fade, continuous | 78 | +2.88 % · 2.13 (1.69) | +8.30 % · 3.34 (2.67) · 2.76 / 4.03 |
+| liquid spike fade, the spec | 19 (all \$20-100M) | +4.43 % · 2.71 (0.98) | +11.3 % · 6.23 (2.92) |
+| liquid \$100M+ spike fade, all | 58 | +1.05 % · 1.81 (1.13) | +3.54 % · 2.55 (2.00) |
+| thin drop short, all / continuous | 133 / 42 | +4.00 % · 3.12 / +6.90 % · 5.14 | +2.43 % · 1.34 / +8.05 % · 2.16 |
+| liquid drop short, all | 195 | +0.80 % · 1.28 (1.14) · 1.16 / 1.39 | +2.61 % · 1.47 |
+| liquid drop short, continuous | 32 | −0.85 % · 0.86 | +4.39 % · 1.44 (0.88) |
+| thin drop LONG, z ≥ +1.15 | 13 | −3.17 % · 0.19 | +0.61 % · 1.08 |
+| liquid drop LONG, z ≥ +1.15 | 17 | +4.13 % · 2.73 (**1.04**) · 1.97 / 3.03 | +1.78 % · 1.20 (0.18) |
+
+- The **z long** does not exist: thin z ≥ +1.15 drops keep falling (PF 0.19); the liquid 17 are three trades (1.04 without them).
+- **Liquid drops** barely continue (+0.8 % in 30 min): the drop short is a thin-name effect.
+- **Liquid spikes fade slowly**: little in 30 min (+1.7 %), but +5.2 % by the close, PF 2.75, both eras (2.38 / 3.11), ~70 a
+  year, in names with cheap borrow and size. ⏭ Real fills with a close exit (needs a cover sim at ~15:5x: pr_fill_sim exits are
+  fixed at signal + 30 min).
+
+**§40e The spike fade HELD TO THE CLOSE, real fills, thin and liquid** (user: "These results are amazing. Be sure to test the
+thin spike fade short to 15:59 while you're doing this"). `news_fade_close_report.py` → `data/news/fade_close_report.md`.
+Entries as before (thin: the §30o-u book, step-5 s maker at release + 540 s; liquid: pr_fill_sim on
+`data/news/liquid_spikes/short_events.parquet`, cache `pr_fill_liqfade`, borrow 24 units → 332 left, SSR-aware); close covers
+simulated from 15:55:00 (`pr_fill_sim --side long` on `data/news/thin_spikes/close_cover_events.parquet`, cache
+`pr_fill_closecover`, life 240 s), the unfilled part at the closing print; MOC = the 1 s VWAP of 16:00:00. Same trades in every
+row (entry before 15:55). IBKR fees, \$5k, ~3.2 yrs.
+
+| book | fills | +30 min: \$/yr · PF (w/o 3) | close, MOC: \$/yr · per fill · PF (w/o 3) · worst | MOC B / N | close by year |
+|---|---|---|---|---|---|
+| thin, the spec (continuous & z ≤ −1.15) | 118 | 9,042 · 3.96 (3.38) | **16,510 · +8.95 % · 3.97 (3.58)** · −5,477 | 5.84 / 3.32 | 2023 1.06 (few) · 2024 45.8 · 2025 2.86 · 2026 5.72 |
+| thin, all fades | 550 | 9,612 · 1.32 | 19,936 · +2.32 % · 1.37 · **−36,594** | 1.86 / 1.19 | |
+| liquid (≥ \$20M), all fades | 120 | 2,472 · 1.80 (1.46) | **7,349 · +3.92 % · 2.38 (2.09)** · −1,803 | 2.34 / 2.41 | 2024 5.04 · 2025 1.81 · 2026 2.33 |
+| liquid, continuous | 43 | 2,121 · 2.85 | 4,798 · +7.14 % · 3.63 (2.84) | 2.07 / 6.14 | |
+| liquid \$100M+ | 41 | 144 · 1.16 | 1,845 · +2.88 % · 2.57 (1.74) | 3.63 / 2.09 | |
+| liquid \$20-100M | 79 | 2,328 · 2.05 | 5,504 · +4.46 % · 2.33 (1.96) | 2.07 / 2.51 | |
+
+- Holding to the close **nearly doubles the thin spec** at the same PF (per fill +4.9 → +9.0 %), and turns the liquid fade from a
+  marginal 30-minute trade into a real one (PF 1.80 → 2.38, both eras ≈ 2.4, every year ≥ 1.8). The liquid fills are all
+  premarket spikes (119 of 120).
+- The exit order barely matters: MOC ≥ the 15:55 maker ratchet ≥ taking at 15:55 (spread within ~\$1k a year).
+- ⚠ The tail: holding all thin fades to the close includes TPST 2023-10-11 (−\$36.6k on \$5k, a ~8× squeeze; z +1.14, not in
+  the spec). The spec's worst is PTIX 2025-05-19, −\$5.5k (−110 %). A close-hold needs a stop (⏭ e.g. the offering short's capped
+  stop above the spike high).
+- **Fix found on the way:** the Benzinga-year 'sw:' sims (§30e) held each LATE-wave event a second time, entered at its wave
+  minute (19 duplicated ticker-days); `news_fade_features.py` now drops them. The spec (§30u) is unchanged (none were in it);
+  the all-fades 30-minute book goes 570 → 550 fills, PF 1.30 → 1.32.
+
+**§40f The WAVE STOP on the close hold** (user: "If you recall from the previous session, we were testing out record volume stops
+with the price up in the last minute" + "whether we should be stopping out at the open … Opens have a lot of volume").
+`news_fade_close_stop.py` → `data/news/fade_close_stop.md`: §30h-l's stop (block minutes aligned to the release; shares > ref =
+max(minute 0, minute 1) and the minute closes up), watched from the first minute after the entry fill to 15:55; cover from the
+stop minute's end + 3 s (pr_fill_sim --side long, cache `pr_fill_closestop`), the unfilled part at the closing print; else MOC.
+⚠ First pass was wrong: pr_fill_sim's `t_<rule>` is seconds AFTER THE SIGNAL, not seconds of the day — the watch started at
+minute 2 (stopping trades on the spike itself, before the entry). Fixed in both scripts (§40e's numbers did not move).
+
+The OPEN (premarket fades): the 09:30 minute out-trades the spike's busiest minute in 14 % of thin fades (median 0.17×) but in 62 %
+of liquid ones (median 1.68×). Variants: skip the block minutes ending in the first ~5 RTH minutes; and skip + require beating
+those opening minutes' shares after them.
+
+| close hold (MOC) | none: \$/yr · PF · worst | wave 1.0×: stopped · \$/yr · PF · worst | 1.5× | skip the open | skip + beat the open |
+|---|---|---|---|---|---|
+| thin spec (118) | 16,510 · 3.97 · −5,477 | 20 · 13,761 · 3.18 · −2,831 | 15,545 · 3.67 · −3,213 | 13,284 · 2.92 | **14,766 · 3.42 · −2,831** (16 stopped) |
+| thin, all fades (550) | 19,936 · 1.37 · **−36,594** | 165 · 18,633 · 1.47 · −3,172 | 19,797 · 1.45 | 18,236 · 1.45 | 20,486 · 1.52 · −3,172 |
+| liquid, all (120) | **7,349 · 2.38 · −1,803** | 85 · 3,677 · 1.81 · −883 | 5,101 · 2.11 | 4,369 · 1.91 | 4,270 · 1.76 (41 stopped) |
+| liquid, continuous (43) | 4,798 · 3.63 · −1,803 | 27 · 1,712 · 1.65 | 2,528 · 1.98 | 2,272 · 1.89 | 2,785 · 2.19 |
+
+- Thin: as in §30l, the stop is a guard, not a profit source — it halves the spec's worst trade (−5.5k → −2.8k) for ~\$1.7k a year
+  (skip + beat the open), and on the all-fades book it removes the TPST-type disaster (−36.6k → −3.2k) at no cost.
+- Liquid: the stop fires on routine regular-hours volume (71 % of trades at 1.0×) and gives back half the profit; the liquid
+  fade's unstopped tail is mild (worst −36 %). No wave stop for liquid names (a price-based guard, if any).
+
+**§40g A simple PRICE stop beats the volume stops** (user: "TPST is such a huge outlier … Maybe if we used a simple price stop 100%
+away, it would beat all of these volume based ones for the `Thin, all fades` bucket?"). Same script: the first 1 s VWAP ≥ entry
+fill × (1 + X) after the fill, covered from that second (+3 s) by a take ≤ +5 % (honest for a stop; the ratchet's unfilled part
+would be marked at the close, which flatters a stop).
+
+| close hold (MOC) | stopped | \$/yr | PF (w/o 3) | worst | B / N |
+|---|---|---|---|---|---|
+| thin all fades: none | 0 | 19,936 | 1.37 (1.32) | −36,594 | 1.86 / 1.19 |
+| … best wave stop (skip + beat the open) | 145 | 20,486 | 1.52 (1.45) | −3,172 | 1.35 / 1.64 |
+| … price +30 % | 85 | 16,186 | 1.32 (1.27) | −2,346 | 1.18 / 1.41 |
+| … price +50 % | 44 | 21,612 | 1.43 (1.38) | −3,047 | 1.55 / 1.37 |
+| … **price +100 %** | **16** | **24,822** | **1.51 (1.46)** | −6,581 | 1.55 / 1.49 |
+| thin spec: price +100 % | 1 | 16,637 | 4.06 (3.67) | −5,072 | 5.84 / 3.43 |
+| liquid all: price +100 % | 0 | 7,349 | 2.38 | −1,803 | (never fires) |
+
+The +100 % stop acts only on TPST-type squeezes (16 of 550; slippage through the line puts the worst stopped trade at ≈ −130 %)
+and keeps everything that comes back; the volume stops cut ~150 trades that mostly recover. **Spec for every fade book: a +100 %
+price stop (disaster guard), no wave stop on the close hold.**
+
+**§40h A VOLATILITY stop: z at entry + n** (user: "What if we put the price stop at z score on entry + 2's level?"). The VW sd of
+ln 1 s VWAP over the release's first 540 s, frozen at the signal; z(stop) = z(entry fill) + n ⇔ stop = entry × exp(n·sd).
+2 sd is +5 / 8 / 12 / 21 / 30 % at the p10 / 25 / 50 / 75 / 90 (so z + 4 ≈ +26 % at the median, ≈ +69 % at p90). Take cover.
+
+| close hold (MOC): \$/yr · PF (w/o 3) · worst · stopped | thin spec (118) | thin all fades (550) | liquid all (120) |
+|---|---|---|---|
+| none | 16,510 · 3.97 (3.58) · −5,477 | 19,936 · 1.37 · −36,594 | 7,349 · 2.38 (2.09) · −1,803 |
+| price +100 % | 16,637 · 4.06 · −5,072 · 1 | **24,822 · 1.51** · −6,581 · 16 | 7,349 · 2.38 · 0 |
+| z + 2 | 12,522 · 2.80 · −1,929 · 22 | 14,488 · 1.32 · −4,071 · 162 | 5,681 · 2.18 · −1,006 · 44 |
+| z + 3 | 15,492 · 3.60 · −2,670 · 10 | 22,514 · 1.51 · −3,071 · 107 | **7,395 · 2.65 (2.31)** · −1,156 · 27 |
+| z + 4 | **16,698 · 4.19 (3.78) · −2,246** · 6 | 21,536 · 1.45 · −4,833 · 81 | 6,925 · 2.40 · −1,135 · 24 |
+
+(per era, z + 4: spec 4.68 / 3.94; thin all 1.31 / 1.56; liquid 2.84 / 2.17. z + 3: liquid 3.02 / 2.45.)
+- z + 2 is too tight everywhere (a median 12 % from the entry: normal noise in these names).
+- z + 3 / z + 4 keep the money and cut the worst trade far below the +100 % stop's (spec −2.2k vs −5.1k; liquid −1.1k vs
+  −1.8k, where +100 % never fires). One rule for every book: **z + 4** (spec PF 3.97 → 4.19, thin all 1.37 → 1.45 with the
+  tail at −4.8k, liquid unchanged at 2.40 with −1.1k); z + 3 is a little better for liquid and a little worse for the spec.
+
+**§40i Decisions + the liquid slices with the z + 4 stop** (user 2026-12-15: "we'll use z + 4 as the stop … I don't like the `thin,
+all fades` book … Sacrificing so much of the profit factor for a 30% increase in profit isn't worth it. For the liquid book,
+should we restrict the trades to the continuous ones?"). Decided: **z + 4 stop on every fade book; the thin book = the spec only.**
+Liquid fade, close hold (MOC), take cover at the stop:
+
+| liquid slice | fills | none: \$/yr · PF (w/o 3) | z + 4: stopped · \$/yr · PF (w/o 3) · worst | z + 4 B / N |
+|---|---|---|---|---|
+| all | 120 | 7,349 · 2.38 (2.09) | 24 · 6,925 · 2.40 (2.09) · −1,135 | 2.84 / 2.17 |
+| continuous | 43 | 4,798 · 3.63 (2.84) | 9 · 4,039 · 2.85 (2.19) · −1,135 | 2.48 / 3.11 |
+| not continuous | 77 | 2,551 · 1.73 (1.36) | 15 · 2,886 · 2.04 (1.58) · −661 | 3.23 / 1.54 |
+| \$20-100M / \$100M+ | 79 / 41 | 5,504 · 2.33 / 1.845 · 2.57 | 4,848 · 2.21 / 2,078 · 3.22 | |
+| continuous & z ≤ −1.15 | 9 | 1,747 · 48 | 1,438 · 8.06 | (too few) |
+
+Unlike the thin book (non-spec PF ≈ 1.1), the liquid non-continuous fades hold up with the stop (PF 2.04, both eras > 1.5): a
+continuous-only liquid book would give up ~42 % of the money for PF 2.40 → 2.85. Recommendation: keep the liquid book whole.
+
+**§40j The liquid fade's filter: continuity at 120 s, not dollar volume** (user: "Maybe we could relax the continuity filter to
+120 … would it be a good idea to replace it with a dollar volume filter?"). Liquid fade, close hold (MOC), z + 4 stop:
+
+| kept | fills | \$/yr | PF (w/o 3) | B / N | dropped: n · \$/yr · PF |
+|---|---|---|---|---|---|
+| all | 120 | 6,925 | 2.40 (2.09) | 2.84 / 2.17 | — |
+| gap_since < 60 | 43 | 4,039 | 2.85 (2.19) | 2.48 / 3.11 | 77 · 2,886 · 2.04 |
+| **gap_since < 120** | **62** | **6,558** | **3.77 (3.16)** | **3.83 / 3.73** | 58 · 367 · 1.14 |
+| gap_since < 180 | 76 | 7,024 | 3.34 (2.86) | 3.28 / 3.38 | 44 · −99 · 0.95 |
+| gap_since < 240 / 300 | 84 / 96 | 6,988 / 6,582 | 3.00 / 2.64 | | |
+| \$ volume since release ≥ \$1M / \$2M / \$5M / \$10M | 106 / 96 / 69 / 37 | 7,297 / 6,267 / 5,219 / 3,250 | 2.66 / 2.44 / 2.76 / 3.40 | | dropped PF 0.34 / 2.10 / 1.86 / 2.02 |
+| \$ volume since release ≥ 0.05 / 0.1 / 0.2 × ADV | 79 / 40 / 14 | 5,541 / 4,713 / 3,292 | 2.36 / 3.56 / 10.3 | | dropped PF 2.58 / 1.71 / 1.79 |
+
+gap_since < 120 keeps 95 % of the money, lifts PF 2.40 → 3.77, both eras agree, and what it drops is break-even (PF 1.14). Dollar
+volume (absolute or × ADV) never separates as cleanly — the trades it drops stay at PF ~2. **Liquid fade spec: gap_since < 120,
+held to the close, z + 4 stop.** (120 was the user's a-priori proposal; 180 is nearly as good, so it is not a knife-edge.)
+
+**§40k The thin spec's continuity line — keep 60 s** (user: "Should we relax the continuity filter for the thin spec as well?").
+Thin, z ≤ −1.15, close hold (MOC), z + 4:
+
+| kept | fills | \$/yr | PF (w/o 3) | B / N | dropped: n · \$/yr · PF |
+|---|---|---|---|---|---|
+| no continuity filter | 249 | 17,997 | 2.36 (2.20) | 1.91 / 2.69 | — |
+| gap_since < 30 | 72 | 11,801 | 4.34 (3.73) | 6.74 / 3.47 | 177 · 6,196 · 1.64 |
+| **gap_since < 60 (the spec)** | 118 | 16,698 | **4.19 (3.78)** | 4.68 / 3.94 | 131 · 1,299 · 1.16 |
+| gap_since < 90 | 137 | 18,408 | 3.85 (3.52) | 3.41 / 4.15 | 112 · −412 · 0.94 |
+| gap_since < 120 | 159 | 19,212 | 3.53 (3.25) | 3.33 / 3.65 | 90 · −1,216 · 0.78 |
+| gap_since < 180 | 191 | 20,240 | 3.31 (3.06) | 2.80 / 3.65 | 58 · −2,244 · 0.49 |
+| band [60, 120) alone | 41 | 2,514 | 2.07 | **0.88** / 2.93 | |
+| band [120, 180) alone | 32 | 1,028 | 1.86 | **0.87** / 3.60 | |
+
+The 60-120 s band adds \$2.5k a year at PF 2.07, but it LOSES in the Benzinga year (0.88; NewsWare 2.93) — the eras disagree, and
+it costs the book PF 4.19 → 3.53. Keep 60 s for thin names. (Thin names trade more sparsely, so the same 120 s line means a
+looser filter there than for liquid names.)
+
+**§40l The tiers are a 20-day MEAN — and most of the "liquid" fade is recently-hot thin names** (user: "Is the liquid tier using
+a 60d median dollar volume ceiling?"). No: every news tier uses `adv20_prior` = the 20-day MEAN of total daily \$ volume (pre +
+RTH + post) over the 20 days before D (pr_tape_report.liquidity()); thin < \$20M, liquid ≥ \$20M with NO ceiling. A mean is
+dragged up by one spike day. The 120 liquid fills by their 60-day MEDIAN \$ volume (z + 4, close hold):
+
+| 60-day median | all: n · \$/yr · PF · B / N | gap < 120: n · \$/yr · PF · B / N |
+|---|---|---|
+| < \$5M | 43 · 5,557 · **4.62** · 2.22 / 7.51 | 29 · 4,596 · 4.49 · 2.70 / 6.36 |
+| \$5-20M | 5 · −87 · 0.66 | 2 · −6 · 0.97 |
+| \$20-100M | 39 · 261 · 1.11 · 3.50 / 0.37 | 13 · 1,034 · 3.35 · 16.5 / 1.18 |
+| ≥ \$100M | 33 · 1,194 · 2.49 · 2.88 / 2.28 | 18 · 935 · 3.12 · 2.88 / 3.33 |
+
+80 % of the liquid book's money comes from names whose MEDIAN day trades < \$5M — thin names whose 20-day mean was inflated by a
+recent run. The genuinely liquid fades (median ≥ \$20M) make ~\$1.5-2k a year. ⏭ Re-tier by the 60-day median.
+
+**§40m The fade books RE-TIERED by the 60-day median** (user: "Yes"). `news_fade_retier.py` → `data/news/fade_retier.md`: med60 =
+median total daily \$ volume over the 60 days before D (found for 100 %; < 20 days of history for 2 %). Of the old liquid book's
+120 fills, 48 are thin by the median (none of the old thin book moves up). Close hold, MOC, z + 4:
+
+| set | fills | \$/yr | PF (w/o 3) | worst | B / N |
+|---|---|---|---|---|---|
+| **THIN spec** (med60 < \$20M; gap < 60 & z ≤ −1.15) | 126 | 18,093 | **4.33 (3.93)** | −2,246 | 4.55 / 4.20 |
+| old thin spec (adv20 mean < \$20M), reference | 118 | 16,698 | 4.19 (3.78) | −2,246 | 4.68 / 3.94 |
+| THIN, gap < 120 & z ≤ −1.15 | 170 | 21,018 | 3.69 (3.41) | | 3.29 / 3.94 |
+| "HOT thin" (adv20 MEAN ≥ \$20M but med60 < \$20M; heat median 83×), gap < 120, no z | 31 | 4,590 | 4.09 (3.11) | −1,135 | 2.94 / 5.02 |
+| THIN spec ∪ hot thin & gap < 120 | 149 | 21,288 | 4.17 (3.85) | −2,246 | 4.20 / 4.14 |
+| (control) thin with heat ≥ 3 & gap < 120, not in the spec | 112 | 5,522 | 1.41 | −4,833 | 1.43 / 1.40 |
+| LIQUID (med60 ≥ \$20M), all | 72 | 1,455 | 1.46 (1.16) | −782 | 3.29 / 0.79 |
+| LIQUID, gap < 120 | 31 | 1,968 | 3.24 (2.15) | −782 | 6.09 / 2.01 (2024 0.64) |
+
+- The thin spec gains 8 trades and a little PF (4.19 → 4.33). Only 8 of the 48 hot names pass the spec's gap < 60 & z ≤ −1.15.
+- The hot names fade without the z gate (31 fills, PF 4.09, both eras). It is the ABSOLUTE recent activity (a 20-day mean ≥ \$20M)
+  that marks them, not the ratio: other thin names with a mean ≥ 3× their median do only PF 1.41 outside the spec.
+- The genuinely liquid fade is small: ~\$2k a year (gap < 120, PF 3.24, 2.15 without the top 3, 2024 loses). The "liquid fade" of
+  §40d-j was mostly the hot thin names.
+
+**§40m follow-up — would a 120 s spec let the hot names in?** (user). No, the z gate blocks them: of the 31 hot thin fades (gap <
+120), 8 are already in the spec (PF 7.85), 3 more pass at gap 60-120 (PF 16.9), and **20 are blocked by z > −1.15** (z −0.68 …
++1.84; \$2.8k a year, PF 3.21 (2.06), Benzinga 3.03 / NewsWare 3.33). On a hot name a price still at / above the spike's VWAP at
+minute 9 does not mark a squeeze — they need their own cell, not a looser spec.
+
+**§40n ONE ruleset, re-checked each minute, ROLLING continuity** (user: "Let's see whether rechecking 6m after the spike lets more
+of them in … a single ruleset that handles all of the cases … a 60s or a 120s continuity feature instead"). `news_fade_unified.py`
+→ `data/news/fade_unified/report.md`: every spike of both eras and tiers (thin_spikes + liquid_spikes, 1,630 spikes); at k = 6 … 15
+minutes after the release: no wave so far, rolling gap60 / gap120 (missing seconds in the last 60 / 120 s), z since the release
+≤ −1.15; 3,015 candidates simulated (pr_fill_sim, cache `fade_unified/fill`; borrow +1 unit → 331); entry once per spike at the
+first qualifying k ≥ k0; close hold (MOC) + z + 4 (sd frozen at the signal; covers in `fade_unified/cover`). Tiers by the 60-day
+median. Selected rows (all: `report.md`):
+
+| rule (all with z ≤ −1.15) | trades | \$/yr | PF (w/o 3) | B / N | thin · hot thin · liquid (PF/n) |
+|---|---|---|---|---|---|
+| reference: the spec (k = 9, gap_since < 60), thin + hot thin | 129 | 17,236 | 3.92 (3.56) | 3.71 / 4.07 | 4.02/119 · 2.88/10 · — |
+| **gap120 < 20, k = 9 only** | 115 | 16,755 | **3.94 (3.57)** | 3.89 / 3.98 | 3.99/105 · 3.23/9 · inf/1 |
+| gap60 < 15, k = 9 only | 129 | 17,465 | 3.84 (3.49) | 3.32 / 4.23 | 3.87/119 · 3.23/9 · |
+| gap120 < 30, k = 9 only | 137 | 17,940 | 3.66 (3.34) | 2.77 / 4.47 | |
+| gap120 < 20, first k in [9, 12] | 169 | 18,090 | 2.53 (2.35) | 2.50 / 2.55 | 2.51/153 · 3.42/11 · 1.65/5 |
+| gap120 < 20, first k in [9, 15] | 189 | 18,631 | 2.30 | 2.50 / 2.18 | |
+| gap120 < 20, first k in [6, 12] | 299 | 29,206 | 2.11 (2.02) | 1.60 / 2.67 | 2.05/276 · 4.43/17 · 1.85/6 |
+| gap60 < 10, first k in [6, 12] | 292 | 30,008 | 2.23 (2.13) | 1.76 / 2.72 | |
+
+- **Rolling continuity replaces the anchored one at no cost**: gap120 < 20 at minute 9 = the spec (PF 3.94 vs 3.92) and its rate
+  means the same at any check time.
+- **Re-checking dilutes it on the close hold**: the entries after minute 9 add ~\$1.3k a year at PF ~1.3 ([9, 12]: 3.94 → 2.53);
+  starting at minute 6 adds ~\$12k a year but at PF ~1.6 for the added trades (2.11 overall, Benzinga year 1.60). (On §30w's
+  30-minute exit the re-checks cost far less — a later fade has less of the day left to give.)
+- **It does not let the hot names in**: re-checking adds a handful (9 → 11-19), the rest never reach z ≤ −1.15. One ruleset for
+  every case would need the z gate waived for hot names (= the §40m hot cell).
+
+**§40o The re-check WINDOW: 5-9 / 6-9 vs 6-12** (user: "I am leaning towards [6-12] because 12k extra is a lot of profit despite the
+lower PF. What if we restricted it to 6-9 or 5-9?"). k = 5 added (359 candidates, caches `fade_unified/fill_k5`, `cover_k5`; borrow
++4 units → 327). Close hold + z + 4, first qualifying minute in the window:
+
+| window (gap120 < 20 & z ≤ −1.15) | trades | \$/yr | PF (w/o 3) | worst | B / N | entry minutes |
+|---|---|---|---|---|---|---|
+| 9 only | 115 | 16,755 | 3.94 (3.57) | −1,980 | 3.89 / 3.98 | |
+| 7-9 | 216 | 24,034 | 2.55 (2.40) | −3,316 | 2.43 / 2.65 | 144 / 45 / 27 |
+| 6-9 | 272 | 28,418 | 2.28 (2.17) | −3,961 | 1.64 / 3.01 | 165 / 50 / 35 / 22 |
+| **5-9** | **332** | **32,416** | **2.15 (2.06)** | −3,748 | **2.03 / 2.24** | 166 / 78 / 41 / 30 / 17 |
+| 6-12 | 299 | 29,206 | 2.11 (2.02) | −3,961 | 1.60 / 2.67 | |
+| 5-12 | 357 | 32,772 | 2.02 (1.94) | −3,748 | 1.90 / 2.11 | |
+| (gap60 < 10) 6-9 / 5-9 | 261 / 320 | 29,503 / 32,509 | 2.48 / 2.20 | | 1.86 / 3.14 · 2.09 / 2.29 | |
+
+- Minutes 10-12 add nothing (6-9 ≈ 6-12 in money, PF 2.28 vs 2.11): ending at 9 is free.
+- 5-9 adds ~\$4k a year over 6-9 at the same ~PF 2, and is the most era-balanced window (2.03 / 2.24; 6-9's Benzinga year 1.64).
+- The hot thin names enter more often from minute 5 (18 trades, PF 5.28).
+
+**§40p Earlier windows (2-9 / 3-9 / 4-9) and an SSR fix** (user: "How would x-9 do where x is in {2,3,4}?"; "Is this lookahead?").
+k = 2-4 added (915 candidates; caches `fade_unified/fill_k234`, `cover_k234`; borrow +6 units → 321).
+- **No lookahead in the wave rule** (both books only look at minutes 4 … k − 1). But tracing the 4 hot trades the 5-9 book had
+  and the minute-9 liquid book did not (QUCY, IMCC) showed the unified book used the step ratchet on EVERY entry, ignoring Rule
+  201: 22 % of the candidates are under SSR at the signal (almost all carried from the previous day), where a short may not sell
+  at the bid. Fixed: `pr_ssr_state.py` on the candidates (`fade_unified/ssr.parquet`), `join touch 60 s` under SSR, the z + 4 stop
+  recomputed from that entry. (The §30-§40 thin books were step-everywhere too — the §40n-o numbers are superseded by these.)
+
+| window (gap120 < 20 & z ≤ −1.15), SSR-aware | trades | \$/yr | PF (w/o 3) | worst | B / N |
+|---|---|---|---|---|---|
+| 9 only | 111 | 16,692 | 4.23 (3.81) | −1,980 | 4.89 / 3.91 |
+| 7-9 | 212 | 24,280 | 2.64 (2.49) | −3,316 | 2.52 / 2.74 |
+| 6-9 | 268 | 28,526 | 2.37 (2.25) | −3,518 | 1.76 / 3.06 |
+| **5-9** | **330** | **33,197** | **2.20 (2.11)** | −4,091 | **2.03 / 2.34** |
+| 4-9 | 393 | 32,766 | 1.89 (1.82) | −4,251 | 1.62 / 2.10 |
+| 3-9 | 476 | 38,777 | 1.85 (1.79) | −3,786 | 1.55 / 2.10 |
+| 2-9 | 513 | 38,890 | 1.75 (1.70) | −3,627 | 1.47 / 2.00 |
+| (old, step ignoring SSR) 9 only / 5-9 | 115 / 332 | 16,755 / 32,416 | 3.94 / 2.15 | | |
+
+Minute 4 adds 63 trades and no money; minute 3 adds ~\$6k a year at PF ~1.6 with the Benzinga year sliding to 1.55; minute 2 adds
+nothing. The SSR-legal entry helps a little (9 only 3.94 → 4.23). 5-9 stays the widest window that holds in both eras.
+
+**§40q Enter EVERY continuous spike at minute 3, no z** (user: "What if we entered all the trades on minute 3 (as long as they are
+continuous) without waiting for the z score to go below -1.15?"). 1,352 more minute-3 candidates simulated (cache
+`fade_unified/fill_k3all`, covers `cover_k3all`; borrow 61 units → 260 left; SSR-aware). Close hold + z + 4:
+
+| minute 3 only | trades | \$/yr | per fill | PF (w/o 3) | worst | B / N |
+|---|---|---|---|---|---|---|
+| **gap120 < 20, any z** | **936** | **70,544** | +4.82 % | **1.56 (1.53)** | −6,084 | 1.56 / 1.56 |
+| gap120 < 10, any z | 860 | 70,553 | +5.25 % | 1.60 (1.57) | −6,084 | 1.61 / 1.59 |
+| gap60 < 5, any z | 850 | 72,070 | +5.43 % | 1.61 (1.58) | −6,084 | 1.65 / 1.59 |
+| gap120 < 20, z ≤ 0 / z > 0 | 516 / 420 | 34,654 / 35,890 | | 1.58 / 1.55 | | |
+| gap120 < 20, z ≤ −1.15 | 185 | 8,570 | +2.96 % | 1.45 | | 1.10 / 1.85 |
+| ref: 5-9 with z ≤ −1.15 | 330 | 33,197 | +6.44 % | 2.20 (2.11) | −4,091 | 2.03 / 2.34 |
+| ref: minute 9 only with z ≤ −1.15 | 111 | 16,692 | +9.62 % | 4.23 (3.81) | −1,980 | 4.89 / 3.91 |
+
+- At minute 3 the z score carries no information (z ≤ 0 vs > 0: 1.58 vs 1.55); continuity alone is the rule.
+- Minute 3 / any z by year: 2023 (15) 2.71 · 2024 (168) **1.30** · 2025 (397) 1.66 · 2026 (356) 1.55; 99 % premarket; 27 % stopped;
+  ~290 trades a year on 477 days, peak concurrent positions median 1 / p90 3 / max 7 (≤ \$35k at \$5k).
+- It already contains the 5-9 book's spikes: "minute 3, else 5-9 with z" adds 6 trades (−\$271 a year).
+- The trade-off: twice the money of 5-9 (\$70.5k vs \$33.2k a year) at PF 1.56 vs 2.20, ~3× the trades; equally consistent in both eras.
+
+**§40r DECISION + the ADD-ON** (user 2026-12-15: "We'll go with [minute 3, gap60 < 5, any z]. I like optimizing for profit because
+the higher sample size also makes it a lot less likely that this is overfit … Would it be worth adding to the trade once z goes
+below -1.15?"). **The fade = short at release + 180 s if gap60 < 5 (no z), close hold, z + 4 stop, SSR-aware entry** — 850 trades,
+\$72.1k a year, PF 1.61 (1.58), +5.43 % a trade. A second \$5k leg on the same spike at the first later check with z ≤ −1.15 (each leg
+its own z + 4 stop, covered at the close):
+
+| add-on leg | adds | add \$/yr | add per trade | add PF (w/o 3) | add B / N | book \$/yr | book PF | per \$5k unit |
+|---|---|---|---|---|---|---|---|---|
+| first k in 4-9, z ≤ −1.15 | 400 | 32,163 | +5.15 % | 1.87 (1.80) | 1.63 / 2.06 | 104,233 | 1.67 | +5.34 % |
+| first k in 4-9, z ≤ −1.15 & gap60 < 5 | 328 | 31,565 | +6.16 % | 2.01 (1.93) | 1.74 / 2.23 | 103,635 | 1.69 | +5.63 % |
+| **first k in 5-9, z ≤ −1.15 & gap60 < 5** | **270** | **33,080** | **+7.84 %** | **2.56 (2.44)** | **2.43 / 2.66** | **105,150** | **1.75** | **+6.01 %** |
+| first k in 4-12, same | 357 | 31,470 | +5.64 % | 1.88 | 1.61 / 2.11 | 103,540 | 1.67 | |
+| first k in 4-9, z ≤ −2 | 112 | 6,848 | +3.91 % | 1.68 | 1.30 / 2.29 | 78,919 | 1.62 | |
+
+- The add-on raises both the money (+\$33k a year) and the per-unit expectancy (+5.43 → +6.01 %); start it at minute 5 (minute 4
+  adds are weak, as in §40p) and require continuity at the add.
+- Inside the trade: the minute-3 legs of spikes that later qualify for the add have PF 5.25 (+15.5 %); the 522 that never do,
+  PF 0.93 (−0.87 %) — NOT a usable entry filter (it is the future of the trade), but it points at a time exit: ⏭ cover the
+  minute-3 leg at minute 9-10 if no add has triggered.
+
+**§40s Time exit and adds ABOVE the entry — neither** (user: "Yes [test the time exit]. Also I wonder if entries 1-3 standard
+deviations above the 3m mark work better?"). `news_fade_adds.py` → `data/news/fade_unified/adds_report.md` (adds simulated in
+`fade_unified/fill_adds`, covers `cover_adds`; SSR-aware; each add its own stop at its entry × exp(4 · sd3), close hold).
+- **Time exit: no.** The 580 minute-3 legs that never get the z add total −\$3.4k a year, but that mixes the 74 stopped before
+  minute 9 (−\$29.6k) with the 506 still open at minute 9, which make **+\$26.3k a year held to the close**. Covering those at
+  release + 540 / 600 s turns them into −\$6.8k / +\$1.3k (maker) — the book falls from \$72.1k to \$39-41k a year.
+- **Adds above the entry: worse than the z add.**
+
+| add (a second \$5k leg) | adds | add \$/yr | add per trade | add PF (w/o 3) | add worst | B / N | book \$/yr | book PF | per unit |
+|---|---|---|---|---|---|---|---|---|---|
+| **§40r z add (k 5-9, z ≤ −1.15, gap60 < 5)** | 270 | 33,080 | **+7.84 %** | **2.56 (2.44)** | −3,316 | 2.43 / 2.66 | 105,150 | **1.75** | **+6.01 %** |
+| entry + 1 sd | 550 | 36,244 | +4.22 % | 1.43 (1.39) | −6,171 | 1.44 / 1.43 | 108,314 | 1.54 | +4.95 % |
+| entry + 2 sd | 393 | 18,077 | +2.94 % | 1.27 | −7,808 | 1.26 / 1.28 | 90,148 | 1.49 | +4.64 % |
+| entry + 3 sd | 280 | 2,894 | +0.66 % | 1.05 | −7,498 | 1.11 / 1.02 | 74,964 | 1.44 | +4.25 % |
+
+Selling higher into a spike that is still rising gets worse the further it has run (a rise of 3 sd after the minute-3 entry is
+usually a squeeze in progress); adding as the fade confirms (z falls) is the better add. **Spec: minute-3 entry + the z add, no
+time exit.**
+
+**§40s follow-ups** (user: "How many of these adds are below the first entry?" / "How often does the add get stopped out without the
+original entry?"). Of the 270 z adds, **260 (96 %) fill below the minute-3 fill** (median −9.6 %, IQR −14.5 … −5.4 %): the add is a
+pyramid onto a short already ~10 % in profit (those spikes' minute-3 legs: PF 7.81). Stops: neither leg stopped 229; both 27 (add
+−\$10.5k / base −\$9.4k a year); **add stopped while the first leg held: 12 (4 %)** — add −\$5.5k a year (−29 % each), their first legs
++\$3.1k (+16 %). The add's own z + 4 level sits below the first leg's in 84 % (median −7 %: lower entry, and a smaller sd later).
+Sharing the first leg's stop instead: adds \$35.8k a year, PF 2.79 (2.66), worst −\$5.4k (vs \$33.1k, 2.56, −\$3.3k); Benzinga 3.41 /
+NewsWare 2.47 (vs 2.43 / 2.66) — a 12-trade difference, within noise; one stop for the whole position is the simpler order.
+
+**§40t THE NEWS FADE SPEC (user 2026-12-15: "We'll let it keep its own stop").** Every labelled single-ticker news release, pre / RTH,
+any liquidity tier (§40m: tiers by the 60-day median no longer split the book):
+1. SPIKE: the max 1 s VWAP over minutes 0-1 after the release ≥ +10 % over p_0, ≥ \$300k traded in minutes 0-1.
+2. ENTRY: at release + 180 s, if gap60 < 5 (fewer than 5 of the last 60 s without a trade) — no z, no wave check; \$5k short,
+   SSR-aware (step 5 s maker ratchet; `join touch 60 s` under Rule 201), price ≥ \$1, borrowable at the snapshot before the signal.
+3. ADD: a second \$5k short at the first k = 5 … 9 (release + 60k s) with no wave so far (no block minute 4 … k − 1 out-trading
+   max(minute 0, 1) and closing up), gap60 < 5 and VW z (ln last vs ln 1 s VWAP since the release) ≤ −1.15.
+4. STOP: each leg its own — cover (take ≤ +5 %) when a 1 s VWAP ≥ that leg's entry × exp(4 · sd), sd = the VW sd of ln 1 s VWAP
+   since the release, frozen at that leg's signal.
+5. EXIT: the close (MOC); no time exit.
+Real fills, IBKR fees, \$5k a leg, 2023-09 → 2026-11: 850 first legs + 270 adds, ~\$105k a year, PF 1.75, +6.0 % per \$5k unit, both
+eras (first leg 1.65 / 1.59; add 2.43 / 2.66); peak concurrent first legs p90 3, max 7.
+
+**§40u SSR and the step ratchet — the swap was unnecessary** (user: "The way the OMS ratchet maker orders work is that they always place
+the trade above the bid for shorts … How have you been executing them in these backtests?"). pr_fill_sim's short `step` rule IS the
+OMS rule on the mirrored book (flushfader_entry_sim.run(), mode NBBO_STEP): it joins the ask and steps one tick below min(our price,
+the ask), never below bid + 1 tick — priced above the national best bid at every (re)placement, so Rule 201-compliant; a resting
+order that the market later trades into may still execute (an order properly priced above the NBB when displayed). The sim counts
+such fills as TAKEN (12-28 % of the step-ratchet short shares) and charges taker fees on them — conservative. The only non-compliant
+case is a re-price that lands (0.216 s latency) after the bid has risen to it — rare. The §40e / §40p-t swap to `join touch 60 s`
+under SSR was therefore not needed. The §40t spec with the OMS step ratchet on EVERY entry: first legs 871, \$71.3k a year, PF 1.58
+(B 1.59 / N 1.57); adds 274, \$31.7k, PF 2.40 (2.43 / 2.38); **book \$102.9k a year, PF 1.70, +5.75 % per unit** (vs the swap's
+\$105.2k, 1.75: the swap's slightly better number is selection — the join order skips some fills). Spec: the step ratchet always.
