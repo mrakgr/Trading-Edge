@@ -3964,3 +3964,37 @@ removed made \$205 (PF 1.87, 0.03 without the top 3). **Contract long spec: prem
 Every core slice under 3 % earns ~0 (0-1 % \$205, 1-2 % −\$10, 2-3 % \$78; 6-10 fills each); deals without a stated value stay
 (74 fills, PF 6.03). **Contract long spec: premarket contract news, 20-day mean \$20-100M, h5 ≥ 1.5, no stated deal under 3 % of
 market cap, 30 min.**
+
+## §42 The NEWS PORTFOLIO on one margin account — the reverse split blocks the others unless it is fenced (2026-12-15)
+
+User: "Let's do the margin sim today." `news_portfolio_sim.py` → `data/news/portfolio_sim.md` (trades: `data/news/portfolio_trades.parquet`).
+Every book's real-fill trades (2023-09 → 2026-11) on one timeline under the OMS L2 rules (Sizer.fs): units = min(pf1, 2) at 15 % of
+equity (pf1 = the book's PF − 1: RS 1.78, offering 2, guidance 1.44, contract 2, sales 1.77, 13D 2, cash takeover 2; the fade 0.58 →
+1.40 at the add); capacity Σ units ≤ 13 and Σ notional × houseMargin ≤ equity (shorts < \$5: max(\$2.50/sh, 100 %)); a signal that does
+not fit is scaled, below \$2,500 refused; P&L = the \$5k research P&L × notional / \$5k. Holds: the fade to its stop or 16:00; the shorts
+signal + 60 min; the longs + 35 min.
+
+| scenario (\$/yr) | \$50k equity: total · RS · fade (refused) | \$75k equity: total · RS · fade (refused) |
+|---|---|---|
+| all books, no limit | 233,787 · 13,508 · 94,359 (86) | 345,081 · 21,919 · 134,552 (100) |
+| without the reverse split | 231,480 · — · 100,746 (14) | 347,753 · — · 151,633 (12) |
+| RS capped at 25 % of equity in margin | 232,058 · 718 · 100,608 | 349,176 · 1,645 · 151,413 |
+| RS only while margin in use < 50 % | 234,777 · 3,403 · 100,641 | 354,000 · 6,357 · 151,523 |
+| **RS only while margin in use < 70 %** | **238,802 · 6,949 · 101,388 (20)** | **361,041 · 13,336 · 151,997 (16)** |
+
+- Unfenced, the reverse split's sub-\$1 margin (\$2.50 a share) crowds out the rest: at \$50k it makes \$13.5k but costs the others
+  ~\$11k (the fade alone \$6.4k, 72 more fade refusals) — net +\$2.3k; at \$75k it is net NEGATIVE (−\$2.7k). Only 22-24 % of its own
+  research P&L survives the margin.
+- A per-trade cap kills it (most RS trades fall under the \$2,500 minimum). A **reserve line** works: RS is admitted only while the
+  account's margin in use stays under 70 % of equity — the other books keep ~100 %, and RS adds \$7k / \$13k net.
+- The deep-discount offering keeps only 80-84 % even without RS (its own sub-\$5 margin); everything else keeps 93-100 %.
+- ⚠ The dollars assume the \$5k research P&L scales linearly to the OMS sizes (up to \$15k at \$50k equity, \$22.5k at \$75k): the fills
+  of thin names at 3-4× the simulated size will be worse — read the scenario DIFFERENCES, not the levels.
+⏭ The OMS needs the reserve rule (L2: a reverse-split signal admitted only while margin in use < 70 % of the budget).
+
+**§42 follow-up — the reserve for the deep-discount offering too? No** (user: "Should we also have deep discount offerings hold to the
+same rule?"). Total \$/yr at \$50k / \$75k: RS < 70 % alone **238.8k / 361.0k**; + offering < 70 % 233.5k / 353.1k (the offering −\$4.9k /
+−\$7.4k, the fade and the other books ±\$0.5k); + offering < 85 % 236.9k / 358.1k; offering < 70 % alone (RS unfenced) 229.4k / 338.5k.
+The offering short is rare and short-lived — it does not crowd the others out, so fencing it only costs its own trades. The reserve
+stays on the reverse split only. (Its margin in use: "the whole account's margin, the new RS position included, ≤ 70 % of equity";
+every other book sizes against 100 %.)
