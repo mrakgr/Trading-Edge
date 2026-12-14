@@ -3679,3 +3679,158 @@ case is a re-price that lands (0.216 s latency) after the bid has risen to it �
 under SSR was therefore not needed. The §40t spec with the OMS step ratchet on EVERY entry: first legs 871, \$71.3k a year, PF 1.58
 (B 1.59 / N 1.57); adds 274, \$31.7k, PF 2.40 (2.43 / 2.38); **book \$102.9k a year, PF 1.70, +5.75 % per unit** (vs the swap's
 \$105.2k, 1.75: the swap's slightly better number is selection — the join order skips some fills). Spec: the step ratchet always.
+
+**§40v The DROP short on the fade's final machinery — no juice** (user: "we changed … to 60d median … entering at the end of minute 3
+instead of minute 9 … We might be able to squeeze more juice out of the drops. We should also test shorting 1.15 stds above the 3m
+mark"). `news_drop_unified.py` → `data/news/drop_unified/report.md`: thin + liquid drops (445), all tiers; borrow 49 units → 211
+left; OMS step ratchet; each leg its own z + 4 stop; close hold (MOC).
+
+| drop short | trades | \$/yr | per fill | PF (w/o 3) | B / N |
+|---|---|---|---|---|---|
+| M3: minute 3 if gap60 < 5, close hold | 43 | 2,112 | +3.14 % | 1.39 (**0.91**) | **0.28** / 2.05 |
+| M3, exit +30 min instead | 43 | −307 | −0.46 % | 0.94 | 0.66 / 0.99 |
+| ZADD on M3 (k 5-9, z ≤ −1.15) | 13 | 878 | +4.32 % | 1.51 (0.41) | |
+| BOUNCE entry (first 1 s VWAP ≥ p3 × exp(1.15 sd3) after minute 3) | 125 | −914 | −0.47 % | 0.92 (0.74) | 0.88 / 0.94 |
+| BOUNCE as an add on M3 | 26 | −175 | −0.43 % | 0.95 | |
+| BOUNCE entry, exit +30 min | 125 | −2,102 | −1.08 % | 0.73 | 0.83 / 0.68 |
+| (§40b reference: thin drops, minute 9, exit +30 min) | 68 | 2,857 | +2.68 % | 2.34 (1.78) | 2.95 / 2.22 |
+
+Only 93 of 445 drops trade continuously at minute 3 (spikes: ~half), and those lose in the Benzinga year; shorting the bounce 1.15 sd
+above the minute-3 price loses at both exits (a bounce in a news drop is buyers arriving, not a sell signal). The minute-3 / close-hold
+machinery that made the spike fade does not transfer to drops; the best drop short stays §40b's (minute 9, 30-minute exit, ~\$2.9k a
+year) — a small satellite at most.
+
+**§40w The drop short at MINUTE 9 under the current rules** (user: "Would entering on minute 9 still be profitable with the current
+rules?"). `news_drop_unified.py events9` (348 drops at release + 540 s; caches `drop_unified/fill9`, `cover9`; borrow 18 units → 193):
+
+| drop short at minute 9 (all tiers, step ratchet) | trades | \$/yr | per fill | PF (w/o 3) | B / N | thin (60-day median) · liquid |
+|---|---|---|---|---|---|---|
+| all, close hold + z + 4 | 204 | 2,844 | +0.89 % | 1.16 (1.03) | 0.72 / 1.51 | 1.24/98 · 1.06/106 |
+| gap60 < 5, close hold | 37 | 934 | +1.62 % | 1.15 (0.77) | 0.18 / 1.63 | |
+| **all, exit +30 min** | 204 | **4,628** | +1.45 % | **1.76 (1.53)** | 1.18 / 2.18 | **2.27/98 (\$4.0k)** · 1.21/106 (\$0.6k) |
+| gap60 < 5, exit +30 min | 37 | 2,470 | +4.27 % | 2.66 (1.81) | 8.76 / 2.29 | 2.85/27 · 2.19/10 |
+
+The close hold that made the spike fade ruins the drop short (PF 1.16, the Benzinga year 0.72): a drop's continuation is spent in the
+first ~40 minutes. With the 30-minute exit the minute-9 drop short still works, carried by the THIN names (by the 60-day median: 98
+trades, \$4.0k a year, PF 2.27); liquid drops are flat. ≈ §40b, a little larger with the median tiers. A small satellite.
+
+**§40x Why minute 3 and minute 9 differ for drops, and the minute 3 → 9 long** (user: "Why is there such a difference between the 3m
+and 9m entries? Would buying at the 3m mark and exiting at the 9m one be profitable?"). Gross \$5k-VWAP model, 330 drops ≥ \$1 (thin +
+liquid). Like for like the two entries are close — the real-fill tables differed in their FILTER (M3 = continuous only) and EXIT:
+
+| short, exit +30 min after the entry | n | from minute 3: mean · PF | from minute 9: mean · PF |
+|---|---|---|---|
+| all drops | 330 | +1.69 % · 1.39 | +1.73 % · 1.53 |
+| continuous at minute 3 | 85 | +2.13 % · 1.33 | **+4.87 % · 2.90** |
+| not continuous at minute 3 | 245 | +1.54 % · 1.42 | +0.46 % · 1.13 |
+
+The drops still trading continuously at minute 3 chop for the next six minutes (they are the ones still being fought over) and
+resume falling after minute 9. LONG minute 3 → 9 (gross): all 324, mean −0.16 %, PF 0.95; continuous 85, mean +1.85 % but median
+−1.28 %, PF 1.42 (a few big bounces; B 1.10 / N 1.61); not continuous 239, PF 0.73. After ~1 % of costs, not a trade.
+
+**§40y The 10-minute RANGE at the minute-9 drop entry — the best shorts have NOT bounced** (user: "Let's calculate the 10m range for
+the 9m mark entries. I am curious if the best trades are those which bounced by the time the entry happens"). pos = (entry price −
+low) / (high − low) over (release − 60 s, release + 540 s]; bounce = price / that low − 1 (median range 24 %, median bounce 7.2 %).
+Minute-9 drop short, real fills, exit +30 min (close hold in brackets):
+
+| pos at the entry | n | \$/yr | per fill | PF | thin (60-day median): n · PF |
+|---|---|---|---|---|---|
+| 0-0.10 (at the low) | 40 | 1,335 | +2.14 % | 2.09 (close 1.36) | 17 · 4.23 |
+| 0.10-0.25 | 45 | 2,518 | +3.58 % | 3.54 (1.25) | 20 · 5.62 |
+| 0.25-0.50 | 62 | −132 | −0.14 % | 0.93 (1.14) | 30 · 1.23 |
+| 0.50-1 (recovered) | 57 | 907 | +1.02 % | 1.49 (1.02) | 31 · 1.40 |
+
+- pos ≤ 0.25: 85 fills, \$3.9k a year, PF 2.74 (2.11), B 2.18 / N 3.08, every year > 1.5; pos > 0.25: 119 fills, \$0.8k, PF 1.20
+  (Benzinga 0.68, 2026 0.58).
+- **thin & pos ≤ 0.25: 37 fills, \$3.3k a year, +5.64 %, PF 4.89 (3.22)**, B 9.14 / N 4.48; liquid & pos ≤ 0.25: PF 1.43 (0.83).
+- The bounce in % says little (PF 1.6-2.1 in every band); it is the position in the range that separates. The opposite of the
+  hypothesis: a drop still pinned near its low at minute 9 keeps falling; one that has bounced is being bought. (Bucket edges
+  chosen on this table; small cells.)
+
+**§40z The EFFICIENCY RATIO at the minute-9 drop entry — the same story, about as strong as the range position** (user: "Let's
+calculate the efficiency ratio as well"). Signed Kaufman ER = (last − first close) / Σ |Δ close| (< 0 = an efficient move down) on
+10 s or 1 min closes, over the whole drop (release → minute 9) or after it (minutes 2 → 9). Minute-9 drop short, exit +30 min:
+
+| ER after the drop, 1-min closes | n | \$/yr | per fill | PF | thin: n · PF | median pos |
+|---|---|---|---|---|---|---|
+| ≤ −0.3 (grinding lower) | 71 | 3,248 | +2.93 % | 2.71 | 34 · 3.48 | 0.10 |
+| −0.3 … −0.1 | 14 | −78 | −0.36 % | 0.82 | | 0.30 |
+| −0.1 … 0.1 | 35 | 309 | +0.57 % | 1.27 | | 0.34 |
+| 0.1 … 0.3 | 24 | 1,715 | +4.57 % | 7.33 (noise: a few winners) | | 0.36 |
+| > 0.3 (an efficient bounce) | 59 | −584 | −0.63 % | 0.75 | 26 · 0.76 | 0.60 |
+
+Spearman with the trade's P&L: ER after the drop (1 min) −0.19, range position −0.12, ER after the drop (10 s) −0.13, ER over the
+whole drop −0.09. ER and the range position are largely the same information (Spearman 0.77 between them). An efficient grind lower
+after the drop marks the good shorts (as pos ≤ 0.25 did: PF 2.71 vs 2.74); an efficient bounce marks the bad ones. The 10 s ER and
+the whole-drop ER (dominated by the drop itself) separate less.
+
+**§40z follow-up — the ER on 30 s VWAP slots and 30-bar slots** (user: "In FlushFader we use the 30 bar VWAPs rather than 10s closes
+… let's try repeating this with 30s vwaps instead … we could try [30-bar slots] as well"). Spearman with the P&L: 30 s slots after
+the drop −0.14, whole drop −0.10; 30 present-bar slots after the drop −0.05 (only 158 of 204 have ≥ 3 slots), whole drop −0.14
+(vs 1-min closes after the drop −0.19). Buckets (exit +30 min): 30 s after the drop ≤ −0.3 PF 1.76 (B 1.22 / N 2.29), −0.3 … 0.3 all
+1.9-2.4, > 0.3 PF 1.15 (B 3.30 / N 0.90); 30-bar whole drop ≤ −0.3 PF 2.73 but B 1.03 / N 4.94. The smoothing does not sharpen it —
+only the 1-minute ER after the drop keeps both eras on the same side (≤ −0.3: B 2.46 / N 2.86; > 0.3: 0.61 / 0.85), as does the range
+position (pos ≤ 0.25: 2.18 / 3.08). With ~200 trades these trend measures are weak; the range position is the simplest to use.
+
+**§40aa Earlier bottom-of-range entries for the drop short — minute 9 stays best** (user: "Would entering earlier than 9 minutes be
+better, as long as the price is at the bottom of the range?"). `news_drop_unified.py eventspk`: at k = 3 … 9, pos ≤ 0.25 over (release
+− 60 s, release + 60k] (1,256 events from 248 drops; cache `drop_unified/fillpk`; no new borrow); enter once at the first qualifying k;
+exit +30 min; real fills.
+
+| first k with pos ≤ 0.25 | trades | \$/yr | per | PF (w/o 3) | B / N | thin (60-day median): n · \$/yr · PF | liquid PF |
+|---|---|---|---|---|---|---|---|
+| **9 only** | 85 | 3,853 | +2.90 % | **2.74 (2.11)** | 2.18 / 3.08 | 37 · 3,262 · **4.89** | 1.43 |
+| 8-9 | 101 | 3,406 | +2.16 % | 2.34 | 1.14 / 4.88 | 43 · 2,812 · 3.67 | 1.40 |
+| 7-9 | 114 | 3,333 | +1.87 % | 2.00 | 1.22 / 3.21 | 50 · 2,799 · 3.20 | 1.26 |
+| 6-9 | 119 | 2,096 | +1.13 % | 1.50 | 0.92 / 2.24 | 51 · 1,888 · 1.96 | 1.09 |
+| 5-9 | 125 | 4,032 | +2.06 % | 1.87 | 1.58 / 2.13 | 55 · 3,677 · 2.88 | 1.13 |
+| 4-9 | 136 | 4,440 | +2.09 % | 1.87 | 1.55 / 2.21 | 60 · 4,368 · 3.34 | 1.02 |
+| 3-9 | 148 | 2,192 | +0.95 % | 1.30 | 1.13 / 1.47 | 64 · 3,359 · 2.36 | 0.76 |
+| single minute 3 / 5 / 6 / 7 | 111 / 101 / 98 / 93 | 1,408 / 3,941 / 1,188 / 1,853 | | 1.23 / 2.07 / 1.31 / 1.60 | | | |
+
+Earlier entries add trades but not money, and the single minutes jump around (5 good, 6 bad) — noise on ~100 trades. Liquid drops are
+flat at every minute. **Drop satellite: thin names (60-day median < \$20M), minute 9, pos ≤ 0.25, exit +30 min** — 37 trades in 3.2
+years, ~\$3.3k a year, PF 4.89 (3.22).
+
+**§40ab Later bottom-of-range entries, minutes 10-15** (user: "Let's try some of the later minutes as well, from 10 to 15").
+`news_drop_unified.py eventspk2` (991 events from 200 drops; cache `drop_unified/fillpk2`); pos ≤ 0.25, exit +30 min, real fills:
+
+| entry | trades | \$/yr | PF (w/o 3) | B / N | thin: n · \$/yr · PF (w/o 3) · B / N | liquid PF |
+|---|---|---|---|---|---|---|
+| minute 9 | 85 | 3,853 | 2.74 (2.11) | 2.18 / 3.08 | 37 · 3,262 · 4.89 (3.22) · 9.14 / 4.48 | 1.43 |
+| minute 10 / 11 / 12 | 86 / 90 / 83 | 1,703 / 1,990 / 1,687 | 1.58 / 1.61 / 1.60 | 1.41 / 1.14 / 0.94 (B) | PF 2.10 / 1.68 / 2.50 | 1.17 / 1.53 / 0.95 |
+| minute 13 / 14 / 15 | 92 / 92 / 83 | 1,552 / 1,443 / 2,099 | 1.43 / 1.48 / 1.85 | 0.77 / 0.96 / 0.98 (B) | PF 2.06 / 2.02 / 2.75; Benzinga 0.49 / 0.43 / 0.40 | ~1 |
+| first k in 9-12 | 109 | 4,121 | 2.51 (2.00) | 1.58 / 3.27 | 47 · 3,702 · 4.78 (3.35) · 3.50 / 5.14 | 1.24 |
+| first k in 9-15 | 120 | 3,797 | 2.12 (1.71) | 1.07 / 3.33 | 53 · 3,762 · 4.23 (3.03) · 2.20 / 5.06 | 1.02 |
+| first k in 10-15 | 117 | 1,859 | 1.45 | 0.75 / 2.15 | 51 · 2,158 · 2.25 · 0.97 / 2.59 | 0.87 |
+
+Minute 9 is the peak; from minute 12 on the Benzinga year loses (thin names worst). Re-checking through minute 12 adds ~\$0.4k a year for
+thin names at the same PF (4.78, both eras > 3.5) — the only extension worth considering. Drop satellite: thin, pos ≤ 0.25, minute 9
+(or first k in 9-12), exit +30 min.
+
+**§40ab follow-up — continuity of the minute-9 drop shorts** (user: "how many of these trades are continuous?"). Of the 85 minute-9
+pos ≤ 0.25 fills only **15 (18 %) are continuous** (gap60 < 5); median gap60 = 31 of 60 s (p25 12, p75 47) — the drops go quiet
+by minute 9. Exit +30 min: continuous 15 fills, +7.05 %, PF 4.69 (thin 9: +10.25 %, PF 11.8); gap60 5-20: 17, +2.35 %, PF 2.20;
+gap60 ≥ 20: 53, +1.90 %, PF 2.26 (B 3.23 / N 1.88). The continuous ones are the best per trade but too few to require; the quiet
+ones still pay.
+
+**§40ac The drop windows with a CONTINUITY GATE** (user: "How many trades in [4-9] are continuous? … repeat this test with a
+continuity gate"). gap60 at each entry's own minute (the bottom-of-range book saved as `data/news/drop_unified/pk_book.parquet`).
+Without the gate only 15-26 of each window's 85-160 trades are continuous (4-9: 23 of 136). With the gate (pos ≤ 0.25 AND gap60 < 5
+at the same minute), exit +30 min:
+
+| window, gated | trades | \$/yr | per | PF (w/o 3) | B / N | thin: n · PF (w/o 3) |
+|---|---|---|---|---|---|---|
+| 9 only | 15 | 1,652 | +7.05 % | 4.69 (1.88) | inf / 3.74 | 9 · 11.8 (2.77) |
+| 9-12 | 20 | 2,080 | +6.66 % | 3.84 (2.12) | inf / 3.26 | 14 · 5.47 (2.59) |
+| 3 only | 17 | 1,636 | +6.16 % | 3.90 (1.38) | 5.14 / 3.75 | 11 · 2.57 (0.58) |
+| 4-9 | 33 | 1,328 | +2.58 % | 1.71 (**0.89**) | 0.89 / 2.68 | 20 · 2.73 (1.10) |
+| 5-9 / 3-9 / 3-15 | 27 / 35 / 41 | 554 / 1,528 / 1,557 | | 1.27 / 1.74 / 1.64 (all < 1 w/o 3) | | |
+
+The gate leaves 15-41 trades in 3.2 years and every gated window rests on its top three trades (PF without them 0.6-2.1). For drops
+continuity is not a usable gate; the ungated thin pos ≤ 0.25 rule (minute 9, or first k in 9-12) stays the drop satellite.
+
+**§40ad DECISION — no drop short (user 2026-12-15: "No, we won't trade this. It's simply too thin to bother with. We cannot know if
+these setups really are good or noise due to the low sample size. Furthermore, continuity is something that we need to scale these
+trades with real money. We'll pass on the drops.").** The news book keeps the spike fade (§40t-u) and drops every drop variant
+(§40-40c, §40v-ac).
