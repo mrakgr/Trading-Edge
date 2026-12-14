@@ -3834,3 +3834,133 @@ continuity is not a usable gate; the ungated thin pos ≤ 0.25 rule (minute 9, o
 these setups really are good or noise due to the low sample size. Furthermore, continuity is something that we need to scale these
 trades with real money. We'll pass on the drops.").** The news book keeps the spike fade (§40t-u) and drops every drop variant
 (§40-40c, §40v-ac).
+
+## §41 Three checks before the live build (user 2026-12-15: "Let's do the 3 research checks first")
+
+**§41a The HOLD RULE for the other news shorts.** `news_hold_rule.py` → `data/news/hold_rule.md`: each book's own entries and fees,
+both eras; entries before 15:30 only (after-hours releases cannot be held to the same day's close) and the same trades in every row;
+the close = the closing print; stops walked on the 1 s tape to 15:59 (cover at the next bar × 1.01). \$/yr at \$5k.
+
+| book (pre / RTH entries) | +30 min: per · PF · B / N \$/yr | close, no stop | close + own stop | close + 100 % stop |
+|---|---|---|---|---|
+| reverse split (345) | +3.96 % · 4.12 · 26.1k / 19.2k | **+6.29 % · 4.92 · 42.9k / 29.8k** | +5.99 % · 4.14 | +6.02 % · 4.21 |
+| deep-discount offering (77) | **+7.14 % · 2.98 · 12.5k / 6.8k** | +4.57 % · 1.61 (worst −10.3k) | +6.73 % · 2.33 · 9.1k / 7.7k | +5.96 % · 1.98 |
+| guidance lowered (205 of 446; the rest are after hours) | +1.21 % · 2.00 · 5.5k / 3.1k | +1.58 % · 1.71 · 7.5k / 4.0k | (no own stop) | same |
+
+(+60 / +120 min, model exits: RS PF 3.81 / 3.84; offering 2.42 / 2.24; guidance 1.69 / 1.79.)
+- **Reverse split: hold to the close** — +60 % money, PF 4.12 → 4.92, both eras; its own +40 % stop now costs a little (4.92 → 4.14).
+  ⚠ RS is margin-bound (sub-\$1 names): a position held all day ties its margin all day — fewer concurrent RS trades.
+- **Deep-discount offering: 30 minutes, not the close** (the OMS holds it to the close on the user's 12-09 call): the close loses
+  a third of the money and needs the capped stop to stay sane (worst −10.3k without it).
+- **Guidance lowered: a wash** — the close makes more (+\$2.9k a year) at a lower PF (2.00 → 1.71); the after-hours half keeps 30 min.
+
+**§41b The other books by the 60-DAY MEDIAN.** `news_retier_books.py` → `data/news/retier_books.md`: every fill (30-min exits, both
+eras) split by its 20-day-mean tier (as the books were built) × its 60-day-median tier:
+
+| book | mean tier → median tier | fills | \$ total | PF (w/o 3) | B / N |
+|---|---|---|---|---|---|
+| **contract long** (premarket) | \$20-100M → **< \$20M ("hot thin")** | 120 | **24,424** | **5.34 (3.89)** | 10.15 / 3.14 |
+| | \$20-100M → \$20-100M | 159 | 2,595 | 1.59 (0.90) | 1.10 / 2.15 |
+| | \$20-100M → ≥ \$100M | 9 | −232 | 0.20 | |
+| guidance-lowered short | < 20M → < 20M | 132 | 7,703 | 1.61 (1.35) | 3.44 / 1.28 |
+| | **\$20-100M → \$20-100M** | 124 | 19,177 | **4.58 (3.89)** | 9.26 / 3.33 |
+| | ≥ 100M → ≥ 100M | 162 | 14,257 | 2.25 (1.97) | 5.02 / 1.84 |
+| sales breakout ≥ 50 % | \$20-100M → \$20-100M | 79 | 8,243 | 2.52 (1.96) | 2.12 / 2.72 |
+| | → < \$20M / ≥ \$100M | 9 / 4 | 2,380 / 852 | | |
+| deep-discount offering | < 20M → < 20M | 66 | 27,805 | 3.00 (2.30) | 3.84 / 2.56 |
+| | \$20-100M → < \$20M | 15 | 10,891 | 56 (27.5) | 31.8 / 438 |
+| reverse split / 13D take-private | all thin by both | 472 / 41 | | 2.78 / 4.12 | |
+
+- **The contract long is a hot-thin-name setup**: 91 % of its money comes from names whose 20-day mean is \$20-100M but whose 60-day
+  median is under \$20M (in play for weeks); genuinely \$20-100M names are break-even without their top 3. Spec change: the
+  premarket contract long on adv20 MEAN ≥ \$20M and med60 < \$20M. (The 188 events the median would ADD are genuinely mid-cap — the
+  weak cell — so they need no fills.)
+- Guidance: its strength is the genuinely \$20-100M names (PF 4.58, both eras) — the mean tier already caught them; thin names are
+  weak (1.61). Sales breakout, offering, RS, 13D: unchanged by the median.
+
+**§41c OUT-OF-SAMPLE check of the fade spec.** `news_fade_oos.py` → `data/news/fade_unified/oos.md`: 140 configurations (5 continuity
+lines × 7 entry rules × 4 add rules; OMS step ratchet, own z + 4 stops, MOC, flat \$5k a leg), chosen on the NewsWare years only,
+looked at in the Benzinga year. Across all 140 the eras agree: Spearman \$/yr 0.77, PF 0.66.
+- The NewsWare top 10 by money (PF ≥ 1.5) are all "minute-3 entry, any z + a z add" with different continuity lines / add windows;
+  in the Benzinga year they rank 3rd-15th of 140 (PF 1.52-1.62). NewsWare's #1 (gap120 < 30, add k 4-9: \$96.6k/yr, PF 1.63) is
+  the Benzinga year's #9 (\$119k, PF 1.54).
+- The chosen spec (gap60 < 5, minute 3, add k 5-9): NewsWare #12 (\$88.8k a year, PF 1.69), Benzinga #1 (\$134k, PF 1.73). Without
+  the add: #26 / #17 (PF 1.57 / 1.59).
+- The NewsWare top by PF are the minute-9 / z ≤ −1.15 books (PF 3.7-4.7, all > 2.7 in the Benzinga year) — the high-PF, low-money
+  family holds too.
+**The structure (minute-3 entry + the z add) transfers out of sample; the exact continuity line and add window are second-order
+(any of the top-10 variants would have done as well).**
+
+**§41d DECISIONS (user 2026-12-15).**
+- **Reverse-split short: 30 minutes**, not the close: "Those trades simply take up too much margin, so we'll hold them for 30m only."
+- **Deep-discount offering short: back to 30 minutes** (the OMS holds it to the close on the 12-09 call): "I only wanted to hold them to
+  the close because I thought that the JEM offering lasted the whole day, but … the warrants were locked and had nothing to do with it
+  … Avoiding the immediate danger within the 30m of the offering should be enough to let us dodge some of the past FlushFader losses."
+- Contract long: the hot-thin universe (adv20 mean ≥ \$20M, med60 < \$20M), premarket, 30 min (§41b).
+- ⏭ **Before deploying: a whole-PORTFOLIO sim** of the news book on the margin budget — to make sure the reverse splits (sub-\$1, heavy
+  margin) do not block the other news trades (the fade above all) for lack of margin.
+
+**§41e The contract long's "HOTNESS" — a ratio alone fails; it needs a month of real money** (user: "Do these trades not work if the
+median is above 20m as well? I wonder if we could make a more robust measurement of hotness rather than using absolute dollar volume
+thresholds"). Inside the \$20-100M-mean book the ratio and the median are one thing (a high adv20 / med60 forces a low median), so
+the premarket contract long was simulated on the OTHER tiers too: every thin (< \$20M mean) and \$100M+ release with h5 = (5-day mean
+\$ volume) / med60 ≥ 1.5, plus 300 cold controls (`data/news/contract_heat/`, pr_fill_sim long, step 3 s, exit step10 fb300; book
+with features: `book_all.parquet`). 30-min exit, real fills:
+
+| 20-day-mean tier × h5 | < 1.5 | 1.5-3 | 3-10 | ≥ 10 |
+|---|---|---|---|---|
+| thin (< \$20M) | 48 · PF 0.16 | 171 · 0.45 | 100 · 0.29 | 77 · 0.68 |
+| **\$20-100M** | 154 · 1.13 | **55 · 5.32** | **27 · 5.97** | **52 · 5.81** |
+| \$100M+ | 29 · 0.53 | 84 · 2.90 | 26 · 1.28 | 11 · 0.54 |
+
+- A hot THIN name (small in absolute terms, hot relative to itself) LOSES as a contract long at every ratio — its news spike fades
+  (the §40 fade's territory). Pooled over all tiers no ratio rule works (h5 ≥ 3: PF 1.08; "5-day mean ≥ \$20-40M & h5 ≥ 1.5":
+  PF 2.5-3.1).
+- What works is a name with a MONTH of heavy trading (20-day mean \$20-100M) that is hot against its own normal:
+  **20-day mean \$20-100M & h5 ≥ 1.5: 134 fills, \$26.2k, +3.91 %, PF 5.70 (4.24), Benzinga 11.2 / NewsWare 3.56** — a touch better than
+  "med60 < \$20M" (120 · 5.34 (3.89)) and the same idea in a relative form; with h5 ≥ 1.5 but med60 ≥ \$20M only 35 fills, 0.24 w/o 3.
+**Contract long spec: premarket contract news, 20-day mean \$ volume \$20-100M, 5-day mean ≥ 1.5 × the 60-day median, 30 min.**
+
+**§41e follow-up — the band's floor and ceiling** (user: "Would maybe moving the floor to 10m be better? What about moving the ceiling
+to 50 or 200m?"). Every h5 ≥ 1.5 candidate of every tier is simulated, so the band is a free grid (20-day mean computed from the tape
+studies' stats). h5 ≥ 1.5, 30-min exit:
+
+| band | fills | \$ total | PF (w/o 3) | B / N |
+|---|---|---|---|---|
+| \$10M-\$100M | 197 | 24,040 | 3.33 (2.54) | 6.45 / 2.10 |
+| \$15M-\$100M | 156 | 26,774 | 5.15 (3.88) | 9.45 / 3.28 |
+| **\$20M-\$100M** | **134** | **26,175** | **5.70 (4.24)** | **11.22 / 3.56** |
+| \$20M-\$50M | 96 | 17,331 | 4.91 (3.08) | 21.9 / 2.26 |
+| \$20M-\$75M | 122 | 22,648 | 5.24 (3.71) | 11.2 / 2.99 |
+| \$20M-\$150M | 156 | 25,698 | 4.44 (3.35) | 8.77 / 2.75 |
+| \$20M-\$200M | 164 | 25,843 | 4.36 (3.30) | 8.69 / 2.67 |
+| \$30M-\$100M | 78 | 12,841 | 5.79 (4.00) | 5.09 / 6.56 |
+
+Slices: \$5-10M PF 0.97 · \$10-15M **0.30** · \$15-20M 1.67 (22) · \$20-30M 5.62 · \$30-50M 3.59 · \$50-75M 6.81 · \$75-100M 17.1 (12) ·
+\$100-150M **0.75** · \$150-200M 1.66 (8) · \$200M+ 1.46. The edge lives in \$20-100M; \$10-15M loses, \$100-150M loses — a lower floor
+or a higher ceiling only adds losers, a \$50M ceiling cuts a third of the money. **Keep \$20-100M.**
+
+**§41f The contract long held to the close, and the DEAL SIZE vs the company** (user: "Would holding these contract longs for longer,
+maybe until the close do better? … look into how large these deals are relative to the company's size. Maybe … some edge there even in
+the large caps or thin stocks"). `news_contract_deal.py` → `data/news/contract_heat/deal.md` (834 fills: the \$20-100M book + §41e's
+thin / \$100M+ sims; market cap = Massive shares outstanding the day before × p_0, found 100 %; deal value labelled for 51 %).
+- **The close hold: no.** Core (20-day mean \$20-100M & h5 ≥ 1.5): +30 min 134 fills, \$26.2k, PF 5.70 (4.24) → close \$7.0k, PF 1.39
+  (0.97; NewsWare 0.94). The pop is spent within the half hour. Thin hot names lose either way (0.45 / 0.41); \$100M+ ~flat.
+- **Deal value / market cap** (+30 min, labelled deals): only inside the \$20-100M tier does size matter — < 1 % PF 0.50 · 1-5 % 1.96 ·
+  5-20 % 4.42 · 20-100 % 6.50 · ≥ 100 % 5.42 (16-44 fills a cell). Thin names lose at EVERY size (PF 0.19-0.55, both eras); \$100M+
+  shows nothing (few labelled, < 1 % PF 0.61). In the core: < 5 % deals 24 fills PF ~2 (≈ 0.1 w/o 3), ≥ 20 % deals 21 fills PF 6.7-11
+  — a sizing feature for the core at most (thin cells), not a door to other tiers.
+- Large well-known counterparty: PF 1.01 vs 0.91 (all tiers) — nothing; agreement status: nothing (definitive 1.17, unspecified 0.67).
+- (On the band, §41e: the floor matters more than the ceiling — \$10-15M PF 0.30 vs \$100-150M 0.75.)
+
+**§41g DECISION — the contract long drops deals under 1 % of market cap** (user: "We already have over 3 years' worth of it … it makes
+sense to filter out trades with deals under 1%, we can see here that they fade hard"). Releases without a stated value stay in. Core:
+134 fills, \$26.2k, PF 5.70 → **124 fills, \$26.0k (\$8.1k a year), +4.19 %, PF 5.87 (4.34), Benzinga 12.7 / NewsWare 3.52**; the 10
+removed made \$205 (PF 1.87, 0.03 without the top 3). **Contract long spec: premarket contract news, 20-day mean \$ volume \$20-100M,
+5-day mean ≥ 1.5 × the 60-day median, not a stated deal under 1 % of market cap, 30 min.**
+
+**§41g revised (user: "We'll drop those under 3%").** Cut-offs on the core: < 1 % → 124 kept, PF 5.87 (4.34); < 2 % → 118, 5.97; **< 3 % →
+112 kept, \$25.9k (\$8.1k a year), PF 6.23 (4.58), Benzinga 16.6 / NewsWare 3.54**; < 5 % → 110, 6.14 (the 3-5 % slice has winners).
+Every core slice under 3 % earns ~0 (0-1 % \$205, 1-2 % −\$10, 2-3 % \$78; 6-10 fills each); deals without a stated value stay
+(74 fills, PF 6.03). **Contract long spec: premarket contract news, 20-day mean \$20-100M, h5 ≥ 1.5, no stated deal under 3 % of
+market cap, 30 min.**
