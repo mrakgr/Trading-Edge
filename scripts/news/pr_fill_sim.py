@@ -57,6 +57,7 @@ ap.add_argument('--side', choices=['long', 'short'], default='long')
 ap.add_argument('--sess', default='', help='long side: keep only these sessions (e.g. post)')
 ap.add_argument('--adv-max', type=float, default=0, help='long side: prior-20-day ADV below this')
 ap.add_argument('--short-events', default='data/news/borrow/short_events.parquet')
+ap.add_argument('--ceils', default='50bp,100bp,200bp,500bp', help='the step / take ceilings above s, e.g. 500bp,100000bp (100000bp = none: a stop cover, §36h)')
 a = ap.parse_args()
 NY = zoneinfo.ZoneInfo('America/New_York')
 EXCL = "[2, 7, 10, 13, 20, 21, 22, 29, 32, 52, 53, 8, 15, 19]::UTINYINT[]"
@@ -271,7 +272,7 @@ for st in (1.0, 3.0, 5.0):
 for life in (60.0, 300.0):
     RULES += [(f'join touch {life:g}s', 'join_touch', 0.0, life), (f'join mid {life:g}s', 'join_mid', 0.0, life)]
     RULES += [(f'peg inside {life:g}s', 'peg_inside', 0.0, life)]      # one tick inside our side (a short: bid + 1 tick)
-CEIL = {'50bp': 0.005, '100bp': 0.01, '200bp': 0.02, '500bp': 0.05}
+CEIL = {c: float(c[:-2]) / 1e4 for c in a.ceils.split(',')}      # '500bp' -> 0.05
 
 
 def sim_day(job):

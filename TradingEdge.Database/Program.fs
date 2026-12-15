@@ -144,7 +144,7 @@ type BackfillDailyArgs =
             | End_Date _ -> "Last day of aggregates to fetch (default: today; weekends/holidays skip themselves)."
             | Parallelism _ -> "Concurrent S3 downloads for the daily aggregates (default: 12). Massive throttles PER CONNECTION, so this is the throughput dial."
             | Database _ -> "DuckDB database path (default: data/trading.db)."
-            | Skip_Tickers -> "Skip the reference-ticker refresh (CS/ADRC/ETF/ETN/ETV/ETS)."
+            | Skip_Tickers -> "Skip the reference-ticker refresh (CS/ADRC/ETF/ETN/ETV/ETS) and the shares outstanding."
             | Skip_Ingest -> "Download only; do not ingest or materialize (v1 or v2)."
             | V2_Only -> "Download, then build data v2 (parquet) only — trading.db is never opened. The production VPS runs this."
             | Skip_V2 -> "Do not rebuild data v2 after the v1 ingest."
@@ -784,7 +784,59 @@ let private runTickerEras (apiKey: string) (tickersCsv: string) (v2Dir: string) 
         eprintfn "Ticker eras failed: %s" ex.Message
         false
 
+/// ⭐ SHARES OUTSTANDING (2026-12-15, SharesOutstanding.fs): every stock that traded on the previous v2 build's last day
+/// (CS / ADRC in `tickersCsv`), its count as known on `asOf` -> `outDir`/<asOf>.csv (ticker,as_of,shares; an empty shares =
+/// Massive has none). The live news systems' market cap (the contract long's deal-size rule) reads it from data v2's
+/// `shares_outstanding` instead of a REST call when a release lands. A day already fetched is kept. NOT FATAL: the Oms runs
+/// without it (the rule then keeps the trade), so a failure only warns — a file with > 5 % failed tickers is not written.
+let private runSharesOutstanding (apiKey: string) (tickersCsv: string) (v2Dir: string) (asOf: DateOnly) (outDir: string) =
+    try
+        let out = Path.Combine(outDir, asOf.ToString("yyyy-MM-dd", Globalization.CultureInfo.InvariantCulture) + ".csv")
+        let prevDaily = Path.Combine(v2Dir, "daily_adjusted.parquet")
+        if File.Exists out then printfn "  %s exists: kept" out
+        elif not (File.Exists prevDaily) then printfn "  no previous v2 build (%s): skipped" prevDaily
+        else
+            let q (p: string) = Path.GetFullPath(p).Replace("'", "''")
+            let tickers =
+                use conn = new DuckDB.NET.Data.DuckDBConnection("Data Source=:memory:")
+                conn.Open()
+                use cmd = conn.CreateCommand()
+                cmd.CommandText <-
+                    $"""SELECT DISTINCT d.ticker FROM '{q prevDaily}' d
+                        SEMI JOIN (SELECT ticker FROM ({tickersSource (q tickersCsv)}) WHERE type IN ('CS','ADRC')) r USING (ticker)
+                        WHERE d.date = (SELECT max(date) FROM '{q prevDaily}') ORDER BY 1"""
+                cmd.UseStreamingMode <- true   // 🛑 CLAUDE.md: mandatory on every reader (2026-08-27 OOM)
+                use r = cmd.ExecuteReader()
+                [| while r.Read() do yield r.GetString 0 |]
+            let sw = Diagnostics.Stopwatch.StartNew()
+            use http = new HttpClient(Timeout = TimeSpan.FromSeconds 30.0)
+            let answers = (SharesOutstanding.fetchAll http apiKey asOf 64 tickers CancellationToken.None).GetAwaiter().GetResult()
+            let failed = answers |> Array.choose (function t, SharesOutstanding.Failed e -> Some (t, e) | _ -> None)
+            let found = answers |> Array.filter (function _, SharesOutstanding.Shares v -> Double.IsFinite v | _ -> false) |> Array.length
+            printfn "  %d tickers in %.0f s: a count for %d, none for %d, failed %d" tickers.Length sw.Elapsed.TotalSeconds found
+                (answers.Length - found - failed.Length) failed.Length
+            for (t, e) in failed |> Array.truncate 5 do eprintfn "    failed %s: %s" t e
+            if float failed.Length > 0.05 * float (max 1 tickers.Length) then
+                eprintfn "  ⚠ shares outstanding: %d of %d failed — not written (the Oms keeps the previous day's)" failed.Length tickers.Length
+            else
+                Directory.CreateDirectory outDir |> ignore
+                let tmp = out + ".tmp"
+                do
+                    use w = new StreamWriter(tmp)
+                    w.WriteLine "ticker,as_of,shares"
+                    let day = asOf.ToString("yyyy-MM-dd", Globalization.CultureInfo.InvariantCulture)
+                    for (t, a) in answers do
+                        match a with
+                        | SharesOutstanding.Shares v when Double.IsFinite v ->
+                            w.WriteLine($"{csvQuote t},{day},{v.ToString(Globalization.CultureInfo.InvariantCulture)}")
+                        | _ -> w.WriteLine($"{csvQuote t},{day},")
+                File.Move(tmp, out, true)
+                printfn "  saved %s" (Path.GetFullPath out)
+    with ex ->
+        eprintfn "  ⚠ shares outstanding failed (not fatal): %s" ex.Message
+
 let private handleBackfillDaily (config: MassiveConfig) (args: ParseResults<BackfillDailyArgs>) =
+
     ensureDataDir ()
     let dbPath = args.GetResult(BackfillDailyArgs.Database, defaultValue = "data/trading.db")
     let parallelism = args.GetResult(BackfillDailyArgs.Parallelism, defaultValue = 12)
@@ -827,9 +879,9 @@ let private handleBackfillDaily (config: MassiveConfig) (args: ParseResults<Back
 
     // --- 1. daily aggregates (per-day files, skip-if-exists — safe & incremental)
     if startDate > endDate then
-        printfn "[1/4] daily aggregates: already current through %s — nothing to fetch." (formatDate endDate)
+        printfn "[1/5] daily aggregates: already current through %s — nothing to fetch." (formatDate endDate)
     else
-        printfn "[1/4] daily aggregates %s -> %s" (formatDate startDate) (formatDate endDate)
+        printfn "[1/5] daily aggregates %s -> %s" (formatDate startDate) (formatDate endDate)
         use client = createS3Client config.S3AccessKey config.S3SecretKey
         use cts = new CancellationTokenSource()
         let tempDir = defaultBulkTempDir ()
@@ -865,10 +917,10 @@ let private handleBackfillDaily (config: MassiveConfig) (args: ParseResults<Back
     let refEnd = Some (if recent then endDate else endDate.AddYears 1)
     let rangeName = if recent then "recent" else "full range"
     printfn ""
-    printfn "[2/4] splits (%s %s -> %s)" rangeName (formatDate refStart) (formatDate refEnd.Value)
+    printfn "[2/5] splits (%s %s -> %s)" rangeName (formatDate refStart) (formatDate refEnd.Value)
     if not (runSplitsDownload config.ApiKey refStart refEnd recent) then ok <- false
     printfn ""
-    printfn "[3/4] dividends (%s %s -> %s)" rangeName (formatDate refStart) (formatDate refEnd.Value)
+    printfn "[3/5] dividends (%s %s -> %s)" rangeName (formatDate refStart) (formatDate refEnd.Value)
     if not (runDividendsDownload config.ApiKey refStart refEnd recent) then ok <- false
     printfn "[3b]  FX rates (ECB) -> %s" fxRatesFile
     if not (runFxDownload fxRatesFile) then ok <- false
@@ -876,12 +928,21 @@ let private handleBackfillDaily (config: MassiveConfig) (args: ParseResults<Back
     // --- 4. reference tickers (CS/ADRC + ETF family, active AND delisted)
     printfn ""
     if args.Contains BackfillDailyArgs.Skip_Tickers then
-        printfn "[4/4] reference tickers: SKIPPED (--skip-tickers)"
+        printfn "[4/5] reference tickers: SKIPPED (--skip-tickers)"
     else
-        printfn "[4/4] reference tickers"
+        printfn "[4/5] reference tickers"
         if not (runTickersDownload config.ApiKey "data/tickers.csv") then ok <- false
         elif not (runTickerEras config.ApiKey "data/tickers.csv" (args.GetResult(BackfillDailyArgs.V2_Dir, defaultValue = "data/v2")) "data/ticker_eras.csv") then
             ok <- false
+
+    // --- 5. shares outstanding as of the day before the end date (the live news systems' market cap; not fatal)
+    printfn ""
+    let asOf = DateOnly.FromDateTime(endDate.AddDays -1.0)
+    if args.Contains BackfillDailyArgs.Skip_Tickers then
+        printfn "[5/5] shares outstanding: SKIPPED (--skip-tickers)"
+    else
+        printfn "[5/5] shares outstanding as of %s" (asOf.ToString "yyyy-MM-dd")
+        runSharesOutstanding config.ApiKey "data/tickers.csv" (args.GetResult(BackfillDailyArgs.V2_Dir, defaultValue = "data/v2")) asOf "data/shares_outstanding"
 
     // --- ingest + materialize
     printfn ""

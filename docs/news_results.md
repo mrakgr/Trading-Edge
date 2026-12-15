@@ -2880,6 +2880,209 @@ non-offerings (a strategic investment, a debut) and lost in RTH on NewsWare (−
 **Rule: in regular hours short at eff. discount ≤ −10 %; outside regular hours keep ≤ −30 %.** ~7 extra trades a year,
 ~\$2.6k; the 10 % line was set after looking, but it holds in both eras.
 
+### §36h The stops covered by the 3 s MAKER ratchet (NewsStop) — as good as a taker, often better (2026-12-15)
+
+User (the OMS build, chunk 1): "Not sure whether I want the NewsTake to be the stop cover. I only want the NewsTake for entries in
+the fast-breaking news trades, for stop exits we could just use the ratchet maker orders with a 3s step." §36c / §36f modelled every
+stop cover as a TAKER (the next 1 s bar × 1.01). `scripts/news/news_stop_maker.py` → `data/news/stop_maker/report.md`: the
+reverse-split (472) and deep-discount offering (89) books of both eras, the LIVE stop rule (Engine/NewsSystem.fs: 1.40 × ref10
+from release + 10 s / 1.10 × H2 from the entry, min(1.10 × H2, 1.25 × ref10) from release + 10 s), and the cover re-priced by
+pr_fill_sim at the stop second (new `--ceils`: no ceiling): the live NBBO step every 3 s from the bid (a tick above max(ours, the
+bid), never past the ask − 1 tick), queue model, alive 30 min (the rest then at the 1 s vwap × 1.01).
+
+| book | stopped | no stop | taker (next bar × 1.01) | taker (sim: the ask) | **3 s maker** |
+|---|---|---|---|---|---|
+| deep-discount offering (89) | 9 | \$39,915 · PF 3.79 · worst −5,084 | \$39,344 · 3.90 · −1,682 | \$38,532 · 3.68 · −1,886 | **\$38,988 · 3.80 · −1,605** |
+| reverse split (472) | 8 | \$72,765 · 2.78 · −6,489 | \$71,804 · 2.74 · −3,152 | \$71,836 · 2.74 · −3,125 | **\$72,655 · 2.80 · −3,093** |
+
+- Every maker cover FILLED (17 of 17), median 12 s after the stop; the stopped trades sum to −\$19.6k with the maker vs −\$20.1k
+  (taker model) / −\$20.9k (simulated taker): a squeeze that triggers the stop chops, and sellers hit a bid a tick up within seconds.
+- The one slow fill: ELOG 2026-11-19 (1,494 s; −\$1,294, the simulated taker the same). ANEB (+\$720 vs the taker sim) and MMA
+  (+\$190) gain most from not paying the spread.
+- → The OMS covers the news stops with NewsStop (the 3 s maker ratchet, extended hours, no take fallback); NewsTake stays for entries.
+
+### §36i Do the news shorts need a LIQUIDITY filter? The SPREAD at the signal, not the dollar volume (2026-12-15)
+
+User (after ELOG 2026-11-19, the 30 %-wide stop cover): "I am more concerned with whether we should be trading such illiquid stocks.
+Should we maybe add minimum dollar volume filter to the deep discount offerings?" `scripts/news/news_offering_liquidity.py`,
+`news_rs_liquidity.py`: each book's trades (both eras, \$5k, IBKR fees, 30-min hold, the live stop with the §36h maker cover) by the
+20-day mean / 60-day median \$ volume before the release and by the NBBO spread at the signal (release + 3 s: the quote the executor
+works the entry against — known then, no lookahead).
+
+**Deep-discount offering (89).** Dollar volume does not separate (60-day median < \$250k: 48 trades, PF 2.30 (1.50); by the 20-day
+mean the \$5-20M band is the loser, PF 0.97). The spread does:
+
+| spread at the signal | trades | \$ | PF (w/o 3) | stopped | B / N |
+|---|---|---|---|---|---|
+| < 0.5 % | 28 | 24,297 | 28.3 (19.3) | 1 | inf / 13.0 |
+| 0.5-1 % | 14 | 5,120 | 3.46 (1.02) | 1 | 2.49 / inf |
+| 1-2 % | 9 | 2,300 | 2.39 (0.65) | 1 | 4.93 / 2.09 |
+| 2-5 % | 19 | 6,759 | 3.00 (0.61) | 2 | 0.83 / 3.83 |
+| 5-10 % | 12 | 439 | 1.13 | 3 | 0.40 / 8.4 |
+| ≥ 10 % | 7 | 73 | 1.03 | 1 | 1.59 / 0.18 |
+
+≥ 5 % = 19 trades, \$512 in 3.2 years, 4 of the 9 stops (ELOG: 7.2 %, med60 \$23k).
+
+**Reverse split (472).** The edge falls steadily with the spread but stays positive to 10 %; ≥ 10 % LOSES in both eras:
+
+| spread at the signal | trades | \$ | PF (w/o 3) | stopped | B / N |
+|---|---|---|---|---|---|
+| < 0.5 % | 72 | 18,498 | 4.54 (3.55) | 1 | 7.35 / 3.76 |
+| 0.5-1 % | 44 | 13,406 | 5.34 (3.67) | 0 | 8.30 / 3.71 |
+| 1-2 % | 87 | 18,638 | 3.89 (3.12) | 1 | 3.60 / 4.11 |
+| 2-5 % | 168 | 17,350 | 2.00 (1.71) | 4 | 1.79 / 2.10 |
+| 5-10 % | 82 | 6,988 | 2.25 (1.75) | 0 | 2.72 / 1.75 |
+| **≥ 10 %** | **19** | **−2,225** | **0.21 (0.00)** | 2 | **0.02 / 0.44** |
+
+A 5 % cap would cost the RS book \$4.8k (101 trades, PF 1.57); a 10 % cap drops only losers. The 60-day median < \$250k is its
+weakest tier (239 trades, PF 1.55 (1.35), all 8 stops) but still positive.
+⭐ **Side finding: the reverse split ABOVE \$1 loses in both eras** — 28 trades, −\$3,780, PF 0.15, Benzinga 0.22 / NewsWare 0.08 (\$1-5: 23, PF 0.19, B 0.29 / N
+0.10; ≥ \$5: 5, PF 0). The short is a SUB-\$1 (listing-compliance) trade: \$0-0.10 PF 6.81, 0.10-0.25 3.23, 0.25-0.50 1.71, 0.50-1 2.87.
+⚠ Every line here was chosen after looking (89 / 472 trades).
+
+### §36j A VOLATILITY stop, or a VWAP reference, instead of the + 10 s print (2026-12-15)
+
+User: "I am not sure how I feel about using a 1s print to set the stop. We should have tried letting the trade run for 30-120s and
+place a z score based stop 4 stddevs away from the reference price. In these thin stocks during premarket trading a single second
+could have significant noise to it." Both books of both eras, \$5k, IBKR fees, 30-min hold, every stop on the taker model (the next
+1 s bar × 1.01, as §36c / §36f).
+
+**1. The volatility stop** (`scripts/news/news_stop_vol.py` → `data/news/stop_maker/vol_stop.md`): mu, sd = the volume-weighted mean
+and SD of ln(vwap) over the 1 s bars from the release to + W (30 / 60 / 120 s); armed at + W (nothing before), at exp(mu + n·sd)
+("z + n") or entry × exp(n·sd), n = 3 / 4 / 5, optionally never closer than +5 %. **It fails.** The early SD is small (median: reverse
+split 1.5 / 2.3 / 3.0 %, offering 3.5 / 3.8 / 4.6 % for W 30 / 60 / 120), so 4 SD sits 6-18 % away and stops trades that go on to fade:
+reverse split, best cell z + 5, ≥ +5 %, W 120: \$64.6k, PF 2.35, 33 stopped (vs no stop \$72.8k, live \$71.8k); z + 4, W 30: \$45.8k,
+114 stopped. Offering: z + 4 / 5 with the +5 % floor at W 30-60 ≈ the live rule (\$39.8-40.2k vs \$39.3k) — not better beyond noise;
+W 120 arms too late for the SBET-type squeeze (worst −\$5,084). A news spike's first minute understates how far it can still run.
+
+**2. The live multiples on a VWAP reference** (`scripts/news/news_stop_vwapref.py` → `data/news/stop_maker/vwapref_stop.md`): ref =
+the VWAP from the release to + W instead of the last single print at + 10 s; armed at + W; reverse split 1.40 × ref, offering
+min(1.10 × H2, 1.25 × ref) (1.10 × H2 from the entry as before).
+
+| book | stop | \$ | PF (w/o 3) | worst | changed | B / N |
+|---|---|---|---|---|---|---|
+| offering | none | 39,915 | 3.79 (3.11) | −5,084 | 0 | 4.93 / 3.18 |
+| offering | live: the + 10 s print | 39,344 | 3.90 (3.18) | −1,682 | 9 | 3.34 / 4.54 |
+| offering | **VWAP release → + 10 s** | **41,182** | **4.26 (3.49)** | −1,682 | 6 | 3.49 / 5.21 |
+| offering | VWAP → + 30 s | 41,195 | 4.27 (3.49) | −1,682 | 8 | 3.54 / 5.14 |
+| offering | VWAP → + 60 s | 42,218 | 4.64 (3.80) | −1,682 | 8 | 4.22 / 5.06 |
+| reverse split | none | 72,765 | 2.78 (2.62) | −6,489 | 0 | 3.11 / 2.60 |
+| reverse split | live: the + 10 s print | 71,804 | 2.74 (2.58) | −3,152 | 8 | 2.96 / 2.61 |
+| reverse split | **VWAP release → + 10 s** | **73,549** | **2.84 (2.67)** | −3,152 | 6 | 3.11 / 2.68 |
+| reverse split | VWAP → + 30 s | 72,578 | 2.77 (2.61) | −3,751 | 5 | 3.11 / 2.58 |
+| reverse split | VWAP → + 60 s | 67,965 | 2.51 (2.36) | −4,065 | 6 | 3.11 / 2.22 |
+
+The user's noise point holds: the VWAP over the first 10 s beats the single print in both books and both eras, keeps the same worst
+trade, and is the first reverse-split stop that costs nothing against no stop (+\$0.8k). Longer windows help the offering but hurt the
+reverse split (it arms later). → ref = the VWAP of the release → + 10 s prints, armed at + 10 s as now.
+
+**§36j follow-up — the windows with NO print, and a window reaching back BEFORE the release** (user: "How often does this happen?" —
+the + 10 s window empty — then "I suppose we could try extending the window's start so it goes back 5-30m before the release").
+The release → + 10 s window is empty for 65 of 472 reverse splits (13.8 %) and 5 of 89 offerings; another 70 / 4 have a single 1 s bar.
+The table above gave those no ref stop. Filling the gap with P0 (the last print before the release) or with the 10 s from the first
+print after it stops one reverse split that then fades: \$73.5k → \$70.4k / \$70.3k, below no stop. The window from X min BEFORE
+the release to + 10 s (armed at + 10 s):
+
+| book | ref = VWAP of … | \$ | PF (w/o 3) | worst | changed | B / N |
+|---|---|---|---|---|---|---|
+| offering | release → + 10 s (empty: no ref stop) | 41,182 | 4.26 (3.49) | −1,682 | 6 | 3.49 / 5.21 |
+| offering | release − 5 / 10 min → + 10 s | 41,165 | 4.26 (3.48) | −1,682 | 6 | 3.49 / 5.20 |
+| offering | **release − 30 min → + 10 s** | **41,223** | **4.28 (3.50)** | −1,682 | 6 | 3.49 / 5.25 |
+| reverse split | release → + 10 s (empty: no ref stop) | 73,549 | 2.84 (2.67) | −3,152 | 6 | 3.11 / 2.68 |
+| reverse split | release − 5 / 10 min → + 10 s | 73,526 / 73,459 | 2.83 (2.67) | −3,152 / −3,129 | 6 | 3.11 / 2.67 |
+| reverse split | **release − 30 min → + 10 s** | **74,385** | **2.90 (2.73)** | **−2,967** | 6 | 3.11 / 2.77 |
+
+The 30-minute window gives a reference to every trade but 8 of 561 (no print in it at all: 7 reverse splits, 1 offering), stops none of
+the quiet-start trades, and is the best row in both books (reverse split +\$1.6k over no stop, +\$2.6k over the live + 10 s print;
+offering +\$1.9k over the live). The differences between 5, 10 and 30 min are one or two trades. → ref = the VWAP of the prints from
+release − 30 min to release + 10 s, armed at + 10 s; no print in it: no ref part (the offering keeps 1.10 × H2).
+
+**§36j follow-up 2 — a TIME-DECAYED VWAP instead of the window** (user: "use exponentially weighted MAs … keep track of both dollar volume
+and volume and discount them based on time … a half-life of 30m"): ref = Σ 0.5^(age/H) · p · v / Σ 0.5^(age/H) · v over the day's 1 s
+bars from 04:00 to + 10 s (RollingMa.DecaySumMa's ratio of two same-half-life sums).
+
+| ref | offering \$ · PF | reverse split \$ · PF (w/o 3) · worst |
+|---|---|---|
+| VWAP release − 30 min → + 10 s | 41,223 · 4.28 | 74,385 · 2.90 (2.73) · −2,967 |
+| decayed, H 5 / 10 / 30 min | 41,165 / 41,223 / 41,223 | 70,127 / 70,874 / 70,931 · 2.63-2.68 |
+| **decayed, H 30 min; no print in the 30 min before + 10 s: no ref stop** | **41,223 · 4.28** | **73,893 · 2.86 (2.69) · −2,967** |
+| (H 10 min, the same staleness rule) | 41,223 · 4.28 | 74,047 · 2.87 (2.71) |
+
+The plain decayed VWAP loses \$3.5k to the window on ONE trade: DTSS 2024-01-18, an after-hours release (16:39:40) 39 min after the
+stock's last print — the window was empty (no ref stop, +\$509), the decayed VWAP remembered the session's \$0.14 and stopped it at
+\$0.198 (−\$2,453) before the fade. That is a STALE reference, not a better measure, so the rule is explicit: no print in the 30 min
+before + 10 s → no ref part. With it the decayed VWAP matches the window within one trade (PIXY, \$0.5k). → ref = the 30-min half-life
+decayed VWAP of the day's prints up to + 10 s, no ref part when the stock has not printed in the 30 min before + 10 s.
+
+### §36k The reverse split's THINNEST names — a 60-day-median floor of \$100k (2026-12-15)
+
+User (DTSS 2024-01-18, the stale-reference trade): "Should we really be trading very illiquid stocks like this? How many prints were there
+after the release?" DTSS: \$52k all regular session, two prints (\$993) from 16:00 to the 16:39:40 release, the first print after it at
++58 s — then \$52k in minutes 1-10 (0.135 → 0.208) and \$13k in 10-30 (the fade); spread at our signal 3.7 %; our 37,721 shares ≈ 10 % of
+the first 10 minutes. The news brought the liquidity; the stock was dead before it. The reverse-split book after the §36i rules (bid < \$1,
+spread < 10 %: 428 trades, \$78.1k, PF 3.32; the §36h maker cover), `data/news/stop_maker/rs_liquidity_live.parquet`:
+
+| \$ traded in the 30 min before the release | trades | \$ | PF (w/o 3) | B / N |
+|---|---|---|---|---|
+| none | 38 | −1,279 | 0.72 (0.18) | 2.58 / 0.55 |
+| \$1-1k | 104 | 10,541 | 2.74 (2.24) | 2.14 / 3.81 |
+| \$1-10k | 113 | 17,036 | 2.93 (2.50) | 2.47 / 3.36 |
+| \$10-50k | 95 | 19,162 | 2.80 (2.35) | 4.74 / 2.27 |
+| ≥ \$50k | 78 | 32,664 | 9.97 (8.28) | 26.2 / 7.16 |
+
+| 60-day median \$ volume | trades | \$ | PF (w/o 3) | worst | stopped | B / N |
+|---|---|---|---|---|---|---|
+| **< \$100k** | **102** | **−397** | **0.98 (0.74)** | −3,093 | 4 | 2.41 / 0.58 |
+| \$100-250k | 109 | 19,391 | 3.54 (2.81) | −794 | 2 | 3.58 / 3.51 |
+| \$250-500k | 89 | 26,745 | 8.83 (7.30) | −374 | 0 | 8.06 / 9.55 |
+| ≥ \$500k | 128 | 32,386 | 6.17 (5.32) | −1,074 | 0 | 3.89 / 7.95 |
+
+**A floor of 60-day median ≥ \$100k: keeps 326 trades, \$78.5k, PF 5.54 (5.16), worst −\$1,074 (from −\$3,093), both eras up (B 4.63,
+N 6.29); drops 102 trades that net −\$397 and 4 of the 6 stops** (DTSS: median \$28k). "A print in the 30 min before" on top adds nothing
+(306 kept, \$78.5k, PF 5.91). By session the after-hours reverse splits are the weak ones (106, PF 1.79 (1.33)) vs premarket 5.99.
+⚠ The < \$100k cell's eras disagree (Benzinga 2.41, NewsWare 0.58); the line was set after looking. The OFFERING book is different: its
+thinnest names still pay (§36i), no floor there.
+
+### §36l Are the shorts' release times EARLY? No — the tape reacts at t0, even in names that never trade (2026-12-15)
+
+User (DTSS: one print in the first minute): "I wonder if this is a sign that our entries might be too early in backtesting because the
+timestamps are inaccurate?" An early t0 shows as a reaction that comes systematically LATE after it, even where the stock was trading
+before (§23 found exactly that for Benzinga's dated-minute stamps: the reaction pinned to NewsWare's receipt). `scripts/news/
+news_onset_check.py` → `data/news/stop_maker/onset_check.md`, the reverse-split and offering books (561 trades), 1 s bars:
+
+| era | pre-release activity | trades | first print after t0: median / p75 / p90 s | busiest second of t0 → +120 s: median / p75 s |
+|---|---|---|---|---|
+| Benzinga year | < 1 print / 2 min | 127 | 0 / 2 / 6 | 5 / 26 |
+| Benzinga year | ≥ 30 / min | 19 | 0 / 0 / 0 | 16 / 44 |
+| NewsWare 2023-25 | < 1 print / 2 min | 137 | 4 / 10 / 23 | 20 / 54 |
+| NewsWare 2023-25 | 0.5-5 / min | 115 | 3 / 9 / 16 | 35 / 66 |
+| NewsWare 2023-25 | ≥ 30 / min | 17 | 0 / 0 / 1 | 12 / 57 |
+
+A stock that prints less than once in 2 minutes prints within 0-4 s of t0 (median), p90 6-23 s: the release times are right — the
+market reacts AT them. The NewsWare years are a few seconds slower in quiet names (their thin-name traders were slower, or the receipt
+leads the public a little), never by the minutes an early stamp would show. By delay to the first print (both books): 0-2 s 351 trades
+\$74.5k, 3-10 s 140 / \$28.4k, 11-20 s 44 / \$4.8k, > 20 s 26 / \$5.0k — DTSS (58 s) is the tail, and the tail carries ~4 % of the
+money. No haircut for stamps; the open question is OUR latency (the sim signals at + 3 s and takes resting bids — live must be as fast,
+or the 0-2 s reactions take those bids first: the --delays grid and the shadow run's measured latency).
+
+### §36m SEC / DOJ investigations on the wire — not a short; and the law-firm-ad filter has gone stale (2026-12-15)
+
+User: "we never tested SEC investigations into a firm as a reason to short. Would news like that even be on the wire?" The
+classifier's `legal_or_investigation` type, both eras, single ticker: 1,790 releases. By headline: government matters OPENED / ongoing
+37 (SEC / DOJ / subpoena / attorney general / probe), CLOSED / settled 17, other legal (patents, suits, internal reviews) 879 — 30-min
+move median 0 in every group, none of the 37 down ≥ 10 %. Companies rarely put an investigation on the wire; it reaches the market in
+filings (an 8-K / 10-Q subpoena disclosure, a Wells notice), from the press (not on our wires), or from sec.gov's litigation releases —
+and the "opened" releases here are mostly law firms piling onto an earlier drop. Not a wire setup; a filing route is untested.
+
+⚠ **The law-firm-ad filter misses most ads now.** 854 of the 1,790 are law-firm ads the AD regex (research `pr_tape_report.py` = the
+OMS's `News.Fact.LawFirmAd`) lets through — "Securities Law", "Kirby McInerney LLP", "Wolf Haldenstein … Herz LLP", "Gibbs Law",
+"Shareholders who lost money …" — 4 in 2023, 95 in 2024, 311 in 2025, 444 in 2026: the firms changed their wording. The live rule
+trades only a ticker's FIRST release of the day and counts an ad that slips through: in the raw archives a missed ad came first on 293
+ticker-days that had a real release later, 12 of them a tradeable kind by headline (REPL's \$150M underwritten offering 2026-08-10;
+premarket contracts ASTS, KD, KBR, MOH, DVLT; guidance BRBR, ENSG) — never labelled, never in the books. Small so far, growing ~3× a
+year. Fix (live and research alike): a `legal_or_investigation` release never counts as the day's first (no system trades it), plus the
+named firms in the regex; a bare "Law" would catch "law enforcement" contracts.
+
 ### §39 The CASH TAKEOVER long out of sample — holds: buy when ≥ 10 % of the gap to the deal price is left (2026-12-14)
 
 User 2026-12-13: "Let's not forget the cash offer longs from the Benzinga book, we need to verify those in the Newsware

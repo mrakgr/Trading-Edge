@@ -17,6 +17,9 @@ module TradingEdge.V2Build
 //                                             type by date (RAM: a SPAC, then since 2026-06-24 a 2X ETF)
 //        ticker_types                       = THE DATED TYPE every reader joins on (ticker, date): the eras over
 //                                             ticker_reference, one row per day (see the CREATE below)
+//        shares_outstanding                 = data/shares_outstanding/*.csv (backfill-daily's [5/5], SharesOutstanding.fs):
+//                                             (ticker, as_of, shares) per fetched day — the live news systems' market cap;
+//                                             empty until the first fetch
 //        split_corrections, daily_adjusted  = sql/schema/materialized/02_, 03_ UNCHANGED
 //     -> <out>.building/*.parquet + manifest.json -> swapped in as <out>/ (the old one kept as <out>.prev/)
 //
@@ -42,13 +45,15 @@ type V2Config =
       SeedTickers: string option }   // the FIRST build's ticker_reference (a parquet exported from v1)
 
 /// the tables a v2 build writes, in the order they are written
-let tables = [ "daily_prices"; "splits"; "dividends"; "ticker_reference"; "ticker_eras"; "ticker_types"; "split_corrections"; "daily_adjusted" ]
+let tables = [ "daily_prices"; "splits"; "dividends"; "ticker_reference"; "ticker_eras"; "ticker_types"; "split_corrections"; "daily_adjusted"
+               "shares_outstanding" ]
 
 let private sortKey = function
     | "daily_prices" | "daily_adjusted" -> "ticker, date"
     | "splits" | "dividends" -> "id"
     | "ticker_reference" -> "ticker, type"
     | "ticker_eras" | "ticker_types" -> "ticker, from_date"
+    | "shares_outstanding" -> "ticker, as_of"
     | _ -> "ticker, execution_date"
 
 let private exec (c: DuckDBConnection) (sql: string) =
@@ -194,6 +199,14 @@ let build (cfg: V2Config) : int =
                                HAVING min(from_date) <> DATE '0001-01-01' OR max(to_date) <> DATE '9999-12-31')"""
         if overlaps > 0L || uncovered > 0L then
             failwithf "v2: ticker_types: %d overlapping or gapped intervals, %d tickers not covering every day (ticker_eras overlap?)" overlaps uncovered
+        // shares_outstanding: every fetched day (empty before the first; a blank count = Massive had none)
+        let sharesDir = Path.Combine(cfg.RawDir, "shares_outstanding")
+        if Directory.Exists sharesDir && Directory.GetFiles(sharesDir, "*.csv").Length > 0 then
+            exec c ($"""CREATE TABLE shares_outstanding AS
+                        SELECT ticker, as_of, shares FROM read_csv('{q (Path.Combine(sharesDir, "*.csv"))}', header = true, quote = '"', escape = '"',
+                            columns = {{'ticker': 'VARCHAR', 'as_of': 'DATE', 'shares': 'DOUBLE'}})
+                        WHERE shares > 0""")
+        else exec c "CREATE TABLE shares_outstanding (ticker VARCHAR, as_of DATE, shares DOUBLE)"
         say "raw files loaded"
 
         // the guards v1's primary keys and replaceFromCsv gave us
