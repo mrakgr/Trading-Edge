@@ -4201,3 +4201,79 @@ same rule?"). Total \$/yr at \$50k / \$75k: RS < 70 % alone **238.8k / 361.0k**;
 The offering short is rare and short-lived — it does not crowd the others out, so fencing it only costs its own trades. The reserve
 stays on the reverse split only. (Its margin in use: "the whole account's margin, the new RS position included, ≤ 70 % of equity";
 every other book sizes against 100 %.)
+
+### §43 Productionizing the spike fade
+
+**§43a The fade against the other news books, and on takeovers** (user 2026-12-16: "for takeovers in particular I don't think we
+should short them at all even if the gap isn't 10%. Let's do a test what the fade system does when there is a takeover announcement
+with a price gap < 10%"). `scripts/news/news_fade_overlap.py` → `data/news/fade_overlap.md`; the §40t book (step ratchet, z + 4, MOC).
+
+*Overlap.* 21 of 871 first legs share a ticker-day with another news trade, and there the fade loses \$5,276: cash-takeover long 10
+(fade −\$2,143, PF 0.02; the long +\$15,463), contract long 6 (−\$80; the long +\$5,369), deep-discount offering 2 (−\$2,148),
+13D 2 (−\$142), reverse split 1 (−\$762). → the fade stands aside when another news system trades the release.
+
+*Takeovers* (`takeover_with_price` in the Benzinga-year labels, `the_company_is_being_acquired` in the 31-type schema):
+
+| fade on | first legs | \$ (PF) | adds | \$ (PF) | both \$ (PF) |
+|---|---|---|---|---|---|
+| deal ≥ +10 % over P0 | 12 | −2,239 (0.02) | 0 | | −2,239 (0.02) |
+| deal 0 to +10 % | **0** | | 0 | | |
+| deal below P0 | 0 | | 0 | | |
+| no deal price (proposals, one mislabelled asset sale) | 5 | 2,984 (4.13) | 4 | 881 (1.41) | 3,865 (2.24) |
+| every other release | 854 | 227,298 (1.58) | 270 | 100,432 (2.43) | 327,730 (1.71) |
+
+No takeover with a premium under 10 % ever fades: the price pins to the deal, so it cannot spike +10 % over P0. Every definitive
+deal the fade shorted lost (11 of 12 losers). The no-price five are unsolicited / revised proposals (QIPT, PETS, DBGI won; RPAY
+lost) and RPTX (an asset sale labelled a takeover) — too few to keep. → the fade never shorts a takeover release: −\$3.9k of
+proposal wins over 3.2 years, +\$2.2k of definitive-deal losses avoided.
+
+**§43a revised (user): no takeover rule** — "We don't need the no-takeover rule since non-definitive deals make money … we'll go with
+what the data says." Takeover releases stay in the fade's universe; only the overlap rule (stand aside when another news system
+trades the release) is kept.
+
+**§43b The fade's two losing release types — noise** (user: "conference or presentation … merger / SPAC combination … How do these
+types of trades do overall? Are there any features in particular that we could use to turn them into profitable systems or are they
+just noise?"). `scripts/news/news_fade_event_types.py` → `data/news/fade_event_types.md`.
+
+*All releases* (first of the day, one ticker, pre / RTH, both eras): conference / presentation releases almost never move — thin names
+spike ≥ +10 % within 5 min on 1.1 % of them (every other type 7.6 %), \$20M+ names ~0 %; 30-min mean +0.23 % (thin). Merger / SPAC
+releases move MORE than the rest (thin: 13.7 % spike, 30-min mean +2.8 %; \$20-100M 18.6 %), but are few (772 thin over 3.2 years).
+
+*Every spike, the raw fade* (short at T + 545 s to the close, no stops, no fills): conference 22 spikes, mean −3.4 %, median +5.5 %,
+PF 0.72 (one trade, BMR −191 %, an NVIDIA partnership labelled a conference); merger / SPAC 56, mean +4.7 %, median **+11.8 %**,
+PF 1.40; every other type 2,081, +4.7 % / +7.9 %, PF 1.59. Both fade on the median like the rest; the losses are tails.
+
+*The fade book* (§40t): conference 18 trades −\$3,104 (PF 0.76), merger / SPAC 27 −\$1,304 (0.93), every other type 1,100 +\$333,763
+(1.77). Features tried, none holding outside the 18 / 27:
+- spike size: both lose only on spikes ≥ +60 % (conference 7 trades PF 0.18, merger 11 PF 0.55) while the rest of the book does BEST
+  there (223, PF 2.01) — but on the raw spikes merger ≥ +60 % fades well (17, PF 2.44): not a merger property;
+- merger sub-kind by title: definitive 19 trades −\$6,927 (0.63) vs LOI / term sheet 6 +\$5,528; by the classifier's own
+  `agreement_status` on the raw spikes, definitive_or_signed fades (37, PF 1.15) and non_binding_loi 13 fades hard (PF 7.75);
+- leg / era: conference first legs lose and adds win, merger the reverse; both eras ~flat.
+The conference spikes are mostly MISLABELLED real news (a license deal, an NVIDIA partnership, clinical data at a meeting) — the label
+is not the catalyst. → noise: no rule for either type. (LOI mergers are the hardest fades, 13 spikes — a sizing tilt to revisit
+with more data, not a rule.)
+
+**§43c The z add every second vs at the minute marks — keep the marks** (user 2026-12-16: "Did the research check adding only at 1m
+marks, or at 1s marks?" — only at the marks, k = 5 … 9). `scripts/news/news_fade_sec_adds.py` → `data/news/fade_secadd/report.md`:
+the §40t first legs (871), the add = a second \$5k short at the FIRST second s = 300 … 540 after the release with no complete wave
+minute before s, gap60 < 5 and z ≤ −1.15 (step ratchet, its own z + 4 stop, MOC; the book's borrow rule at the ADD's time).
+
+| add | adds | median second | \$ / yr | per trade | PF (w/o 3) | B / N | book \$ / yr, PF |
+|---|---|---|---|---|---|---|---|
+| the book's minute-mark add (AD) | 274 | 360 | 31,660 | +7.40 % | 2.40 (2.29) | 2.43 / 2.38 | 102,924, 1.70 |
+| minute marks, recomputed (control) | 273 | 360 | 31,493 | +7.38 % | 2.40 (2.29) | 2.43 / 2.39 | 102,756, 1.70 |
+| every second, z on the last 1 s VWAP | 369 | 307 | 34,403 | +5.97 % | 1.94 (1.87) | 2.03 / 1.88 | 105,666, 1.66 |
+| every second, z on the 30 s VWAP | 307 | 320 | 33,232 | +6.93 % | 2.23 (2.13) | 2.24 / 2.22 | 104,495, 1.69 |
+
+The 1 s check adds to 97 spikes the marks never add to — they LOSE (PF 0.75, −\$4.0k a year); on the 272 both add to it is EARLIER
+(5 s at the median; 31-90 s earlier on 69, 91 s + on 40) and better there (PF 2.91 vs the marks' 2.42): the timing gain outweighs the
+losers at \$5k a leg. But production SIZES the add by its PF − 1 (the position 0.576 → PF − 1 units): the add's units fall from 0.82
+(marks) to 0.36 (1 s) / 0.65 (30 s), so at the production sizing the marks earn the most. → keep the minute marks (user: "while
+they have 5% less profit than the 30s VWAP variant, they do have 14% higher pf1, so it's a worthwhile tradeoff").
+
+*Control vs the book (user: "Why is the book different from control though?").* First run without a borrow check: 283 vs 274 — the
+10 extra adds were all releases at ~08:45 whose add fell just after 08:50, where the book's borrow rule switches from the previous
+close's snapshot to the open's, which showed 0-2,000 shares (PMEC, AMIX, CRKN …): IBKR would not lend more. With the rule at the
+add's time: 273 vs 274, the one left PPCB 2025-11-10 — its k = 5 add did not fill and the book took k = 6 instead (it picks the
+first FILLED mark: a mild lookahead; live, an unfilled add is not retried at the next mark, as the control and the OMS do).
