@@ -21,6 +21,7 @@
     <Compile Include="TickersDownload.fs" />
     <Compile Include="TickerEras.fs" />
     <Compile Include="SharesOutstanding.fs" />
+    <Compile Include="QuarterlyRevenue.fs" />
     <Compile Include="TickerEventsDownload.fs" />
   </ItemGroup>
 

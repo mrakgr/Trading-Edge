@@ -4277,3 +4277,87 @@ they have 5% less profit than the 30s VWAP variant, they do have 14% higher pf1,
 close's snapshot to the open's, which showed 0-2,000 shares (PMEC, AMIX, CRKN …): IBKR would not lend more. With the rule at the
 add's time: 273 vs 274, the one left PPCB 2025-11-10 — its k = 5 add did not fill and the book took k = 6 instead (it picks the
 first FILLED mark: a mild lookahead; live, an unfilled add is not retried at the next mark, as the control and the OMS do).
+
+### §44 Productionizing the sales breakout and the cash takeover (2026-12-17)
+
+**§44a 🛑 The sales breakout's "last 4 quarters" were RESTAMPED — research measured a different feature; the causal one is
+better.** `sales_breakout_causal.py` → `data/news/sales_breakout_causal.md` (+ `.parquet`). Found building the live feed
+(backfill-daily [6/6], `QuarterlyRevenue.fs`: every quarterly statement filed in 2 years, one request, 68k rows / 6.9k tickers,
+4 s): **Massive's income statements restamp a quarter's `filing_date` with the LATEST filing that reports it** (next year's
+10-Q repeats it as the year-ago column): ASYS's 2025-09-30 quarter read "filed 2025-12-10" in research's cache (fetched
+2026-11/12), "2026-12-09" today; BLBD's 2024-09-28 now "2026-12-02". `pr_sales_breakout.py`'s "filed before the release"
+therefore DROPPED the true last 4 quarters of every release more than ~a year before the fetch (each restamped after it) and
+compared the release with quarters 5-8 back (plus foreign filers' years-old quarters). The two maxes agree on 2,282 of 13,298
+releases. Live, on the release day, the true last 4 all carry dates before it — a different feature from the book's.
+
+The CAUSAL last 4, from period ends: the release's quarter Q = the latest quarter ending ≥ 10 days before the release
+(releases come 14 / 36 / 90 days after the quarter end at the 1 / 50 / 95 % points: revenue-matched on 12,237 releases); the
+last 4 = the 4 quarters before Q, the newest ending ≤ 200 days before the release. Live: the 4 newest quarters filed before
+the day (ending ≥ 10 days before it), skipping the newest when its revenue equals the release's within 0.5 % (it IS Q: filed
+before the release on 54 of 2,514 releases 2026-06 → 11, nearly all the day before).
+
+| \$20-100M, model R30 (+5 s → +30 min) | releases | with R30 | mean | median | w/o top 3 | win |
+|---|---|---|---|---|---|---|
+| research ≥ 50 % (restamped) | 256 | 129 | +2.68 % | +1.51 % | +2.00 % | 64 % |
+| last 4 (Q−1..Q−4) ≥ 50 % | 52 | 39 | +4.70 % | +1.10 % | +2.56 % | 64 % |
+| **last 4 ≥ 20 %** | 162 | 99 | **+4.20 %** | **+2.92 %** | **+3.29 %** | 69 % |
+| quarters 5-8 back ≥ 50 % | 266 | 156 | +2.03 % | +1.49 % | +1.40 % | 62 % |
+| year over year (Q−4) ≥ 50 % | 302 | 171 | +1.89 % | +1.38 % | +1.33 % | 61 % |
+
+Real fills (step 3 s ≤ s + 500 bp, exit step10 fb300, IBKR fees, \$5k, both eras = 3.2 years; the 36 causal releases the
+old ≥ 20 % set never simulated: `data/news/pr_fill_sales_causal/`):
+
+| \$20-100M | fills | \$ | \$ / yr | per fill | PF (w/o top 3) | win | worst | Benzinga / NewsWare PF |
+|---|---|---|---|---|---|---|---|---|
+| research ≥ 50 % (the old book, reproduced) | 92 | 11,475 | 3,586 | +2.49 % | 2.77 (2.04) | 57 % | −528 | 2.39 / 2.97 |
+| **last 4 ≥ 20 %** | **83** | **14,137** | **4,418** | **+3.41 %** | **3.85 (2.85)** | 61 % | −484 | 3.34 / 4.23 |
+| last 4 20-50 % | 52 | 7,731 | 2,416 | +2.97 % | 3.78 (2.68) | 63 % | −484 | 7.01 / 2.80 |
+| last 4 ≥ 50 % | 31 | 6,406 | 2,002 | +4.13 % | 3.94 (1.86) | 58 % | −337 | 1.72 / 8.57 |
+| last 4 ≥ 20 %, premarket | 27 | 5,190 | 1,622 | +3.84 % | 4.79 (2.62) | 59 % | −328 | 5.27 / 4.57 |
+| last 4 ≥ 20 %, after hours | 55 | 8,815 | 2,755 | +3.21 % | 3.46 (2.25) | 62 % | −484 | 2.79 / 4.06 |
+| last 4 ≥ 20 %, guidance raised | 20 | 5,705 | 1,783 | +5.71 % | 7.56 (3.72) | 70 % | −309 | 11.48 / 5.17 |
+
+- The user's idea works better measured as intended: the true last 4 at ≥ 20 % beats the old book on every line, in both eras.
+  L2: ≥ 20 % PF w/o top 5 2.48 → Pf1 1.48, mean +3.41 %; ≥ 50 % w/o top 5 only 1.19 (Pf1 0.19 — the money is its top 5).
+- The ≥ 20 % line was research's FIRST line (§10), dropped in §36d because the restamped feature lost at 20-50 %; it is
+  chosen here after looking at 4 variants × 3 lines — the user's call.
+- Two thirds of the fills are after hours: the live OMS (07:30-16:20, last entry 15:30) takes the premarket third until the
+  04:00-20:00 session (the Docker plan).
+- **What else read the restamped dates:** only `pr_sales_breakout.py` reads Massive's financials — but §38 (the sales
+  breakout as a SWING long) and the note for Malcolm (private `docs/malcolm_swing_setups.md`) are built on its events, so
+  they measured the restamped feature too: ⏭ redo §38 on the causal last 4 before Malcolm trades it.
+
+**§44b The live rules for the two longs (2026-12-17; private Engine/NewsSystem.fs).**
+- **Cash takeover:** as §39 — `the_company_is_being_acquired`, a per-share price, `definitive_or_signed`, the headline not spam
+  or a follow-up (§39's FOLLOW + SPAM + "extension|clearance|affirm|recommend"), premium 10-300 % over P0, gap ≥ 10 % over the
+  NBBO mid at the decision (research's s), NewsTake (buy ≤ s + 5 %), 30 min, NewsExit (step 10 s, take after 300 s = step10 fb300).
+  **Single-ticker releases only:** they carry 25 of the 34 fills and \$23.1k of the \$28.6k (Benzinga 11 / \$8.2k, NewsWare 14 /
+  \$14.9k); the multi-ticker deals need the role pass (`pr_llm_multi_batch.py`) — later. Fills by session: premarket 25, after
+  hours 9, regular hours none. **No 60-day "first announcement" memory:** it removed 13 releases in both eras, mostly the same
+  deal on a second wire the same day (live's first-of-day rule); the 2 with a ≥ 10 % gap left both rose (+2.5 %, EVBG's
+  amended deal +22 %).
+- **Sales breakout:** §44a's causal last 4, ≥ 20 %, \$20-100M by the 20-day mean, a quarter's results (final or preliminary)
+  in USD, NewsStep, 30 min. **Lowered guidance stays the guidance short's:** 10 of the 256 old-feature breakouts came with
+  lowered guidance; the 3 with a 30-min move fell (−13 %, −0.8 %, −1.1 %).
+
+**§44c The LINE on the true breakout — lower loses; the two-year growth rescues the 0-20 % band** (user 2026-12-17: the old
+book's trades the true ≥ 20 % drops — 48 fills, \$3.4k, PF 1.89 (1.18) — split into a true breakout 0-20 % (25, +\$4.8k, PF 5.39
+(2.93)) and below 0 (16, −\$1.8k, PF 0.21: a quarter under the recent peak, all NewsWare); "Yes" to testing lower lines).
+`sales_breakout_causal.py` §44c: every release with a true breakout ≥ 0 % simulated (`data/news/pr_fill_sales_causal2/`: 862
+more; 3 without a quote). \$20-100M, real fills, both eras:
+
+| true breakout | fills | \$ | PF (w/o top 3) | Benzinga / NewsWare PF |
+|---|---|---|---|---|
+| 0-5 % | 197 | −12,473 | 0.60 (0.50) | 0.50 / 0.68 |
+| 5-10 % | 126 | 631 | 1.04 (0.85) | 0.84 / 1.23 |
+| 10-20 % | 88 | 1,840 | 1.24 (0.96) | 1.16 / 1.32 |
+| **≥ 20 %** | **83** | **14,137** | **3.85 (2.85)** | 3.34 / 4.23 |
+| ≥ 10 % / ≥ 0 % | 171 / 494 | 15,977 / 4,135 | 2.26 (1.87) / 1.07 (0.99) | |
+| 0-20 % and two-year growth ≥ 50 % | 25 | 4,776 | 5.39 (2.93) | 6.39 / 5.16 |
+| 0-20 % and two-year growth < 50 % | 372 | −14,072 | 0.72 (0.66) | 0.67 / 0.77 |
+| ≥ 20 % OR (≥ 0 % and two-year ≥ 50 %) | 108 | 18,913 | 4.13 (3.31) | 3.60 / 4.46 |
+
+- A new high alone is not the edge: under 20 % it loses (0-5 %) or breaks even (5-20 %), in both eras and both sessions.
+  ≥ 20 % stays the line (L2: ≥ 10 % Pf1 0.72, ≥ 20 % 1.48).
+- The 0-20 % band pays only with the two-year growth ≥ 50 % on top — a rule found after looking, on 25 trades; only 2 of
+  them are premarket (the live hours), so the union adds ~nothing until the after-hours session.

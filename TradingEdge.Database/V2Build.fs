@@ -20,6 +20,10 @@ module TradingEdge.V2Build
 //        shares_outstanding                 = data/shares_outstanding/*.csv (backfill-daily's [5/5], SharesOutstanding.fs):
 //                                             (ticker, as_of, shares) per fetched day — the live news systems' market cap;
 //                                             empty until the first fetch
+//        quarterly_revenue                  = data/quarterly_revenue/quarterly_revenue.csv (backfill-daily's [6/6],
+//                                             QuarterlyRevenue.fs): (ticker, period_end, filing_date, revenue) of every
+//                                             quarterly statement filed in the 2 years before — the live sales-breakout
+//                                             long's last 4 quarters; empty until the first fetch
 //        split_corrections, daily_adjusted  = sql/schema/materialized/02_, 03_ UNCHANGED
 //     -> <out>.building/*.parquet + manifest.json -> swapped in as <out>/ (the old one kept as <out>.prev/)
 //
@@ -46,7 +50,7 @@ type V2Config =
 
 /// the tables a v2 build writes, in the order they are written
 let tables = [ "daily_prices"; "splits"; "dividends"; "ticker_reference"; "ticker_eras"; "ticker_types"; "split_corrections"; "daily_adjusted"
-               "shares_outstanding" ]
+               "shares_outstanding"; "quarterly_revenue" ]
 
 let private sortKey = function
     | "daily_prices" | "daily_adjusted" -> "ticker, date"
@@ -54,6 +58,7 @@ let private sortKey = function
     | "ticker_reference" -> "ticker, type"
     | "ticker_eras" | "ticker_types" -> "ticker, from_date"
     | "shares_outstanding" -> "ticker, as_of"
+    | "quarterly_revenue" -> "ticker, period_end, filing_date"
     | _ -> "ticker, execution_date"
 
 let private exec (c: DuckDBConnection) (sql: string) =
@@ -207,6 +212,14 @@ let build (cfg: V2Config) : int =
                             columns = {{'ticker': 'VARCHAR', 'as_of': 'DATE', 'shares': 'DOUBLE'}})
                         WHERE shares > 0""")
         else exec c "CREATE TABLE shares_outstanding (ticker VARCHAR, as_of DATE, shares DOUBLE)"
+        // quarterly_revenue: the last fetch's statements (empty before the first; a blank revenue = the statement had none)
+        let revenueCsv = Path.Combine(cfg.RawDir, "quarterly_revenue", "quarterly_revenue.csv")
+        if File.Exists revenueCsv then
+            exec c ($"""CREATE TABLE quarterly_revenue AS
+                        SELECT DISTINCT ticker, period_end, filing_date, revenue FROM read_csv('{q revenueCsv}', header = true, quote = '"', escape = '"',
+                            columns = {{'ticker': 'VARCHAR', 'period_end': 'DATE', 'filing_date': 'DATE', 'revenue': 'DOUBLE'}})
+                        WHERE revenue > 0""")
+        else exec c "CREATE TABLE quarterly_revenue (ticker VARCHAR, period_end DATE, filing_date DATE, revenue DOUBLE)"
         say "raw files loaded"
 
         // the guards v1's primary keys and replaceFromCsv gave us

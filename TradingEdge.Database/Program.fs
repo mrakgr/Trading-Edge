@@ -835,6 +835,38 @@ let private runSharesOutstanding (apiKey: string) (tickersCsv: string) (v2Dir: s
     with ex ->
         eprintfn "  ⚠ shares outstanding failed (not fatal): %s" ex.Message
 
+/// ⭐ QUARTERLY REVENUE (2026-12-17, QuarterlyRevenue.fs): every quarterly income statement FILED in the 2 years before
+/// `asOf`, one row per ticker it names -> `outDir`/quarterly_revenue.csv (ticker,period_end,filing_date,revenue; an empty
+/// revenue = the statement states none), REWRITTEN whole each day (one request, ~3 s). The live sales-breakout long
+/// (research §36d) reads the last 4 quarters filed before the release day from data v2's `quarterly_revenue`. NOT FATAL:
+/// the Oms runs without it (no 4 quarters = no sales breakout), so a failure only warns and keeps the previous file.
+let private runQuarterlyRevenue (apiKey: string) (asOf: DateOnly) (outDir: string) =
+    try
+        let since = asOf.AddDays -730
+        let sw = Diagnostics.Stopwatch.StartNew()
+        use http = new HttpClient(Timeout = TimeSpan.FromSeconds 120.0)
+        let rows = (QuarterlyRevenue.fetchSince http apiKey since CancellationToken.None).GetAwaiter().GetResult()
+        let tickers = rows |> Array.distinctBy (fun r -> r.Ticker) |> Array.length
+        printfn "  %d quarters of %d tickers filed since %s, in %.1f s" rows.Length tickers (since.ToString "yyyy-MM-dd") sw.Elapsed.TotalSeconds
+        if rows.Length < 10000 then
+            eprintfn "  ⚠ quarterly revenue: only %d rows — not written (the Oms keeps the previous file)" rows.Length
+        else
+            Directory.CreateDirectory outDir |> ignore
+            let out = Path.Combine(outDir, "quarterly_revenue.csv")
+            let tmp = out + ".tmp"
+            do
+                use w = new StreamWriter(tmp)
+                w.WriteLine "ticker,period_end,filing_date,revenue"
+                let inv = Globalization.CultureInfo.InvariantCulture
+                for r in rows do
+                    let rev = if Double.IsFinite r.Revenue then r.Revenue.ToString inv else ""
+                    let day (d: DateOnly) = d.ToString("yyyy-MM-dd", inv)
+                    w.WriteLine(csvQuote r.Ticker + "," + day r.PeriodEnd + "," + day r.FilingDate + "," + rev)
+            File.Move(tmp, out, true)
+            printfn "  saved %s" (Path.GetFullPath out)
+    with ex ->
+        eprintfn "  ⚠ quarterly revenue failed (not fatal): %s" ex.Message
+
 let private handleBackfillDaily (config: MassiveConfig) (args: ParseResults<BackfillDailyArgs>) =
 
     ensureDataDir ()
@@ -879,9 +911,9 @@ let private handleBackfillDaily (config: MassiveConfig) (args: ParseResults<Back
 
     // --- 1. daily aggregates (per-day files, skip-if-exists — safe & incremental)
     if startDate > endDate then
-        printfn "[1/5] daily aggregates: already current through %s — nothing to fetch." (formatDate endDate)
+        printfn "[1/6] daily aggregates: already current through %s — nothing to fetch." (formatDate endDate)
     else
-        printfn "[1/5] daily aggregates %s -> %s" (formatDate startDate) (formatDate endDate)
+        printfn "[1/6] daily aggregates %s -> %s" (formatDate startDate) (formatDate endDate)
         use client = createS3Client config.S3AccessKey config.S3SecretKey
         use cts = new CancellationTokenSource()
         let tempDir = defaultBulkTempDir ()
@@ -917,10 +949,10 @@ let private handleBackfillDaily (config: MassiveConfig) (args: ParseResults<Back
     let refEnd = Some (if recent then endDate else endDate.AddYears 1)
     let rangeName = if recent then "recent" else "full range"
     printfn ""
-    printfn "[2/5] splits (%s %s -> %s)" rangeName (formatDate refStart) (formatDate refEnd.Value)
+    printfn "[2/6] splits (%s %s -> %s)" rangeName (formatDate refStart) (formatDate refEnd.Value)
     if not (runSplitsDownload config.ApiKey refStart refEnd recent) then ok <- false
     printfn ""
-    printfn "[3/5] dividends (%s %s -> %s)" rangeName (formatDate refStart) (formatDate refEnd.Value)
+    printfn "[3/6] dividends (%s %s -> %s)" rangeName (formatDate refStart) (formatDate refEnd.Value)
     if not (runDividendsDownload config.ApiKey refStart refEnd recent) then ok <- false
     printfn "[3b]  FX rates (ECB) -> %s" fxRatesFile
     if not (runFxDownload fxRatesFile) then ok <- false
@@ -928,9 +960,9 @@ let private handleBackfillDaily (config: MassiveConfig) (args: ParseResults<Back
     // --- 4. reference tickers (CS/ADRC + ETF family, active AND delisted)
     printfn ""
     if args.Contains BackfillDailyArgs.Skip_Tickers then
-        printfn "[4/5] reference tickers: SKIPPED (--skip-tickers)"
+        printfn "[4/6] reference tickers: SKIPPED (--skip-tickers)"
     else
-        printfn "[4/5] reference tickers"
+        printfn "[4/6] reference tickers"
         if not (runTickersDownload config.ApiKey "data/tickers.csv") then ok <- false
         elif not (runTickerEras config.ApiKey "data/tickers.csv" (args.GetResult(BackfillDailyArgs.V2_Dir, defaultValue = "data/v2")) "data/ticker_eras.csv") then
             ok <- false
@@ -939,10 +971,18 @@ let private handleBackfillDaily (config: MassiveConfig) (args: ParseResults<Back
     printfn ""
     let asOf = DateOnly.FromDateTime(endDate.AddDays -1.0)
     if args.Contains BackfillDailyArgs.Skip_Tickers then
-        printfn "[5/5] shares outstanding: SKIPPED (--skip-tickers)"
+        printfn "[5/6] shares outstanding: SKIPPED (--skip-tickers)"
     else
-        printfn "[5/5] shares outstanding as of %s" (asOf.ToString "yyyy-MM-dd")
+        printfn "[5/6] shares outstanding as of %s" (asOf.ToString "yyyy-MM-dd")
         runSharesOutstanding config.ApiKey "data/tickers.csv" (args.GetResult(BackfillDailyArgs.V2_Dir, defaultValue = "data/v2")) asOf "data/shares_outstanding"
+
+    // --- 6. quarterly revenue filed in the 2 years to the day before the end date (the sales-breakout long; not fatal)
+    printfn ""
+    if args.Contains BackfillDailyArgs.Skip_Tickers then
+        printfn "[6/6] quarterly revenue: SKIPPED (--skip-tickers)"
+    else
+        printfn "[6/6] quarterly revenue filed to %s" (asOf.ToString "yyyy-MM-dd")
+        runQuarterlyRevenue config.ApiKey asOf "data/quarterly_revenue"
 
     // --- ingest + materialize
     printfn ""
