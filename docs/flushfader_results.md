@@ -19725,3 +19725,95 @@ n 47-236) — the deep cells are worse later, but the late day mostly holds the 
 At the same n the distance alone flags trips as bad as the time-restricted veto: time contributes nothing. And SIZED, every
 variant's flagged trips are ≈ break-even (sized PF 0.86-1.13; d_eq −7 … +4 of 4,304 %): the A3 multiplier already sizes
 these trips down. Only 2024 is bad in every variant (PF 0.21-0.57). **No gate, no time rule.**
+
+**S49as (2026-12-17): FlushFader on SPRINGFLYER CANDIDATES — still profitable; no exclusion** (user: "I think JEM should be one of
+our SpringFlyer candidates now. Much like WFF, these stocks only exist to rob the shareholders … Let's test first if the stock is
+one of the SpringFlyer candidates whether FlushFader is profitable."). `scripts/equity/flushfader_spring_overlap.py` →
+`data/equity/flushfader_spring_overlap.md`: the production book (V2-49 + the retail gate, 28,614 trips 2020-01 → 2026-08-21, raw PF
+1.747, sized 2.035, eq 4,304 %); a trip is flagged when its ticker had a SpringFlyer SIGNAL at one of the N closes before the trip's
+day (causal) — SPEC v2 (live) or FROM LOW (S18: erlow10 > 0.9, erlow20 > 0.8, 20-session high, close ≥ \$2 — JEM's 12-02 signal).
+
+| flagged: a signal in the sessions before | n | PF raw | mean | PF sized | eq of these | sized PF of the rest | raw PF by year 2020 … 2026 |
+|---|---|---|---|---|---|---|---|
+| SPEC v2, 10 | 1,268 | 1.49 | +55 bp | 1.78 | +154 % | 2.047 | 1.96 1.33 1.72 1.73 0.90 2.09 2.40 |
+| FROM LOW, 10 | 2,155 | 1.63 | +67 bp | 1.95 | +311 % | 2.042 | 1.94 1.60 1.98 2.01 1.09 1.46 2.35 |
+| FROM LOW, 2 | 1,206 | 1.42 | +53 bp | 1.68 | +154 % | 2.055 | 1.55 1.33 1.82 1.84 0.90 1.40 1.99 |
+| either, 2 | 1,234 | 1.39 | +50 bp | 1.61 | +148 % | 2.061 | 1.60 1.31 1.82 1.84 0.81 1.43 1.99 |
+
+The dip-buys on a stock SpringFlyer is short are WEAKER than the book (PF 1.4-1.6 vs 1.75; the 2 sessions right after a signal the
+weakest) but solidly profitable — +150 to +310 % of the 4,304 % equity, every year but 2024 above 1. Excluding them would give that
+up. JEM's 12-03 losses are the tail inside a profitable cell. **No SpringFlyer exclusion for FlushFader.**
+
+**S49at (2026-12-17): the z10 veto from yesterday's LOW vs yesterday's CLOSE, and both — the low is the better reference; the
+close adds nothing** (user: "Were we testing the 10% decline from yesterday's low or close?" → the low; "Let's test it vs the close
+first. We should do both in combination."). `scripts/equity/flushfader_prevclose_z10.py` → `data/equity/flushfader_prevclose_z10.md`,
+the production book of follow-up 5; dist_close = p_signal × n_D / (yesterday's close × n) − 1 (≤ dist_low, median 10 pp lower).
+
+| veto (and z10 ≤ −15) | n | PF flagged | mean | d_eq (of 4,304 %) | flagged raw PF by year 2020 … 2026 |
+|---|---|---|---|---|---|
+| alone | 310 | 0.89 | −22 bp | −1.3 | 1.73 1.68 0.58 0.53 0.35 1.32 2.05 |
+| **LOW > 10 %** | **201** | **0.68** | −80 bp | **+5.7** | 1.26 0.64 0.53 0.54 0.31 1.87 1.45 |
+| LOW > 20 % / > 30 % | 118 / 78 | 0.58 / 0.45 | | +5.8 / +8.4 | |
+| CLOSE > 10 % | 263 | 0.80 | −44 bp | +1.8 | 1.38 1.26 0.56 0.53 0.34 1.54 2.14 |
+| CLOSE > 20 % / > 30 % / > 40 % | 161 / 100 / 62 | 0.66 / 0.53 / 0.49 | | +7.1 / +7.7 / +6.5 | |
+| LOW > 10 % & CLOSE > 20 % / > 30 % | 145 / 94 | 0.61 / 0.48 | | +6.9 / +8.3 | |
+| CLOSE ≤ −16.6 % (iso-trip with LOW > 10 %, n 201) | 201 | 0.78 | −53 bp | +3.6 | |
+
+- At the same n the LOW flags worse trips than the close (PF 0.68 vs 0.78, d_eq +5.7 vs +3.6); at the same 10 % line the close
+  flags 62 more trips that are not losers (0.80). Adding the close to the low only re-selects the deeper trips the low already
+  holds (LOW > 10 % & CLOSE > 30 %: 94 trips, +8.3 ≈ LOW > 30 % alone: 78, +8.4).
+- Every variant is small (d_eq ≤ +8.4 of 4,304 %, ≈ 0.2 %) and has good years (2025, 2026, 2020).
+- JEM 12-03's three losers: dist_low −29 / −44 / −79 % with z10 −16.5 / −20.3 / −29.0 — all caught at LOW > 10 % (and > 20 %);
+  LOW > 30 % misses the 11:08 entry.
+
+**S49au (2026-12-17): SESSION-LOW COUNTERS — the right direction, no gate (the sizing already prices them)** (user: "I also thought
+that we should test the new session lows counter as a feature … I wonder if using session lows might allow us to eliminate some bad
+trades?"). `scripts/equity/flushfader_session_lows.py` → `data/equity/flushfader_session_lows.md` (+ `_book.parquet`): the production
+book; from the 1 s tape 09:30 → the signal second (causal), a new session low = a bar below every earlier bar since 09:30;
+sl_all (since 09:30, median 33), sl_high (since the session high, median 7), sl_600 (in the last 600 s, median 0).
+
+| cell | trips | PF raw | PF sized | the cell vetoed: d_eq (of 4,304 %) | raw PF by year 2020 … 2026 |
+|---|---|---|---|---|---|
+| sl_all quintile 1 … 4 (≤ 73) | 22,931 | 1.79-1.94 | 1.98-2.30 | | |
+| sl_all ≥ 73 (top quintile) | 5,683 | 1.41 | 1.78 | | 1.88 1.77 1.20 0.85 1.12 1.39 1.49 |
+| sl_all ≥ 130 / 169 / 201 (top 5 / 2 / 1 %) | 1,463 / 584 / 289 | 1.34 / 1.15 / 0.84 | 1.83 / 1.71 / 1.23 | −111 / −40 / −8 | |
+| sl_high ≥ 63 (top tercile) | 5,667 | 1.35 | 1.66 | | 1.75 1.64 1.10 0.87 1.11 1.36 1.47 |
+| sl_high ≥ 122 / 164 / 195 (top 5 / 2 / 1 %) | 1,468 / 573 / 289 | 1.26 / 1.12 / 0.86 | 1.63 / 1.65 / 1.27 | −89 / −36 / −10 | |
+| sl_600 ≥ 26 / 36 / 44 (top 5 / 2 / 1 %) | 1,522 / 622 / 300 | 1.68 / 1.52 / 1.57 | 1.88 / 1.65 / 1.78 | −161 / −61 / −29 | |
+
+A day that keeps making new lows is a weaker FlushFader day (PF 1.3-1.4 raw in the top fifth, 2023-24 below 1), monotone at the
+extremes — but SIZED every cell is profitable (the A3 multiplier already shrinks these trips), so every veto LOSES equity, the top
+1 % included. A candidate input for the next sizing-model refit, not a gate.
+
+**S49av (2026-12-17): a plain % BELOW THE OPEN instead of z10 — worse; z10 stays** (user: "Besides z10, I'd like to test a simple
+absolute % threshold below the open." → "Combined with the distance from yesterday's low."). `scripts/equity/flushfader_below_open.py`
+→ `data/equity/flushfader_below_open.md`: dopen = p_signal / D's open − 1 (daily_adjusted's open — ⚠ the daily bar's, not the listing's
+cross print; at tens of % the same). corr(dopen, z10) 0.71.
+
+| veto | n | PF flagged | d_eq (of 4,304 %) | flagged raw PF by year 2020 … 2026 |
+|---|---|---|---|---|
+| **live: z10 ≤ −15 & LOW > 10 %** | **201** | **0.68** | **+5.7** | 1.26 0.64 0.53 0.54 0.31 1.87 1.45 |
+| below the open > 20 / 30 / 40 / 50 / 60 % | 3,553 / 1,146 / 357 / 150 / 64 | 1.42 / 1.31 / 1.05 / 0.80 / 0.60 | −383 / −118 / −23 / −8 / +0.3 | |
+| … & LOW > 10 %: > 20 / 30 / 40 / 50 / 60 % | 704 / 239 / 109 / 69 / 42 | 0.91 / 0.98 / 0.74 / 0.64 / 0.44 | −5 / −10 / −2 / −0.5 / +4.0 | |
+| iso-trip: below the open ≥ 31.8 % & LOW > 10 % (n 201) | 201 | 0.90 | −6.4 | 0.75 1.02 1.82 0.35 0.56 1.09 3.88 |
+
+At the live rule's 201 trips, the % below the open picks trips that are nearly break-even (PF 0.90, removing them LOSES 6.4) where
+z10 picks real losers (0.68, +5.7). Only the far tail (> 60 % below the open, 42 trips with the low) is as bad, and it is too thin.
+z10 measures the drop in the stock's OWN opening volatility: −30 % is routine for some names and a collapse for others; a fixed %
+cannot tell them apart. → The live gate stays z10 ≤ −15 & > 10 % below yesterday's low.
+
+**S49aw (2026-12-17): the distance from the SESSION HIGH in opening sds, in place of z10 — no better; z10 stays** (user: "What if we
+used the z10 as now, but measured the distance in standard deviations from the session high?" → "the distance from the open is what
+we should replace"). `scripts/equity/flushfader_z10_high.py` → `data/equity/flushfader_z10_high.md`: zhigh = (p_signal − the session
+high) / sd10 (the highest 1 s vwap 09:30 → the signal; z10's sd), ≤ z10 always, corr 0.16.
+
+| veto (and > 10 % below yesterday's low) | n | PF flagged | d_eq (of 4,304 %) | flagged raw PF by year 2020 … 2026 |
+|---|---|---|---|---|
+| **live: z10 ≤ −15** | **201** | **0.68** | **+5.7** | 1.26 0.64 0.53 0.54 0.31 1.87 1.45 |
+| zhigh ≤ −15 | 301 | 0.71 | +6.6 | 1.23 0.38 0.74 0.59 0.30 2.03 2.67 |
+| zhigh ≤ −20 / −25 / −30 / −40 | 157 / 94 / 58 / 35 | 0.76 / 0.70 / 0.59 / 0.39 | +1.8 / +0.1 / +2.6 / +3.9 | |
+| iso-trip: zhigh ≤ −18.1 (n 201) | 201 | 0.74 | +3.8 | 1.51 0.57 0.45 0.57 0.33 2.47 2.03 |
+
+At the same n the session-high distance flags slightly better trips than z10 (PF 0.74 vs 0.68, +3.8 vs +5.7); at −15 it flags 100 more
+for +0.9 more. On top of z10 (z10 ≤ −15 & zhigh ≤ −k) it removes the wrong trips (PF ≈ 1.0, negative d_eq) until −40. Within the
+noise of 200-300 trips either way; the opening-window mean (z10) stays the reference.
