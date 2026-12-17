@@ -4431,3 +4431,62 @@ multi-ticker rows' session from t0). SHORT, model returns (no fees / spread / bo
 - A board rejecting an offer: nothing (the bidder often comes back). A withdrawn offer: mixed (small / non-binding offers the
   stock never priced). Intraday: 12 of the 26 traded in the first minute; +1.9 % at 30 min.
 → A multi-day swing short, ~8 a year, not an OMS news trade; parked with the death-spiral short for the multi-day book.
+
+## §46 SIZING the spike fade by the spike's size — not a sizing feature on the final spec (2026-12-17)
+
+User 2026-12-17: "Before we deploy let's do the sizing feature for the news spike short." §30y's finding (spike magnitude
+monotone, PF 2.43 / 2.75 / 9.80 by tercile) was on the OLD minute-9 spec. `news_fade_sizing.py` → `data/news/fade_sizing.md`
+re-measures it on the FINAL book (§40t-u / §43: news_portfolio_sim.py's 871 first legs + 274 adds); spike_mag = the max 1 s
+VWAP in minutes 0-1 / P0 − 1 (the live spike check's own number, known before the minute-3 entry).
+
+| first legs, spike | trades | per trade | PF (w/o top 3) | Benzinga / NewsWare |
+|---|---|---|---|---|
+| 10-15 % | 87 | +1.89 % | 1.29 (1.08) | 1.32 / 1.26 |
+| 15-20 % | 81 | +3.39 % | 1.56 (1.27) | 1.23 / 1.88 |
+| 20-30 % | 163 | +7.05 % | 2.28 (2.08) | 2.36 / 2.23 |
+| 30-50 % | 272 | +3.98 % | 1.42 (1.36) | 1.16 / 1.69 |
+| 50-100 % | 215 | +6.11 % | 1.51 (1.43) | 2.04 / 1.35 |
+| ≥ 100 % | 52 | +10.73 % | 1.68 (1.44) | 2.01 / 1.48 |
+
+- The move per trade grows with the spike (bigger spikes swing more both ways), the PF does NOT: 20-30 % is the best cell,
+  ≥ 30 % back at the book's 1.4-1.7. The adds: flat (< 20 % PF 2.27, ≥ 20 % 2.42).
+- Only spikes < 20 % are weaker (first legs PF 1.43, w/o top 5 − 1 = 0.22 vs 0.55 for ≥ 20 %), and not consistently: Benzinga
+  1.27 vs 1.65, NewsWare 1.57 vs 1.57; by year 2024 0.96 vs 1.68 but 2025 2.21 vs 1.52.
+→ No spike-size sizing: the units stay fixed (0.576 / 1.401). (The OMS sizes by PF − 1, which the spike does not move.)
+
+**§46b The other sizing candidates — none on the first legs; the ADD's z depth is clean** (user 2026-12-17: "Let's check them";
+"Also how the sizing feature work for the adds rather than just the 3m entries?"). `news_fade_sizing.py` §46b, at each leg's own
+entry second: z (the book's VW z at the leg's minute), slope120 / slope300 (OLS of ln 1 s VWAP over the last 120 / 300 s, bp a
+minute — §30p's trend; the first leg's 300 s window still holds the spike), vlast_ref (the last minute's shares / the spike's
+peak minute). By quintile, first legs and adds separately (`data/news/fade_sizing.md`):
+- **First legs (minute 3): nothing.** Every feature zigzags across its quintiles (PF 1.2-2.1, no order); the eras disagree.
+- **Adds: only z orders them — the SHALLOW adds are the good ones.** At the first minute mark with z ≤ −1.15:
+
+| add's z | adds | \$ | per add | PF (w/o top 3) | PF − 1 w/o top 5 | Benzinga / NewsWare | 2024 / 2025 / 2026 |
+|---|---|---|---|---|---|---|---|
+| −1.6 < z ≤ −1.15 | 163 | 83,730 | +10.27 % | **3.52 (3.28)** | 2.13 | 5.08 / 2.93 | 6.16 / 2.86 / 4.51 |
+| z ≤ −1.6 | 111 | 17,584 | +3.17 % | **1.45 (1.26)** | 0.16 | 1.29 / 1.64 | 1.51 / 1.72 / 1.25 |
+
+  The same at −1.5 (3.05 vs 1.89) and −1.7 (2.93 vs 1.49): both eras, every year. A deep z at the first mark = the fade has already
+  run far before the add (the bounce risk), a shallow one = it is just starting. The slopes and the volume ratio on the adds:
+  inverted-U / zigzag, no order. (The −1.6 edge is a quintile edge, read after looking; robust ±0.1.)
+
+**§46c SHALLOWER adds — they dilute it; the −1.15 line with the −1.6 cutoff stays** (user 2026-12-17: "Yes [the −1.6 rule], but
+this makes me wonder whether we should try even more shallow adds like z < -0.5?"). The book had simulated minutes 5-9 only at
+z ≤ −1.15; `news_fade_shallow_adds.py` (events / ssr / report) added the 1,163 shallower candidates (−1.15 < z ≤ 0, continuous,
+≥ \$0.80, a minute-3 first leg; fills `fill_kshallow`, covers `cover_kshallow`; registered in news_fade_unified.py; the control —
+871 first legs, 274 −1.15 adds — unchanged) → `data/news/fade_unified/shallow_adds.md`:
+
+| the add: first mark 5-9 at or below | adds | \$ | PF (w/o top 3) | PF − 1 w/o top 5 | B / N |
+|---|---|---|---|---|---|
+| z ≤ 0 | 472 | 129,979 | 1.68 (1.63) | 0.60 | 1.90 / 1.56 |
+| z ≤ −0.5 | 395 | 120,757 | 1.86 (1.80) | 0.77 | 1.73 / 1.96 |
+| z ≤ −1.0 | 306 | 107,127 | 2.21 (2.11) | 1.06 | 2.19 / 2.22 |
+| z ≤ −1.15 | 274 | 101,313 | 2.40 (2.29) | 1.22 | 2.43 / 2.38 |
+| **z ≤ −1.15, only if z > −1.6 (live)** | **163** | **83,730** | **3.52 (3.28)** | **2.13** | 5.08 / 2.93 |
+| z ≤ −0.5, only if z > −1.6 | 327 | 111,726 | 1.97 (1.90) | 0.85 | 1.97 / 1.97 |
+
+By the z band at the first mark ≤ 0: −0.5 … −0.25 loses (76, PF 0.91), −0.75 … −0.5 ≈ 0 (1.28), −1.15 … −0.75 1.8-2.2, −1.6 … −1.15
+3.73, ≤ −1.6 1.29; −0.25 … 0 PF 2.19 is one era and one year (Benzinga 15.2 / NewsWare 1.16; 2026 14.7). A shallower line adds money at
+a much lower PF (each band above −1.15 is weaker than the one below it) — the units would fall with it. → The add stays at the
+first mark with z ≤ −1.15, taken only above −1.6 (`NewsFade.fs` AddZMax / AddZMin), growing the position to 2.13 units.

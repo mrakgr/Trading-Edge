@@ -82,7 +82,7 @@ if CMD == 'events':
 exec(open('scripts/news/pr_book_ibkr_fees.py').read().split('rows = []')[0])     # pl_ib(), side_fee(), pf(), ld()
 K = 'step 5s|500bp'
 E = pd.read_parquet(f'{D}/events.parquet')
-S = pd.concat([ld(f) for f in (f'{D}/sim.parquet', f'{D}/sim_k5.parquet', f'{D}/sim_k234.parquet', f'{D}/sim_k3all.parquet') if os.path.exists(f)], ignore_index=True); S['id'] = S.id.astype(str)
+S = pd.concat([ld(f) for f in (f'{D}/sim.parquet', f'{D}/sim_k5.parquet', f'{D}/sim_k234.parquet', f'{D}/sim_k3all.parquet', f'{D}/sim_kshallow.parquet') if os.path.exists(f)], ignore_index=True); S['id'] = S.id.astype(str)
 S = S.merge(E[['id', 'base', 'k', 'src', 'era', 'rel_t0', 'adv20_prior', 'gap60', 'gap120', 'gap_since', 'z', 'sd']], on='id', how='left')
 # §40p fix (2026-12-15): SSR-AWARE entries — under Rule 201 a short may not sell at the bid, so the step ratchet is replaced by
 # `join touch 60 s` (rests at the ask); the state from pr_ssr_state.py (data/news/fade_unified/ssr.parquet; 22 % under SSR,
@@ -118,7 +118,7 @@ if CMD == 'stops':
     C = C.assign(sess='rth', event='cover', adv20_prior=np.nan, f_5=np.nan, f_1800=np.nan, w_5=np.nan)
     C.to_parquet(f'{D}/cover_events.parquet', index=False)
     if os.path.exists(f'{D}/cover_sim.parquet'):                     # §40o: only the covers not simulated yet → cover_k5
-        done = set(pd.concat([pd.read_parquet(f, columns=['id']) for f in (f'{D}/cover_sim.parquet', f'{D}/cover_sim_k5.parquet', f'{D}/cover_sim_k234.parquet', f'{D}/cover_sim_k3all.parquet') if os.path.exists(f)]).id)
+        done = set(pd.concat([pd.read_parquet(f, columns=['id']) for f in (f'{D}/cover_sim.parquet', f'{D}/cover_sim_k5.parquet', f'{D}/cover_sim_k234.parquet', f'{D}/cover_sim_k3all.parquet', f'{D}/cover_sim_kshallow.parquet') if os.path.exists(f)]).id)
         C[~C.id.isin(done)].to_parquet(f'{D}/cover_events_new.parquet', index=False)
     os.makedirs(f'{D}/cover/quotes', exist_ok=True); n = 0
     for src in ('data/news/pr_fill_closecover', 'data/news/pr_fill_closestop'):
@@ -130,7 +130,7 @@ if CMD == 'stops':
 
 # ---- report ----
 Z = pd.read_parquet(f'{D}/stops.parquet'); S = S.merge(Z, on='id', how='left')
-CV = pd.concat([ld(f) for f in (f'{D}/cover_sim.parquet', f'{D}/cover_sim_k5.parquet', f'{D}/cover_sim_k234.parquet', f'{D}/cover_sim_k3all.parquet') if os.path.exists(f)], ignore_index=True).drop_duplicates(['ticker', 'day', 't0']).set_index(['ticker', 'day', 't0'])
+CV = pd.concat([ld(f) for f in (f'{D}/cover_sim.parquet', f'{D}/cover_sim_k5.parquet', f'{D}/cover_sim_k234.parquet', f'{D}/cover_sim_k3all.parquet', f'{D}/cover_sim_kshallow.parquet') if os.path.exists(f)], ignore_index=True).drop_duplicates(['ticker', 'day', 't0']).set_index(['ticker', 'day', 't0'])
 B = pd.concat([pd.read_parquet(f) for f in glob.glob('data/borrow_ibkr/signals_file_*.parquet')
                if any(n in f for n in ('nowave_fade', 'latewave_fade', 'wavefade_nw', 'timing_borrow', 'liqfade', 'unified'))])
 B['day'] = pd.to_datetime(B.date).dt.strftime('%Y-%m-%d')
