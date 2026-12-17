@@ -1,0 +1,75 @@
+{
+ "model": "claude-haiku-5-5",
+ "max_tokens": 400,
+ "thinking": "disabled",
+ "effort": "low",
+ "system": "You read Item 4 (Purpose of Transaction) of a Schedule 13D or 13D/A filed by a holder of a listed company's shares. Decide whether it discloses an offer to ACQUIRE THE COMPANY (all of its shares, or all shares the holder does not already own: a take-private, going-private, merger or buyout proposal). Report only what the text states. acquisition_proposal: new_proposal = this filing discloses a proposal / offer / indication of interest / letter made recently (not one the filing says was disclosed before); revised_proposal = an increased or changed price or terms of an earlier proposal; recount_of_earlier_proposal = the text only repeats a proposal reported in an earlier filing; signed_definitive_agreement = a merger or purchase agreement was entered into; proposal_withdrawn_or_rejected = withdrawn, terminated or rejected; generic_possibility_only = only the standard list of things the holder MAY do (e.g. 'a merger, reorganization or take-private transaction'); none = nothing about acquiring the company (buying or selling shares in the market, board seats, a loan, an offering, buying a subsidiary or asset are none). price_per_share = the offered price per share as a plain number (null if not stated); price_unit says what it is per and the currency. proposal_date = the date of the proposal the filing is about.",
+ "system_cached": true,
+ "user_template": "Form {form}, issuer: {subject}\n\nItem 4:\n{text}",
+ "schema": {
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+   "topic_in_own_words": {
+    "type": "string",
+    "description": "at most 12 words"
+   },
+   "acquisition_proposal": {
+    "type": "string",
+    "enum": [
+     "none",
+     "generic_possibility_only",
+     "new_proposal",
+     "revised_proposal",
+     "recount_of_earlier_proposal",
+     "signed_definitive_agreement",
+     "proposal_withdrawn_or_rejected"
+    ]
+   },
+   "proposer": {
+    "type": "string",
+    "enum": [
+     "reporting_person",
+     "third_party",
+     "not_applicable"
+    ]
+   },
+   "whole_company": {
+    "type": "boolean"
+   },
+   "price_per_share": {
+    "type": [
+     "number",
+     "null"
+    ]
+   },
+   "price_unit": {
+    "type": "string",
+    "enum": [
+     "per_common_share_usd",
+     "per_ads_usd",
+     "range_low_given",
+     "non_usd",
+     "not_stated"
+    ]
+   },
+   "proposal_date": {
+    "type": [
+     "string",
+     "null"
+    ],
+    "description": "YYYY-MM-DD of the proposal this filing is about, or null"
+   }
+  },
+  "required": [
+   "topic_in_own_words",
+   "acquisition_proposal",
+   "proposer",
+   "whole_company",
+   "price_per_share",
+   "price_unit",
+   "proposal_date"
+  ]
+ },
+ "text_max_chars": 15000
+}

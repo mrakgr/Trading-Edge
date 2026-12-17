@@ -4361,3 +4361,73 @@ more; 3 without a quote). \$20-100M, real fills, both eras:
   ≥ 20 % stays the line (L2: ≥ 10 % Pf1 0.72, ≥ 20 % 1.48).
 - The 0-20 % band pays only with the two-year growth ≥ 50 % on top — a rule found after looking, on 25 trades; only 2 of
   them are premarket (the live hours), so the union adds ~nothing until the after-hours session.
+
+**§44d The 13D take-private long, live (2026-12-17; private News/Sources.fs, Pipeline.fs, Engine/NewsSystem.fs).** The 13D pass
+exported as `models/news/pr_13d.json` (`pr_llm_export.py`, from `edgar_13d_llm.py`'s own SYSTEM / SCHEMA / params; the user
+message's {form} / {subject} / {text}; text cut to 15,000 code points; the other two passes re-exported byte-identical). The
+EDGAR poll keeps a 13D's SUBJECT entry only (the feed lists "(Subject)" and "(Filed by)" under one accession, either order);
+the worker fetches `primary_doc.xml` beside the index page (every XML 13D of the 2024-26 set has it), Item 4 = the first
+`transactionPurpose` (comments removed, `html.unescape`d: research's XML branch), < 40 characters = no Item 4. P0 = the last
+trade before the filing's RECEIPT (research's tape starts at acceptance + 30 s); the rule as §29e: new or revised, whole
+company, per share / per ADS USD / a range's low end, ≥ 10 % over P0; NewsTake, 30 min. Not built: research's "first filing per
+issuer within 3 days" (a second filer's copy of the same offer — live, the one-trade-a-day rule covers the same day).
+Live check on 6 research filings (3 priced proposals, a generic list, a recount, none), fetched from SEC today: Item 4
+byte-identical to research's input on all 6; the label equal on 5, Smart Share Global "revised" where research had "new"
+(both trade); the classifier 1.0-2.3 s.
+
+**§44e Does a 13D proposal move BEFORE EDGAR posts it? No — the move starts 10-15 s after posting** (user 2026-12-17: "whether
+some market participants can get access to the 13d fillings before they get posted to the EDGAR site? If so, the move should
+start on the timestamp instead of 30s later"). `edgar_13d_preposting.py` → `data/news/edgar13d/preposting.md`: the 97 §29e
+proposals with a tape, the 1 s tape from the last print at or before ACCEPTANCE:
+
+| proposals | n | + 10 s | + 20 s | + 30 s | + 40 s | + 45 s | + 60 s | + 5 min (median / mean, %) |
+|---|---|---|---|---|---|---|---|---|
+| premium ≥ 10 % | 54 | +0.0 / +0.3 | +0.0 / −0.1 | +0.0 / +1.3 | +0.5 / +3.7 | +2.8 / +6.5 | +4.9 / +8.7 | +6.8 / +10.3 |
+| premium < 10 % (control) | 43 | +0.0 / +0.1 | +0.0 / +0.0 | +0.0 / +0.5 | | | +0.0 / +1.2 | +0.0 / +0.8 |
+
+- No pre-posting trade: of the ≥ 10 % proposals up > 1 % by + 5 min (35), 74 % had made < 10 % of that move by + 30 s, none
+  half of it; the median \$ traded acceptance → + 30 s was \$8. The few early movers (PLYM, ME, SONM, PETS) move AT + 30 s —
+  EDGAR posts 22-30 s after acceptance, so that is already after posting. The SEC's paid PDS feed would not buy a head start.
+- The race is AFTER posting: median +0.0 % at + 36 s, +0.5 % at + 40 s, +2.8 % at + 45 s. The live path (1 s poll, the
+  document, the classifier 1-2.3 s) signals ~2-4 s after posting — inside the window; research's signal is + 33 s.
+- **The gap LEFT at the signal** (the takeover's rule, §39: the offer / the signal mid − 1), on the 43 fills: < 5 % 2 fills
+  −\$657, 5-10 % 3 fills −\$230, **≥ 10 % 38 fills \$11,461, +6.0 % a fill, PF 7.67 (4.40)** vs all 43: \$10,574, PF 4.92 (2.84).
+  Five fills — found after looking, but the same rule the takeover already uses.
+- **Decision (user 2026-12-17): "Add the gap check".** The live 13D rule now also needs the offer ≥ 10 % over the quote's mid at the
+  signal (NewsSystem `TakePrivateGapMin`); the premium over P0 stays (it and the gap differ when P0 is a stale print or the quote
+  has already moved: DXLG 2024-12-23, P0 2.28, quote 2.64 / 3.48, offer 3.00 — +32 % over P0, −2 % over the mid).
+
+**§44f The gap left at the MID or the ASK — no real difference; the mid stays** (user 2026-12-17: "Are you using the ask or the mid
+price when calculating the gap?" → "Yes" to testing the ask). `gap_left_ask.py` → `data/news/gap_left_ask.md` (real fills, take ≤
+s + 500 bp, step10 fb300, IBKR fees, \$5k):
+
+| book | gap ≥ 10 % at the MID (live) | at the ASK | what the ask drops |
+|---|---|---|---|
+| cash takeover (both eras, 65 fills; spread median 523 bp) | 34 · \$28,642 · PF 48.1 (32.5) | 30 · \$28,263 · PF 87.9 (58.6) | 4 · +\$380 (WKME, SEM, LSTA +; EVRI −\$282) |
+| 13D take-private (43 fills; spread median 241 bp) | 38 · \$11,461 · PF 7.67 (4.40) | 37 · \$11,205 · PF 7.53 (4.25) | 1 · +\$257 (LUCK) |
+
+The ask drops 5 trades that made \$637 together: the wide-quote cases where the mid overstates the room are already caught by
+the mid rule (DXLG, −2 % at the mid). The 10 % line was measured at the mid (research's s) — it stays there.
+
+## §45 TAKEOVERS THAT FAIL — the target of a terminated deal drifts down over days; too few for a system (2026-12-17)
+
+User 2026-12-17: "We should look into takeover proposals failing and being withdrawn. I bet those trades could have an edge."
+A headline search (termination / withdrawal / rejection word + a deal word, no ATM / credit line / offering / licence) mixed
+the target (its premium deflates) with the acquirer (relief), so every match was labelled per ticker → "Yes".
+`deal_breaks.py build | label | report` → `data/news/deal_breaks/` (477 release-ticker pairs, single + multi-ticker, both eras;
+Haiku role / outcome / ended-by / price / SPAC, \$0.03; mini-tender rejections dropped, 5 warrant-scale rows dropped; the
+multi-ticker rows' session from t0). SHORT, model returns (no fees / spread / borrow), mean / median % (n, win):
+
+| role, outcome | + 30 min | to the close | day + 1 | day + 5 |
+|---|---|---|---|---|
+| **target, deal terminated** | +1.4 / +0.9 (13, 62 %) | +4.3 / +0.2 (29, 59 %) | +5.2 / +0.1 (29, 52 %) | **+8.7 / +6.3 (28, 68 %)** |
+| target, offer rejected by its board | +1.9 / +0.6 (19) | +0.5 / +1.0 (48) | +1.3 / +1.0 (48) | +0.6 / +0.9 (48, 58 %) |
+| target, offer withdrawn | +2.3 / +1.7 (4) | +1.6 / −1.4 (16) | −0.2 / −1.8 (16) | +2.3 / −3.4 (16, 38 %) |
+| acquirer, deal terminated | −2.2 / −0.4 (18) | +2.9 / +0.1 (66) | +3.1 / +0.2 (64) | +5.5 / +1.8 (54, 59 %) |
+
+- The target of a TERMINATED deal (no SPAC), once per ticker-day: 26 events, day + 5 +7.2 % mean / +5.8 % median, 65 % win,
+  +2.6 % without the top 3; every year positive (2023 2 events, 2024 13, 2025 7, 2026 4). Ended mutually: +11.3 / +8.0 % (17,
+  76 %); by the acquirer +7.0 / +5.5 % (18); by the target itself: no fall (7, 14 % win — it expects better).
+- A board rejecting an offer: nothing (the bidder often comes back). A withdrawn offer: mixed (small / non-binding offers the
+  stock never priced). Intraday: 12 of the 26 traded in the first minute; +1.9 % at 30 min.
+→ A multi-day swing short, ~8 a year, not an OMS news trade; parked with the death-spiral short for the multi-day book.
