@@ -4155,3 +4155,16 @@ almost never excludes the shorts. → **the carried SSR is NOT a skip**: those t
 bounce the day after a ≥ 10 % drop) and they would have filled 93 % of the time. The Oms keeps the flag on the decision row
 and does not gate on it (V4Config.ShortSkipSsrCarried, off); whether IBKR accepts an on-open short on an SSR name is checked
 live (a refusal is journaled). GF-107k's account returns, which left these trades out, are understated.
+
+## GF-107n — the GH-13g volatility stop on the gap-up short: insurance, ~neutral (2026-12-21, user)
+
+User: *"add the volatility stop from GapFader HV research as insurance to the system. I doubt it will ever have triggered
+for this system, but we need to have it in regardless."* The stop as ruled 11-23 (gaphv_results.md GH-13g): FlushFader's
+slot clock (30 present 1s bars a slot) from 09:30, the bias-corrected EWMA (half-life 10 slots) of |ln| slot-VWAP returns,
+either direction, armed from 3 returns; OFF before 09:35 · 700 bp 09:35–09:40 · 500 bp 09:40–09:45 · 350 bp after; the cover
+the \$5k VWAP from the next second. `scripts/equity/gapfader_short_volstop.py` → `v4s/short_volstop.{md,parquet}`, the
+1,074 shorts held to 11:00: **it fired on 11 (1.0 %)** — 10 in 2016–23 (four on 2020-03-13 … 03-25), 1 in 2024–26, none
+live; the armed EWMA's maximum before 11:00 is median 126 bp, p90 253, p99 450. PF 2016–23 1.65 → 1.62, 2024–26 1.74 →
+1.75, live unchanged; 9 of the 11 were covered at a profit (the stop fires on the fall too). The one that cost: GIII
+2020-03-19, −19.6 → −38.5 % (stopped into the squeeze, which then gave half back by 11:00). As expected, it is insurance
+for the tail the book has not seen (ZJYL / PGHL-type halts, GH-13), not a P&L feature. → in the Oms on the short.
