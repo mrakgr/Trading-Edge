@@ -3933,3 +3933,161 @@ The target's fill on the gated trades (2016–26): f = ¼ 60 % by 10:00 (median 
   model and only dropping the target; the later-stop refits admit 2-3× the trades at PF ≤ 1.5.
 - → **Proposal: drop the target (or set it at the previous close, f = 1), keep the 10:00 stop and the current model.**
   The Oms change is one config value (V4Config.TargetFraction; none = no resting sell before the stop).
+
+## GF-107 — the gap-UP SHORT: v4 turned around (2026-12-20, user)
+
+> *"see if shorting large gaps upwards works as a mean reversion strategy. Does it work better when the market is up
+> based on the median open feature? … go over all the features that GapFaderV4 has on the long side and invert them."*
+
+**Pool** (`scripts/equity/gapfader_short_data.py` → `data/equity/gapfader/v4s/pool.parquet`, 157,926 rows, 4 h 16 m):
+v4's universe mirrored — universe60/open (stocks ≥ \$1, dv60_med ≥ \$10M, no half-days), the cross gap ≥ +3 %, the
+pre-open VWAP 09:28-09:29 (LOO timing), rvol < 0.25 kept. A SHORT sold at the actual cross (cond 16, listing exch);
+exits mirrored: cover at the previous close (v4 live, f = 1) if the lit shares strictly BELOW it from 09:30:01 reach
+ceil(\$1,500 / cross), else the \$5k VWAP at 10:00; also ½-gap, and no target to 10:00 / 10:15 / 11:00 / 12:00 / 15:50.
+Cost 0.40 c/sh, **no borrow fee and no locate check** (an upper bound). Breadth mirrored
+(`gapfader_short_breadth.py` → `universe60/gauges_short_loo_cs.parquet`): share_up / share_down / med_gap of the
+stocks-only universe at 09:29:25; share_down reproduces v4's gauge exactly. "Strong" = med_gap > 0.
+Reports: `data/equity/gapfader/v4s/short_model.md` (`gapfader_short_model.py`), `short_rules.md`
+(`gapfader_short_rules.py`). The v4 cut below = Nasdaq, rvol < 0.02. Live = 2026-10-26 … 12-04 (28 sessions).
+
+**Findings**
+
+- **It works, but only on BIG gaps.** v4's exit, by the cross gap (mean % · PF): +3…5 ≈ 0 (PF 0.94 / 1.00), +5…7
+  ≈ 0 / 1.28, +7…10 1.03 / 1.16, **+10…15 1.24 / 1.63, +15…25 3.24 / 1.33** (2016–23 / 2024–26). The long fades
+  from a 3 % gap down; the short needs ≥ +10 %. Plain rules (v4's exit, no cap, equal weight):
+
+  | rule | 2016–23 | 2024–26 | live |
+  |---|---|---|---|
+  | gap ≥ +10 % | +0.96 · 1.57 · 88/yr | +1.15 · 1.65 · 108/yr | +2.07 · 5.58 · 76 |
+  | gap ≥ +12 % | +1.62 · 2.04 · 43/yr | +1.57 · 1.89 · 57/yr | +2.45 · 7.93 · 45 |
+  | gap ≥ +15 % | +3.18 · 4.08 · 17/yr | +1.54 · 1.73 · 21/yr | +4.11 · 24.0 · 16 |
+  | gap ≥ +20 % | +5.02 · 5.26 · 4/yr | +5.05 · 8.63 · 7/yr | (2) |
+
+- **The market: a moderately up market helps; a very strong one does not.** By the median premarket gap, cross gap
+  ≥ +7 %: < −0.5 % PF 1.34 · −0.5…−0.2 1.00 · −0.2…0 0.93 · 0…+0.2 1.14 · **+0.2…+0.5 % 1.65 (1.67 / 1.99 by era)** ·
+  > +0.5 % 1.03. At +3…7 % the sign flips (not-strong days better; strong +0.5 %+ days lose, PF 0.87). Within the
+  tradeable gaps the band med_gap ∈ (0, +0.5 %] is the best cell at every threshold and in both eras: gap ≥ +10 %
+  1.86 / 1.69 (all 1.57 / 1.65), ≥ +12 % 2.41 / 2.55 (2.04 / 1.89). Plain "strong" (med_gap > 0) adds a little at
+  ≥ +10-12 % (1.62 / 1.78; 2.01 / 2.23); "not strong" is worse there (1.42 / 1.28). In the models, *strong* gets a
+  NEGATIVE coefficient (p t −5.5) — fit on all gaps it is dominated by the +3…7 % rows, where the sign is the other way.
+- **The models are the wrong tool here.** li clipped at the 99th pct (13 %) saturates W and L, so model A's mean on a
+  strong day tops out at +0.40 % — under the 0.5 % gate it NEVER trades a strong day, the day the short works best.
+  M0 (li only) at 0.5 % ≈ "gap ≥ ~12 %": PF 2.31 / 2.30 / 7.35 live, 268 + 123 trades. Rules beat models A/B
+  (PF 1.3-1.4). A refit would need the gap unclipped (or bands) and the med-gap band, not a linear *strong*.
+- **The exit:** at gap ≥ +7 % no target to **11:00** is the best both eras (PF 1.31 / 1.54 vs v4's 1.18 / 1.33);
+  at ≥ +10 % strong 11:00 PF 1.79 / 2.02 (v4 exit 1.62 / 1.78); the ½-gap target is worst. 15:50 is flat on 2016–23.
+- **Premarket volume:** like the long, quiet is better — rvol 0…0.02 PF 1.22 (Nasdaq), 0.02…0.05 1.14, ≥ 0.05 ≈ 1.0.
+  NYSE ≈ Nasdaq at rvol < 0.02 (1.27), so the short need not be Nasdaq-only (the long is, for the auction data).
+- **How often — NOT more often than the long.** Nasdaq, rvol < 0.02, 2016 … 2026-09: at 7 % the long has 479 trades
+  on 99 days a year, the short 322 on 96; at 10 % 196 / 52 vs 93 / 45; at 15 % 48 / 17 vs 18 / 13. Gap-ups are rarer
+  than gap-downs at depth, and the short needs a deeper gap. Trading days with a short ≥ +10 %: ~45 / yr (strong ~32).
+- **By year** (model A/B, 0.5-0.75 gate) 2019 loses (PF 0.3-0.4) and 2024 is flat; the rest positive. Live 10-26 …
+  12-04 was a strong gap-up fade period (PF 5-8): don't read it as the expectation.
+
+- **GF-107c (2026-12-21, user: "how does the median market gap of 0.5 % and more do?") — at gaps ≥ +10 % a VERY
+  strong market is fine too; the weak cell is med_gap ≤ 0.** Gap ≥ +10 %, 11:00 exit: med ≤ 0 PF 1.26 / 1.13 ·
+  (0, +0.5 %] 1.87 / 1.88 · > +0.5 % 1.74 / 2.21 (v4's exit: 1.42 / 1.28 · 1.86 / 1.69 · 1.46 / 1.92). Gap ≥ +12 %,
+  11:00: 1.51 / 1.06 · 2.58 / 2.81 · 2.16 / 1.54. The "> +0.5 % is flat" finding above holds only for the +7…10 %
+  gaps. But the > +0.5 % days are few and crowded: 13 days/yr carry 38 trades/yr at ≥ +10 % (> +1 %: 6 days, 27
+  trades, ~4.5 a day; live, 2 such days held 56 of the 76 trades) — one correlated bet per day, the cap binds.
+  → the market gate for the short is simply **med_gap > 0**, not a band.
+- **GF-107d (2026-12-21, user: "past 10 %, does the gap size increasing improve the PF?") — yes, broadly.** No target,
+  11:00, all (PF 2016–23 / 2024–26, mean %): +10…12 % 1.30 / 1.67 (+0.60 / +1.14) · +12…15 % 1.33 / 2.06 (+0.70 /
+  +1.88) · +15…20 % 4.15 / **0.83** (+3.26 / −0.53) · +20…30 % 2.90 / 4.31 (+2.77 / +4.45) · ≥ +30 % 7 trades, all
+  winners (+8…15 %). The mean per trade climbs ~5× from the first band to +20 %; the one break is 2024–26's +15…20 %
+  (37 trades, 11 days a year) — the same in v4's exit (0.94) and with med > 0 (0.77). ≥ +15 % is 17-20 trades a year,
+  so above +15 % the bands are thin. → the gap is a SIZING feature (PF−1 by band), not only a gate.
+- **GF-107e (2026-12-21, user: "Does shorting NYSE setups at the open work?") — not in recent years; Nasdaq only, as
+  the long.** ⚠ The pool has NYSE crosses only from 2019-10 (0 rows 2016-18), and 2020 holds 546 of NYSE's 736
+  2016–23 trades at gap ≥ +10 % (the crash and rebound: 11-09 125 names, 03-13 93, 03-24 68). Gap ≥ +10 %, rvol < 0.02,
+  11:00, PF 2016–23 / 2024–26: Nasdaq 1.65 / 1.74, NYSE 2.03 / **1.17** (v4's exit 1.97 / **0.94**); day-weighted
+  (the mean of day means) Nasdaq 1.82 / 1.58, NYSE 1.52 / 1.12. NYSE by year 2019 1.35 · 2020 2.25 · 2021 0.77 · 2022
+  2.03 · 2023 1.52. The open: NYSE's cross is median 192 s late (p90 623 s; Nasdaq 0.9 s). NYSE names that opened on
+  time (≤ 5 s, 261) do NOT fade (PF 1.08); the delayed ones did before 2024 (2.1-3.4) but 2024–26 only 1.06-1.25
+  (120 + 98 trades). The specialist's delayed open (GF long finding) eats the short's edge too, if a little later.
+  → **Nasdaq only.**
+- **GF-107f (2026-12-21, user: "a big losing trade was the cause of this bucket going negative?") — 2024–26's
+  +15…20 % (37 trades, PF 0.83, 11:00) is ONE DAY more than one trade.** Worst: VSAT 2024-08-08 −19.2 % (MAE +30 %),
+  then MTSR −13.8, ADPT −11.8, IESC −10.3; without the worst PF 0.99, two 1.16, three 1.36; 20 losers of 37, median
+  −0.57. 2024-08-07/08 (the rebound after the 08-05 yen-carry crash, med_gap +0.7 %) put 5 names in the bucket (VSAT,
+  LESL, Z, ICUI, AZPN) for −32.5 of its −19.7 total: without those two days the bucket is +12.8 (PF ≈ 1.2).
+  34 of the 37 are EARNINGS gaps (`gapfader_short_earnings.py` → `v4s/short_earnings.md`: an Item 2.02 8-K accepted in
+  (D−1 16:00, D 09:30], `data/options/pead/earnings_md500k.parquet`). Earnings vs not, gap ≥ +10 %, 11:00:
+  earnings PF 1.56 / 1.61 (55 % / 75 % of the trades), no earnings 1.75 / 2.26. Earnings gaps still fade, just less;
+  their weak band is +10…12 % (1.20 / 1.27, at 15:50 0.94 in 2024–26), and their +12…15 % (2.10) and ≥ +20 % (4.68)
+  are fine in 2024–26 — so the +15…20 % hole is not an earnings effect, it is the August 2024 cluster. Held to 15:50,
+  earnings gaps fade further in 2016–23 (1.63) but not in 2024–26 (1.37) — post-earnings drift. No rule from this:
+  the day cap (one correlated bet per day) is the defence.
+- **GF-107g (2026-12-21, user: "If it was earnings, shouldn't there be volume in the premarket? Are we using that as a
+  gate?") — yes, v4's gate (rvol = premarket shares 04:00-09:29 / the 60-day median daily shares < 0.02) is on every
+  row above, and it is what makes the earnings gaps tradeable.** The quiet earnings gaps are real: VSAT 2024-08-08
+  traded 2,973 shares before 09:29 (tape: ~2.5k by 09:00) vs a 1.67M median day; the median earnings gap ≥ +10 %
+  under the gate has 4.2k premarket shares, vs 52k over all of them. Nasdaq stocks, gap ≥ +10 %, 11:00, PF 2016–23 /
+  2024–26 by rvol — earnings: 0…0.005 2.16 / 1.25 · 0.005…0.01 1.59 / 1.51 · 0.01…0.02 0.91 / 2.06 · **0.02…0.05
+  0.86 / 1.20 · 0.05…0.10 0.80 / 1.25 · 0.10…0.25 0.66 / 1.00**; no earnings: 2.46 / 1.30 · 1.44 / 2.32 · 1.41 / 2.64
+  · 1.21 / 1.68 · 1.41 / 1.40 · 1.22 / 0.97. An earnings gap that trades in the premarket is a momentum gap and does
+  not fade (PF < 1 in 2016–23 at every rvol ≥ 0.01); a non-earnings gap still fades up to rvol ~0.10. → keep rvol <
+  0.02 for earnings gaps; a looser gate for non-earnings gaps is a candidate: < 0.05 adds ~34 / 50 trades a year (2016–23 / 2024–26), < 0.10 ~72 / 112.
+- **GF-107h (2026-12-21, user: "Let's do the borrow check for these trades") — borrow is a non-issue: 98 % easy to
+  borrow at general-collateral rates.** IBKR via iBorrowDesk (`scripts/equity/borrow_check.py --system file`, the
+  signals `v4s/gapshort_borrow_signals.parquet` → `data/borrow_ibkr/signals_file_gs_r02_2024.parquet`): Nasdaq
+  stocks, rvol < 0.02, gap ≥ +10 %, 2024-01 … 2026-10, 297 signals with data (216 units: both accounts' last ones;
+  the 69 Nov-2026 signals need one more window, ~67 units, after the renewals 12-29/30). The 08:50 snapshot
+  (`avail_known`, before the 09:30 cross) covers a \$5k short on 291 of 297 (98 %; 100 % at gaps ≥ +15 %); nothing
+  at all on 2 %. Fee at D's close: median 0.34 %, p75 0.41 %, p90 0.55 % (mean 1.48 % from 4 names > 50 %) — these are
+  liquid mid/large caps (dv60_med ≥ \$10M, 98 % ≥ \$5), i.e. the ETB list, so they should route to Alpaca. Covered
+  the same day, IBKR charges no borrow. The borrowable book = the book: 11:00 PF 1.76 (+1.38 %, 291), v4 exit 1.66;
+  med > 0 & borrowable 1.96 (+1.58 %, 233).
+- **GF-107i (2026-12-21) — SSR at the open.** Rob (11-13, his reading): an SSR TRIGGERED by the opening print leaves the
+  cross unrestricted (Rule 201 starts after the trigger); an SSR CARRIED from yesterday lets a short on-open fill only
+  if the cross prints above the NBB (long sellers go first). A gap-up can only carry one. `scripts/news/pr_ssr_state.py`
+  on the 1,074 signals (Nasdaq, rvol < 0.02, gap ≥ +10 %) → `v4s/gapshort_ssr.parquet`: carried on 13.6 % — 2016–23 13 %
+  (92, PF 4.29, +4.57 %), 2024–26 4 % (12, PF 2.23), live 55 % (42 of 76: the 11-21 → 11-23 rebound). Without them:
+  PF 1.37 / 1.72 / 2.97. They are the best trades (the bounce the day after a ≥ 10 % drop, 78 % no earnings) and the
+  least certain fills; until a carried-SSR cross is checked against the NBB, book them as UNFILLED.
+- **The auction data for the short's LOO does not exist yet.** GF-104/105 drew the cross vs the 09:29:25 indication
+  from IBKR's tick 35 on the auction watch's names — gap-DOWN candidates only: 2026-11-19 … 12-07 it logged ~100
+  gap-ups (90 of them on 11-23), most days 0-4. Neither the fill model nor a de-bias model for the short can be fit
+  from it.
+- **GF-107k (2026-12-21) — what it adds to the account, and sizing by the gap.** The book: Nasdaq stocks, rvol < 0.02,
+  gap ≥ +10 %, med_gap > 0, no carried SSR; short at the cross, cover 11:00. 1 unit = 15 % of equity (L2: 13 units =
+  195 %), ≤ 10 units a day; simple sums, no LOO fill loss yet (GF-104: ~−10 % of the net on the long). Equal units, account
+  % by year: 2017 +6.7 · 2018 +7.6 · 2019 +10.9 · 2020 +18.3 · 2021 +22.5 · 2022 **−5.0** · 2023 +3.6 · 2024 +11.3 · 2025
+  +32.4 · 2026 (to 12-04) +17.3 → **2024–26 +61 % ≈ +21 %/yr on ~33 days a year**; worst day −7.1 %, worst trade −4.5 %;
+  64 % of days and 66 % of months positive. Concentrated: of 325 signal days 187 had one name, 30 had ≥ 5 (17 % of the
+  P&L); 2024–26's top 5 days = 26 of the 61 points (without them +35 %); the top 3 days make 50-80 % of most years.
+  Sizing: the trimmed PF by band (2016–23 / 2024–26) 10-12 % 1.64 / 3.23 · 12-15 1.75 / 4.91 · 15-20 7.32 / 1.08 ·
+  20+ 5.35 / 4.72 — band weights fit on 2016–23 LOSE out of sample (2024–26 +52 vs equal +61: the 15-20 % flip). Smooth
+  units = (gap / 10 %)^k, cap 3 (account %, 2016–23 / 2024–26 / per mean unit): equal 64 / 61 · k = 0.5 80 / 72 (1.14 u)
+  · **k = 1: 102 / 87 (1.32 u → 77 / 66 per unit, +21 % / +8 % over equal)** · k = 1.5 122 / 95 (1.51 u) · k = 2 139 /
+  101 (1.67 u → 2024–26 per unit 60 ≈ equal). → **units = gap / 10 %, capped at 3**: better per unit of exposure in
+  both eras; steeper exponents only add exposure in 2024–26.
+- **GF-107l (2026-12-21, user: "spend \$7 to get this data") — the short's LOO and de-bias on Nasdaq NOII.** Databento
+  XNAS.ITCH `imbalance` for the v4s pool's Nasdaq rows with the cross gap ≥ +5 %, 2018-05 …, 09:25-09:30:30 ET
+  (`gapfader_short_noii_download.py` → `data/equity/gapfader/noii_up/`, 2,105 days, 4.4M messages, 135 MB, quoted
+  \$7.2); analysis `gapfader_short_noii.py` → `v4s/short_noii.md`. 96 % of the 20,374 rows have a near price by 09:29:25.
+  - **The indication on a gap-up sits a little ABOVE the cross** (z = ln(cross / near) at 09:29:25: median 0, mean
+    −0.16 %, p10 −0.70 %; deeper gaps more: +10…15 % mean −0.31, +15…25 % −0.42; the cross is below the indication on
+    ~54 %). It depends on where the indication sits vs the pre-open price: > 1 % above it z −0.61 % (mean), within ±0.2 %
+    −0.07, > 1 % below it +0.37 — the mirror of the long (GF-105). Drift is larger lately (2024–26 mean −0.20, live −0.44).
+  - **IBKR's tick 35 = NOII's near price** on the 30 gap-up names both logged (11-19 … 12-07): median diff 0, 60 % within
+    0.05 % — the model transfers to the live feed.
+  - **De-bias, leave-one-year-out** (gate ≥ +10 % vs at the cross: 3,782 pass): none bias −0.157 %, 97.7 % agree, 347
+    false passes / 111 false fails; **M3** (1 + up + down + li) bias −0.015, 97.8 %, 215 / 214, 3,783 passes (= the
+    cross's count). All years: z = −0.0081 − 0.1359 up + 0.1948 down − 0.0027 li (up = max(ln(near / pre), 0) ≤ 6.7 %,
+    down = max(ln(pre / near), 0) ≤ 3.1 %, li = ln(max(gap, 0.005)) in [−3.07, −1.41]) → `models/gapfader/gf_short_debias.json`.
+    The cross gives back ~14 % of an indication's rise above the pre-open price and recovers ~19 % of a drop below it.
+  - **The LOO** (SELL SHORT limit at near × (1 − w), decided 09:29:25, fills at the cross when the cross ≥ it; book:
+    rvol < 0.02, med > 0, no carried SSR, units = gap / 10 % cap 3 on the de-biased indication, ≤ 10 a day, 11:00; acct %
+    at 1 unit = 15 %, 2018-05 … 2023 / 2024 … 2026-12-04): research (at the cross) 598 · PF 1.63 · +81.7 / +87.3 % ·
+    M3 gate always filled 641 · 1.81 · +87.5 / +107.0 · LOO w 0 % 222 · 1.49 · +9.4 / +51.8 · w 1 % 478 · 1.62 · +56 /
+    +71 · **w 2 % 564 · 1.71 · +68.6 / +82.8 (+28 %/yr)** · w 3 % 598 · 1.75 · +82.1 / +88.5. The raw gate at 2 %: 635 ·
+    1.60 · +73 / +80. → **LOO at the raw indication − 2 to 3 %, gate and units on the M3 de-biased indication**: keeps
+    ~95-100 % of research's 2024–26 account return at a higher PF. Impact: a \$1,200 unit is 0.2 % of the median paired
+    value at 09:29:25 (\$632k; p10 \$185k).
+
+**Open before it could be a system:** borrow (✅ GF-107h: 98 % ETB),
+SSR (a +10 % gap is not an SSR trigger itself, but yesterday's may carry), the short side's fill at the cross (an LOO
+SELL at −2 % mirrors the long), the threshold vs a refit with unclipped gap × med-gap band, and the 11:00 exit vs
+v4's 10:00 in the Oms. Candidate rule to test first: **Nasdaq only (GF-107e), rvol < 0.02, cross gap ≥ +10 %, med_gap > 0 (GF-107c),
+short at the cross, no target, 11:00.**

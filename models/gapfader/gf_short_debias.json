@@ -1,0 +1,23 @@
+{
+ "note": "GF-107l: the gap-up short's 09:29:25 Nasdaq NOII near price de-bias; z = ln(cross / near); up = max(ln(near / pre), 0), down = max(ln(pre / near), 0), li = ln(max(near / pc \u2212 1, 0.005)), each clipped",
+ "coef": {
+  "const": -0.00807876702448961,
+  "up": -0.13594747441909044,
+  "down": 0.19479678596296252,
+  "li": -0.0027481625510290693
+ },
+ "clip": {
+  "up": [
+   0.0,
+   0.0668942465860157
+  ],
+  "down": [
+   0.0,
+   0.030868280199740274
+  ],
+  "li": [
+   -3.0741677450416813,
+   -1.4082893579293518
+  ]
+ }
+}
