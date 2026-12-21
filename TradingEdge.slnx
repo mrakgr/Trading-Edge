@@ -22,6 +22,7 @@
   <Project Path="TradingEdge.DipRiderV3Backside/TradingEdge.DipRiderV3Backside.fsproj" />
   <Project Path="TradingEdge.BreakoutTimerBackside/TradingEdge.BreakoutTimerBackside.fsproj" />
   <Project Path="TradingEdge.RollingMa/TradingEdge.RollingMa.fsproj" />
+  <Project Path="TradingEdge.NewsRequests/TradingEdge.NewsRequests.fsproj" />
   <Project Path="TradingEdge.FlushFader/TradingEdge.FlushFader.fsproj" />
   <Project Path="TradingEdge.FlushFaderV2/TradingEdge.FlushFaderV2.fsproj" />
   <Project Path="TradingEdge.MaxFader/TradingEdge.MaxFader.fsproj" />
