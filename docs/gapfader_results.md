@@ -4132,3 +4132,26 @@ tagged with what came out between 16:00 the day before and 09:30 — an Item 2.0
   available from our data: `data/sec/filings.parquet` is a partial index (CAG: 96 filings in 11 years, none around its
   spin-off), so an 8-K item 2.01 flag found 0 of the 21; a real one needs the full EDGAR submissions (items per 8-K) or a
   corporate-actions feed. → not worth building for the long.
+
+## GF-107m — the carried SSR does not keep a short out of the opening cross (2026-12-21, user)
+
+User: *"Does the short sale restriction really apply to opening auctions? We should try to figure this out before we start
+rejecting gap short trades based on that."* Nasdaq's Reg SHO FAQ (3-5 / 3-6): under Rule 201 Nasdaq uses the NATIONAL BEST
+BID at the time of the cross to decide which short sales take part (marketable short orders are re-priced one tick above the
+NBB; the cross price itself is set by Nasdaq's book): a cross ABOVE the NBB takes them, at or below it none. (Rob, 11-13, the
+same reading: "only if the cross price qualifies, above the NBB".) `scripts/equity/gapfader_short_ssr_nbb.py` →
+`v4s/short_ssr_nbb.md`: the last NBBO before each cross print (Massive /v3/quotes; median 0.5 s before), the 1,074 gap-up
+shorts (Nasdaq stocks, rvol < 0.02, cross gap ≥ +10 %):
+
+| rows | n | cross > NBB | = NBB | < NBB | 11:00 PF all | PF cross > NBB | PF ≤ NBB |
+|---|---|---|---|---|---|---|---|
+| SSR carried | 146 | **136 (93 %)** | 5 | 5 | 4.17 | 4.18 | 4.12 |
+| … 2016–23 | 92 | 83 (90 %) | 4 | 5 | 4.29 | 4.41 | 2.49 |
+| … 2024–26 + live | 54 | 53 (98 %) | 1 | 0 | 3.82 | 3.49 | inf |
+| no SSR (control) | 928 | 870 (94 %) | 34 | 24 | 1.50 | 1.59 | 0.59 |
+
+On a gap UP the cross sits inside the spread (median 0.67 of the way from the bid to the ask; spread 2.3 %), so the price test
+almost never excludes the shorts. → **the carried SSR is NOT a skip**: those trades are the best of the book (PF 4.17, the
+bounce the day after a ≥ 10 % drop) and they would have filled 93 % of the time. The Oms keeps the flag on the decision row
+and does not gate on it (V4Config.ShortSkipSsrCarried, off); whether IBKR accepts an on-open short on an SSR name is checked
+live (a refusal is journaled). GF-107k's account returns, which left these trades out, are understated.
