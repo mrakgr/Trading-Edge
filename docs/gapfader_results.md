@@ -4091,3 +4091,44 @@ SSR (a +10 % gap is not an SSR trigger itself, but yesterday's may carry), the s
 SELL at −2 % mirrors the long), the threshold vs a refit with unclipped gap × med-gap band, and the 11:00 exit vs
 v4's 10:00 in the Oms. Candidate rule to test first: **Nasdaq only (GF-107e), rvol < 0.02, cross gap ≥ +10 %, med_gap > 0 (GF-107c),
 short at the cross, no target, 11:00.**
+
+## GF-108 — v4's long book tagged by overnight news and filings (2026-12-21, user)
+
+User: *"Let's check the news first for those losing trades. Still, I am skeptical … news should have volume in the
+premarket and these trades don't."* Context: on UP-market days (med_gap > 0, GF-107) v4's gated long loses — 62 trades
+PF 0.59 in 2016–23, 51 · 1.65 in 2024–26; the model only passes gaps ≤ ~−15 % there (its weak term shifts the mean, the
+li clip at 16.7 % caps depth), and those deep up-day gaps lose in 2016–23 (−15…25 %: 57 · PF 0.46).
+`scripts/equity/gapfader_v4_news_tag.py` → `data/equity/gapfader/v4news/` (report.md, tagged.parquet, the Polygon cache):
+the gated book (model B ≥ 0.5 % at the cross, Nasdaq stocks, rvol < 0.02, 2016 … 2026-12-04, 2,780 trades, uncapped)
+tagged with what came out between 16:00 the day before and 09:30 — an Item 2.02 8-K (earnings_md500k), any 8-K / 6-K
+(data/sec/filings.parquet; CIK known for 88 %), any Polygon news on the ticker.
+
+| tag | trades | PF · mean % | 2016–23 | 2024–26 |
+|---|---|---|---|---|
+| all | 2,780 | 1.69 · +0.98 | 1.62 | 2.12 |
+| any news or filing | 609 (22 %) | 1.50 · +0.94 | 1.38 | 1.88 |
+| **none** | 2,171 (78 %) | **1.77 · +0.99** | 1.70 | 2.37 |
+| none, down-market day | 2,118 | 1.84 · +1.04 | 1.75 | 2.91 |
+| none, UP-market day | 53 | **0.77** · −0.81 | 0.31 (27) | 1.25 (26) |
+
+- **The long is a no-news system**: 78 % of its trades have no overnight news or filing and they fade BETTER than the
+  news ones (PF 1.77 vs 1.50, both eras). The user's point stands: a quiet premarket gap is not news-driven.
+- **The up-day losers are no-news names**, and many of the deep no-news gaps are CORPORATE ACTIONS — spin-off / merger
+  ex-dates, where the previous close is not comparable (daily_adjusted adjusts splits and dividends, not spin-offs): e.g.
+  DLPH 2017-12-05 (Aptiv / Delphi Technologies), TGNA 2017-06-01 (Cars.com), ETP 2017-05-01, PNR 2018-05-01 (nVent),
+  SERV 2018-10-01 (Frontdoor), BGCP 2018-12-03 (Newmark), WES 2019-02-28, AM 2019-03-13, DWDP 2019-04-02 (Dow), EXC
+  2022-02-02 (Constellation), INBX 2024-05-31, LBTYA/LBTYK 2024-11-13 (Sunrise), WDC 2025-02-24 (Sandisk) (from memory,
+  not checked against a corporate-actions source). Their outcomes are large in BOTH directions (LBTYK +7.3, AM +4.6,
+  QVCGB −20.4, BGCP −5.3): noise, not a systematic loss. The rest of the deepest no-news gaps are the 2020-03-09 / 03-16
+  crash days (real selling).
+- → **No news filter for the long** (it would remove its better trades). The up-day pocket is dropped anyway by choosing
+  the side by the median market gap (GF-107: the lines go to the short when med_gap > 0). A spin-off / ex-distribution
+  list is hygiene for later (fewer coin-flip trades, same PF).
+- **GF-108b (2026-12-21, user: "If we remove these spinoffs and mergers in the < −10 % bucket does that improve the
+  performance?") — barely.** The 21 named corporate actions (all in the book, all ≤ −13 %): 10 winners, 11 losers, sum
+  −2.9 % (PF 0.90), mean |y| 2.67 % vs the bucket's 4.36 %. Without them: gap < −10 % PF 1.76 → 1.77 (1,660 trades,
+  sum +1,997 %), < −15 % 2.00 → 2.04, the whole book 1.69 → 1.70; by era 2016–23 1.76 → 1.78, 2024–26 unchanged. 17 of the
+  21 fell on UP-market days, so choosing the side by the median gap drops most of them anyway. A systematic flag is not
+  available from our data: `data/sec/filings.parquet` is a partial index (CAG: 96 filings in 11 years, none around its
+  spin-off), so an 8-K item 2.01 flag found 0 of the 21; a real one needs the full EDGAR submissions (items per 8-K) or a
+  corporate-actions feed. → not worth building for the long.
