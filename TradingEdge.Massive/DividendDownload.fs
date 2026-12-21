@@ -167,13 +167,15 @@ let private downloadDateRangeOrdered
 /// SATA, … — a contiguous block of tickers at a page boundary) while `order=asc` returned all of them; a single-date
 /// query dropped others (10-21: 32 of 127). By 09:17 every shape agreed. Pages are OFFSET-based and sorted on a
 /// non-unique key, so a result set changing under the reader can skip rows. Past months agree in every order.
-/// ⭐ THE TWO ORDERS MUST AGREE (user 2026-10-31): every month is fetched in BOTH orders and accepted only when both
-/// return the same ids; a disagreement fetches both again after `agreeRetryMs`, up to `agreeAttempts` times, and then
-/// fails the month — and so the download, which leaves the file untouched (on the VPS the wrapper retries the backfill,
-/// then starts REDUCING: deploy/vps/oms_day.ps1). Bounded so a vendor fault can never hang the morning's backfill. It
-/// replaced the merge of the two orders AND the carry-over of records the download lacked (carryOverDropped, removed:
-/// it carried PUTKF's revised dividend back to its old month — the same id twice, 2026-10-29 and 10-31, and the ingest
-/// and the v2 build refused). Without either the ingest RETIRES a skipped id (retireAbsentIds) until the next run.
+/// ⭐ THE TWO ORDERS SHOULD AGREE (user 2026-10-31): every month is fetched in BOTH orders and accepted when both return
+/// the same ids; a disagreement fetches both again after `agreeRetryMs`, up to `agreeAttempts` times.
+/// ⭐ STILL APART AFTER THEM: THE UNION (user 2026-12-21: "go with the union fallback" — on 12-17/18 the December list
+/// stayed apart through all 10 attempts, 386 ids in one order only, and a failed download starts the live day REDUCING):
+/// the month is the union of the two orders by id, with a loud warning, and the download goes on. The side that disagrees
+/// has only ever LOST records at a page boundary (10-21: the union recovered all 100); the risk is a record deleted
+/// mid-load kept for a day, and the next run corrects it. (This is not the carry-over removed 10-31 — carryOverDropped
+/// carried records from our FILE into the download, PUTKF's revised dividend back to its old month, the same id twice;
+/// the union is of two fresh downloads.) A page that fails outright still fails the month.
 let private agreeAttempts = 10
 let private agreeRetryMs = 30_000
 
@@ -195,8 +197,10 @@ let private downloadDateRange
                 let di, ai = ids d, ids a
                 if di = ai then return Ok (d |> List.distinctBy (fun x -> x.Id))
                 elif n >= agreeAttempts then
-                    return Error (sprintf "dividends %s..%s: desc %d and asc %d ids still disagree after %d attempts"
-                                      startDateStr endDateStr di.Count ai.Count n)
+                    let union = (d @ a) |> List.distinctBy (fun x -> x.Id)
+                    printfn "  ⚠⚠ dividends %s..%s: desc %d and asc %d ids still disagree after %d attempts (%d in one order only): the UNION, %d ids, is taken"
+                        startDateStr endDateStr di.Count ai.Count n (Set.count (Set.union (di - ai) (ai - di))) union.Length
+                    return Ok union
                 else
                     printfn "  ⚠ dividends %s..%s: desc %d, asc %d ids (%d in one order only), attempt %d: both again in %d s"
                         startDateStr endDateStr di.Count ai.Count (Set.count (Set.union (di - ai) (ai - di))) n (agreeRetryMs / 1000)

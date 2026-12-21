@@ -146,7 +146,7 @@ let private downloadSplitsOrdered
 /// non-unique sort key — so a result set changing under the reader (the vendor's daily load) can skip rows silently
 /// (docs/massive_cli_gotchas.md, 2026-10-21: seen on the dividends; the splits were complete that day). The range is
 /// fetched in BOTH orders and accepted only when both return the same ids; a disagreement fetches both again after
-/// `agreeRetryMs`, up to `agreeAttempts` times, and then fails the download, which leaves splits.csv untouched (on the VPS
+/// `agreeRetryMs`, up to `agreeAttempts` times — then (user 2026-12-21) the UNION of the two by id, loudly; until then it failed the download, which left splits.csv untouched (on the VPS
 /// the wrapper retries the backfill, then starts REDUCING: deploy/vps/oms_day.ps1). A skipped split would be worse than
 /// a skipped dividend: n(t) would miss the ratio, and every price comparison across it would carry a ×ratio error.
 /// The same rule as DividendDownload.downloadDateRange.
@@ -172,7 +172,12 @@ let downloadSplits
                 let di, ai = ids d, ids a
                 if di = ai then return Ok (d |> List.distinctBy (fun x -> x.Id))
                 elif n >= agreeAttempts then
-                    return Error (sprintf "splits: desc %d and asc %d ids still disagree after %d attempts" di.Count ai.Count n)
+                    // ⭐ STILL APART: THE UNION by id (user 2026-12-21, as the dividends': a failed download starts the live
+                    // day REDUCING; the disagreeing side has only ever LOST records at a page boundary)
+                    let union = (d @ a) |> List.distinctBy (fun x -> x.Id)
+                    printfn "  ⚠⚠ splits: desc %d and asc %d ids still disagree after %d attempts (%d in one order only): the UNION, %d ids, is taken"
+                        di.Count ai.Count n (Set.count (Set.union (di - ai) (ai - di))) union.Length
+                    return Ok union
                 else
                     printfn "  ⚠ splits: desc %d, asc %d ids (%d in one order only), attempt %d: both again in %d s"
                         di.Count ai.Count (Set.count (Set.union (di - ai) (ai - di))) n (agreeRetryMs / 1000)

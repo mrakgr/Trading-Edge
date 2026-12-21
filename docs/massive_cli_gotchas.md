@@ -81,7 +81,10 @@ not a guarantee; a disagreement prints
 
 **⭐ Since 2026-10-31 (user) both — dividends per month, splits over the whole range — are fetched in BOTH orders and
 accepted only when the two return the same ids**; a disagreement fetches both again (30 s apart, 10 attempts), then
-fails the download and leaves the file untouched. The dividends' carry-over of current-month records the download lacked
+fails the download and leaves the file untouched. **⭐ 2026-12-21 (user): the DIVIDENDS and the SPLITS take the UNION of the two orders
+(by id) after the 10 attempts**, with a `⚠⚠ … the UNION … is taken` line, instead of failing — on 12-17/18 December's list
+stayed apart through every attempt (386 ids in one order only), and a failed backfill starts the live day REDUCING. **The
+SPLITS the same** (user 2026-12-21: `⚠⚠ splits: … the UNION … is taken`). The dividends' carry-over of current-month records the download lacked
 is gone: it carried PUTKF's revised dividend (10-08 → 11-09, the same id) back to its old month, a duplicate id that
 stopped the ingest and the v2 build (VPS 10-29, home 10-31).
 
