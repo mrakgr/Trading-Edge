@@ -12,6 +12,7 @@
     <Compile Include="Types.fs" />
     <Compile Include="Config.fs" />
     <Compile Include="S3Download.fs" />
+    <Compile Include="GroupedDaily.fs" />
     <Compile Include="SplitDownload.fs" />
     <Compile Include="DividendDownload.fs" />
     <Compile Include="IntradayDownload.fs" />

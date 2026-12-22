@@ -325,7 +325,7 @@ type Arguments =
             | Download_Bulk _ -> "Download daily aggregate files from Massive S3"
             | Download_Bulk_Minute _ -> "Download market-wide minute aggregate files from Massive S3 (zstd-compressed Parquet output)"
             | Download_Bulk_Trades _ -> "Download market-wide trades flat files from Massive S3 (zstd-compressed Parquet output)"
-            | Backfill_Daily _ -> "⭐ ONE-SHOT daily backfill: daily aggregates + splits + dividends + reference tickers, then ingest + materialize. Splits/dividends are always fetched FULL-RANGE (they rewrite their whole CSV)."
+            | Backfill_Daily _ -> "⭐ ONE-SHOT daily backfill: daily aggregates + splits + dividends + reference tickers, then ingest + materialize. Splits/dividends are always fetched FULL-RANGE (they rewrite their whole CSV). A recent day whose flat file is not posted yet is filled from REST grouped-daily and swapped for the flat file once posted (docs/massive_cli_gotchas.md)."
             | Download_Splits _ -> "Download stock splits from Massive API"
             | Download_Dividends _ -> "Download dividends from Polygon API"
             | Download_Intraday _ -> "Download intraday (minute/second) data for tickers"
@@ -910,13 +910,39 @@ let private handleBackfillDaily (config: MassiveConfig) (args: ParseResults<Back
     let mutable ok = true
 
     // --- 1. daily aggregates (per-day files, skip-if-exists — safe & incremental)
+    let aggDir = "data/daily_aggregates"
+    let dayFile (d: DateTime) = Path.Combine(aggDir, d.ToString("yyyy-MM-dd") + ".csv.gz")
+    let restMarker (d: DateTime) = Path.Combine(aggDir, d.ToString("yyyy-MM-dd") + ".rest")
+    let tempDir = defaultBulkTempDir ()
+
+    // --- 1a. a day filled from REST earlier (step 1b) gets its flat file once Massive has posted it
+    let restDays =
+        if Directory.Exists aggDir then
+            Directory.GetFiles(aggDir, "*.rest") |> Array.map (fun f -> DateTime.Parse(Path.GetFileNameWithoutExtension f)) |> Array.sort
+        else [||]
+    if restDays.Length > 0 then
+        printfn "[1a]  %d day(s) filled from REST: their flat files" restDays.Length
+        use client = createS3Client config.S3AccessKey config.S3SecretKey
+        let stage = Path.Combine(tempDir, "daily_aggregates_rest_swap")
+        for d in restDays do
+            if Directory.Exists stage then Directory.Delete(stage, true)
+            Directory.CreateDirectory stage |> ignore
+            let r = S3Download.downloadDailyAggregates client d d stage tempDir 1 1 None CancellationToken.None |> Async.RunSynchronously
+            let posted = Path.Combine(stage, Path.GetFileName(dayFile d))
+            match r with
+            | [ Downloaded _ ] when File.Exists posted ->
+                File.Move(posted, dayFile d, true)
+                File.Delete(restMarker d)
+                printfn "  %s: the flat file replaces the REST bars" (formatDate d)
+            | _ -> printfn "  %s: no flat file yet — the REST bars stay" (formatDate d)
+        if Directory.Exists stage then Directory.Delete(stage, true)
+
     if startDate > endDate then
         printfn "[1/6] daily aggregates: already current through %s — nothing to fetch." (formatDate endDate)
     else
         printfn "[1/6] daily aggregates %s -> %s" (formatDate startDate) (formatDate endDate)
         use client = createS3Client config.S3AccessKey config.S3SecretKey
         use cts = new CancellationTokenSource()
-        let tempDir = defaultBulkTempDir ()
         let results =
             S3Download.downloadDailyAggregates client startDate endDate "data/daily_aggregates"
                 tempDir parallelism 1 (Some S3Download.consoleProgress) cts.Token
@@ -935,10 +961,33 @@ let private handleBackfillDaily (config: MassiveConfig) (args: ParseResults<Back
         if not entitlement.IsEmpty then
             let firstAllowed = entitlement |> List.map fst |> List.max
             printfn "  (403 before %s — outside this plan's history entitlement)" (formatDate firstAllowed)
-        if not failed.IsEmpty then
-            ok <- false
-            for (d, m) in failed |> List.truncate 5 do
-                eprintfn "  FAILED %s: %s" (formatDate d) m
+        for (d, m) in failed |> List.truncate 5 do
+            eprintfn "  FAILED %s: %s" (formatDate d) m
+
+        // --- 1b. THE REST FALLBACK (2026-12-22): a recent day with no flat file yet (Massive posts them at a varying hour,
+        // 02:09-05:17 ET seen, after the 03:30 backfill) is filled from REST grouped-daily — the same bars (GroupedDaily.fs) —
+        // and marked `<D>.rest` for step 1a. Only days whose session has ENDED (before today in New York), and only the last
+        // 10 days: a from-scratch backfill's days outside the plan's entitlement are not REST's business.
+        let todayEt = GroupedDaily.todayEt ()
+        let missing =
+            [ let mutable d = max startDate (endDate.AddDays -10.0)
+              while d <= endDate do
+                  if d.DayOfWeek <> DayOfWeek.Saturday && d.DayOfWeek <> DayOfWeek.Sunday
+                     && DateOnly.FromDateTime d < todayEt && not (File.Exists (dayFile d)) then yield d
+                  d <- d.AddDays 1.0 ]
+        if not missing.IsEmpty then
+            printfn "[1b]  REST grouped-daily for %d day(s) with no flat file yet" missing.Length
+            use http = new System.Net.Http.HttpClient(Timeout = TimeSpan.FromSeconds 120.0)
+            for d in missing do
+                match (GroupedDaily.fetch http config.ApiKey (DateOnly.FromDateTime d) CancellationToken.None).Result with
+                | Ok (GroupedDaily.Bars bars) ->
+                    GroupedDaily.write (dayFile d) (DateOnly.FromDateTime d) bars
+                    File.WriteAllText(restMarker d, "")
+                    printfn "  %s: %d tickers from REST (marked; the flat file replaces them once posted)" (formatDate d) bars.Length
+                | Ok GroupedDaily.NoBars -> printfn "  %s: no bars (a market holiday)" (formatDate d)
+                | Error e -> eprintfn "  %s: REST FAILED: %s" (formatDate d) e
+        // a failure is fatal only where neither source delivered the day: a silently missing day truncates history
+        if failed |> List.exists (fun (d, _) -> not (File.Exists (dayFile d))) then ok <- false
 
     // --- 2/3. splits + dividends: full-range (the CSVs rewritten whole), or with --events-since-days the recent range
     // on top of the existing files (production). The full range leads the calendar by a year (splits are announced

@@ -88,6 +88,27 @@ SPLITS the same** (user 2026-12-21: `⚠⚠ splits: … the UNION … is taken`)
 is gone: it carried PUTKF's revised dividend (10-08 → 11-09, the same id) back to its old month, a duplicate id that
 stopped the ingest and the v2 build (VPS 10-29, home 10-31).
 
+## ⭐ A day's flat file is posted the NEXT MORNING at a varying hour → the REST fallback (2026-12-22)
+
+`us_stocks_sip/day_aggs_v1/YYYY/MM/D.csv.gz` appears the morning after, at no fixed time: 12-17's at 05:17 ET, 12-18's at
+05:01, 12-21's at 02:09 (the S3 `LastModified`). The production backfill runs at **03:30 ET** and the session starts at
+04:00, so a late file left the day stale and the Oms REDUCING. Until posted, the object answers **403 Forbidden**, not 404
+— the S3 step counts that as "outside entitlement", never as a failure.
+
+`backfill-daily` now fills such a day from REST grouped-daily (`TradingEdge.Massive/GroupedDaily.fs`,
+`/v2/aggs/grouped/locale/us/market/stocks/D?adjusted=false&include_otc=false`):
+
+- **[1b]** a weekday in the last 10 days, BEFORE today in New York (its session over), with no file after the S3 step →
+  REST, written in the flat file's own format (its header and columns, `window_start` = the day's midnight ET in ns) and
+  marked `data/daily_aggregates/D.rest`.
+- **[1a]** every later run asks S3 again for each marked day; once posted, the flat file replaces the REST copy and the
+  marker goes. The v2 build reads every raw file each time, so the next build carries the flat file.
+
+**Equivalence (2026-12-22, read through the v2 build's own reader):** 12-18 identical, all 12,654 rows. 12-21: every one
+of the flat file's 12,885 rows identical in REST; REST adds 21 exchange TEST symbols (ZVZZT, NTEST, ATEST, ZTEST, …)
+which the flat files carry on most days anyway (11,475 such rows already in v2) and which are not in `tickers.csv`, so
+no system can select them. Kept as they come.
+
 ## ⭐ Just use `backfill-daily`
 
 ```
