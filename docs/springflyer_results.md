@@ -1952,3 +1952,12 @@ PREVIOUS close (\$1.47). Shorting the 10-21 close made +6,326 bp in 10 days. A f
 - The new signals are harder to borrow (31 % vs 54 %: they ran from low prices) but the borrowable ones are BETTER than SPEC
   v2's (net PF 2.43 vs 1.93) and positive every year → ≈ 20 more borrowable shorts a year on top of v2's ≈ 24: S18's
   all-from-the-low rule is the SPEC v3 candidate.
+
+**2026-12-22 — the signal file regenerated on the 12-19 splits.** The 12-19 data-v2 rebuild added two reverse splits the
+11-06 file never saw (PSTV 1:25 on 2026-04-02, BNZI 1:20 on 2026-05-08): there they read as 20-day rallies of +3,076 % /
++849 %, two PHANTOM signals (PSTV 2026-04-22, BNZI 2026-05-11; r10 −2,126 % / −3,743 %), which the OMS's SpringScreen
+(on the corrected splits) rightly does not name — its DATA test failed 68/70. Rebuilt: `springflyer_daily.py --rebuild
+--feat data/springflyer_daily_2026-12-19.parquet` (new `--memory-gb`, default 6), then `springflyer_signals.py --feat` it.
+Through 2026-10-12 the list = the old one minus those two (every other close and r10 identical; one book flag moved:
+UBXG 2026-06-15 now in the 10-day book); 5 new signals to 2026-12-18. 2020+: 578 signals, the 10-day book 347 trades,
+PF r10 3.52. The 11-06 file is kept as `signals_spec_v2_2026-11-06.*`. SpringScreen DATA: 75/75 days identical.

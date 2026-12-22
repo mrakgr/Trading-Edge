@@ -19,13 +19,14 @@ import numpy as np, pandas as pd, duckdb
 ap = argparse.ArgumentParser()
 ap.add_argument('--rebuild', action='store_true')
 ap.add_argument('--feat', default='data/springflyer_daily.parquet')
+ap.add_argument('--memory-gb', type=int, default=6, help="DuckDB's memory_limit (the PC: <= ~6 GB, CLAUDE.md)")
 args = ap.parse_args()
 
 if args.rebuild or not os.path.exists(args.feat):
     t0 = time.time()
     import data_v2                                          # data v2 parquet (2026-09-29), no trading.db
     con = data_v2.attach(duckdb.connect(), 'main')
-    con.execute("SET memory_limit='8GB'; SET threads=8")
+    con.execute(f"SET memory_limit='{args.memory_gb}GB'; SET threads=8")
     con.execute(f"""
     COPY (
     WITH b00 AS (
