@@ -4490,3 +4490,141 @@ By the z band at the first mark ≤ 0: −0.5 … −0.25 loses (76, PF 0.91), �
 3.73, ≤ −1.6 1.29; −0.25 … 0 PF 2.19 is one era and one year (Benzinga 15.2 / NewsWare 1.16; 2026 14.7). A shallower line adds money at
 a much lower PF (each band above −1.15 is weaker than the one below it) — the units would fall with it. → The add stays at the
 first mark with z ≤ −1.15, taken only above −1.6 (`NewsFade.fs` AddZMax / AddZMin), growing the position to 2.13 units.
+
+## §47 The news spike fade AFTER HOURS — about a quarter of the pre / RTH edge, gross; the 19:55 cap is the worst exit (2026-12-22)
+
+User: *"Let's look into after-hours news spike fade trades … we should consider holding them until the next open and close …
+in addition to 30-120m."* The fade research (§30-§46) scanned pre / RTH releases only; the OMS has taken after-hours fades since
+12-22 (entries 16:00-18:00, the stop, taken at the 19:55 cap). `scripts/news/news_fade_post.py` → `data/news/fade_post/`
+(post.parquet, prerth.parquet, report.md): the production spec (§40t-u: spike ≥ +10 % with ≥ \$300k in minutes 0-1; leg 1 at
+T + 180 s if gap60 < 5; the z add at the first k = 5-9, z in (−1.6, −1.15], no wave; each leg's own z + 4 stop) on the labelled
+wire's single-ticker releases, the ticker's first of the day, both eras, every tier, last ≥ \$1. A **\$5k-VWAP MODEL, gross** (no
+fill sim, fees or borrow); exits each with the stop watched up to it; the next-day exits watch the stop through the evening and
+the next day's premarket. The same code on the pre / RTH releases calibrates it against the real-fill book.
+
+| exit (mean % · PF · legs) | pre / RTH (calibration) | after hours, 16:00-18:00 signals |
+|---|---|---|
+| entry + 30 min | +4.80 · 1.82 · 1,543 | +1.42 · 1.33 · 455 |
+| entry + 60 min | +5.84 · 1.92 | **+1.88 · 1.37** |
+| entry + 120 min | +7.05 · 2.02 | +1.60 · 1.28 |
+| the 19:55 cap (live rule) | — | +0.97 · 1.15 |
+| the next open | — | +1.97 · 1.26 |
+| **the next close** | — | **+2.97 · 1.36** |
+| MOC | +7.23 · 1.88 (real fills: +5.75 · 1.70) | — |
+
+- **The model is ~1.5 points a leg optimistic** (pre / RTH MOC +7.23 % model vs +5.75 % real fills). After hours the
+  spreads are wider (§14: ~10 % at the signal on < \$1M names), so the cost there is at least that: **the after-hours first
+  legs (+0.5 … +2.3 % gross at every exit, PF 1.07-1.30) are ≈ zero or negative net.** 782 after-hours spikes vs 2,149 pre /
+  RTH; 455 legs (399 first, 56 adds) = ~140 a year; 432 of them signal 16:00-17:00.
+- **The adds hold up**: +3.6 … +7.7 % gross, PF 2.0-2.5 at every exit (56 legs, ~17 a year) — the same shape as by day (adds
+  3.1-3.8). **Tier \$20-100M** (20-day mean) is the best: 58 legs, +3.5 % at 60 min, +6.2 % at the next close (PF 2.25);
+  \$100M+ is nothing (121 legs, ≈ 0); the thin tier is the bulk (276 legs, +1.0 … +3.1 %).
+- **The exits**: the 19:55 cap is the WORST (+0.97 %, PF 1.15: the post-market drifts back up into 20:00, and the 19:55-20:00
+  flow is thin — median \$157k, < \$5k on 7 %); 60 min is the best same-session exit; holding to the next close is the best
+  overall (+2.97 %) but carries the night (36 % of the legs are stopped by then vs 25 % by day's MOC).
+- ⏭ Before a decision: real fills (pr_fill_sim on the after-hours quotes) for the 60-min and next-close variants, adds and the
+  \$20-100M tier separately. Until then the live after-hours fade is at best ≈ break-even.
+- **§47b REAL FILLS (user: "Yes") — the model holds: the after-hours fade nets +1.4 % a leg at 60 min, +2.8 % at the next
+  close.** `scripts/news/news_fade_post_fills.py` (events / stops / report) + `pr_fill_sim.py` → `data/news/fade_post/fills_report.md`.
+  The 455 legs signalled 16:00-18:00; entry = the production step ratchet ('step 5s|500bp', +3 s): filled 100 % (median spread at
+  the signal 75 bp, p75 122 — narrower than feared); the z + 4 stop recomputed on the real entry price over the evening and the next
+  day ('take' cover); m60 = a maker cover ('step 1s', 60 s, the rest at the \$5k model); next close = MOC. IBKR fees, \$5k a leg,
+  **NO borrow check** (by day the borrow rule dropped about half the legs: an upper bound).
+
+  | book | legs | +60 min: \$/yr · mean · PF (w/o top 3) | next close |
+  |---|---|---|---|
+  | all legs | 454 | \$9.9k · +1.39 % · 1.27 (1.21) | **\$19.7k · +2.80 % · 1.35 (1.29)** |
+  | first legs | 398 | \$6.6k · +1.06 % · 1.20 | \$13.3k · +2.15 % · 1.25 |
+  | adds | 56 | \$3.3k · +3.78 % · 2.00 | \$6.5k · +7.39 % · 2.44 |
+  | tier \$20-100M | 58 | \$2.7k · +2.96 % · 2.01 | \$5.3k · +5.88 % · 2.20 |
+  | tier \$100M+ | 121 | \$0.5k · +0.27 % · 1.12 | \$2.0k · +1.08 % · 1.30 |
+
+  Real fills ≈ the model (next close +2.97 % model gross vs +2.80 % net): the maker step entry fills and the spreads are moderate.
+  Both eras agree (Benzinga 1.42, NewsWare 1.30 at the next close). Against the day book (+5.75 % a unit, PF 1.70) it is a thin
+  edge carried by the adds and the \$20-100M tier; the live 19:55 cap (model +0.97 %, PF 1.15) is the weakest exit. Stopped by the
+  next close: 36 % (16 % by +60 min). ⏭ The user's call: the after-hours exit — the next close (an overnight hold), +60 min, or off.
+- **§47c THE z + 4 STOP CAPPED (user: "test the capped stop on both books") — it hurts by day, helps after hours.**
+  `scripts/news/news_fade_stopcap.py` → `data/news/fade_post/stopcap.md`; the §47 legs, line = entry × min(exp(4 sd), 1 + cap),
+  \$5k-VWAP model, gross. Why the four after-hours losers lost: NOT a gap through the stop — each re-rallied on real news after
+  the first spike faded (VTYX Phase 2 obesity data, 3.12 → 8.00; MSW an acquisition closing + convertible notes, → 5.14, +290 %;
+  BACK a product launch, ran the next premarket; PEPG DM1 splicing data, → 6.39) and lost the stop's full width, 4 sd measured
+  right after a +30-160 % spike = 25-77 % above the entry. (Clinical results are not the problem: by day first legs PF 2.28, adds
+  2.08; after hours first legs 1.91.) Mean % · PF (w/o top 3) · worst %:
+
+  | book | z + 4 | cap 25 % | cap 30 % | cap 40 % | cap 50 % |
+  |---|---|---|---|---|---|
+  | by day (MOC), all 1,545 legs | +7.18 · 1.87 · −144 | +6.22 · 1.80 · −65 | +6.54 · 1.82 · −65 | +6.63 · 1.80 · −87 | +7.04 · 1.86 · −87 |
+  | by day, adds (299) | **+10.51 · 3.24** · −86 | +8.70 · 2.65 · −35 | +8.89 · 2.64 · −40 | +9.65 · 2.89 · −49 | +10.06 · 3.05 · −56 |
+  | after hours, next close, all 455 | +2.97 · 1.36 · −119 | **+3.70 · 1.54** · −28 | +3.65 · 1.51 · −38 | +3.61 · 1.49 · −51 | +3.58 · 1.48 · −64 |
+  | … adds (56) | +7.72 · 2.51 (2.09) · −78 | +9.24 · 3.82 · −27 | **+9.69 · 4.07 (3.39)** · −33 | +9.13 · 3.46 · −46 | +8.53 · 2.98 · −60 |
+  | … \$20-100M (58) | **+6.16 · 2.25** · −31 | +3.62 · 1.59 · −28 | +3.19 · 1.49 · −32 | +5.34 · 1.95 · −40 | +6.16 · 2.25 · −31 |
+  | … the proposed book (adds + \$20-100M first legs, 107) | +6.27 · 2.19 (1.96) · −78 | +5.70 · 2.15 · −28 | +5.70 · 2.11 · −33 | +6.57 · 2.34 (2.09) · −46 | **+6.70 · 2.38 (2.13)** · −60 |
+
+  - **By day every cap costs** (the adds most: PF 3.24 → 2.65-3.05): the day legs need the room — keep z + 4 uncapped.
+  - **After hours a cap helps the thin names and the adds** (thin adds PF 1.92 → 3.42 at 30 %) but costs the \$20-100M names at
+    25-40 %; the proposed book is best at a 40-50 % cap (2.34-2.38 vs 2.19), the worst leg −78 → −46/−60 %. The width is smaller
+    after hours (median 17 %, p90 43 %; by day 27 % / 64 %), so a cap binds on fewer legs (40 %: 12 % vs 28 %).
+  - The after-hours gain rests on a handful of tail legs (56 adds): read it as tail insurance, not as an edge.
+- **§47d SPIKE SIZE BY SESSION (user: "the premarket being more volatile and hence having better fades?") — premarket spikes ARE
+  bigger, but size does not explain the gap: after hours the BIG spikes do not fade at all.** Every spike: median +30 % premarket,
+  +19 % after hours (p90 76 % vs 51 %); the legs' sd 0.057 vs 0.039 (the stop's width 26-31 % vs 17-19 %). Same horizon (+60 min,
+  z + 4, model) by spike size, premarket vs after hours (mean · PF · legs): +10-20 % +4.04 · 1.98 · 293 vs +2.00 · 1.83 · 177 ·
+  +20-30 % +5.11 · 2.00 vs +2.57 · 1.77 · +30-50 % +6.26 · 2.05 vs +4.68 · 1.93 · **+50-100 % +5.74 · 1.62 vs −6.50 · 0.59 (55)** ·
+  > +100 % +12.05 · 2.40 vs +3.95 · 1.49 (10). Reweighted to the premarket's size mix the after-hours mean FALLS (+1.88 → +1.00 %).
+  Below +50 % the after-hours fade has the premarket's PF at about half the move; above it the spike is a re-rating that holds
+  (VTYX, MSW: the evening's thin book, then the next session agrees) — premarket, the open's liquidity fades the big ones best.
+  **Real fills, next close, after hours** (`news_fade_post_fills.py` legs):
+
+  | book | spike < +50 % | spike ≥ +50 % |
+  |---|---|---|
+  | all legs | **\$25.7k/yr · +4.26 % · PF 1.75 (1.67) · 386** (Benzinga 1.78, NewsWare 1.72) | −\$6.0k/yr · −5.88 % · 0.74 · 65 |
+  | first legs | \$18.2k · +3.46 % · 1.55 (1.47) · 337 | −\$4.9k · 0.75 · 58 |
+  | adds | \$7.5k · +9.79 % · 6.37 (5.14) · 49 | −\$1.0k · 0.67 · 7 |
+  | adds + \$20-100M first legs | \$11.1k · +7.11 % · 2.94 (2.59) · 100 | −\$1.0k · 0.67 · 7 |
+
+  The capped stop's after-hours gain (§47c) came from this band (model, next close, > +50 %: z + 4 PF 0.74, cap 40 % 0.96; below
+  +50 % the cap changes little). → candidate after-hours rule: **every leg, spike < +50 % over p_0, held to the next close, z + 4
+  uncapped** — twice the money of "adds + \$20-100M" at PF 1.75, both eras alike. The +50 % line was chosen after looking (55 + 10
+  legs above it); NO borrow check yet.
+- **§47e THE BIG AFTER-HOURS SPIKES THE NEXT DAY (user: "How do the after hours spikers above 50% do from the next open to next
+  close? Would shorting them at the next open do well?") — yes: they fade from the open, best entered AT the open, without a stop.**
+  `scripts/news/news_post_bigspike_nextday.py` → `data/news/fade_post/bigspike_nextday.{md,parquet}`: every after-hours spike of §47
+  (no leg rules), a split before the open dropped; short at the \$5k VWAP from 09:30 / 09:35 / 09:45, cover at the close (last 1 s
+  VWAP ≤ 16:00), with or without a +20 / +30 % stop. Model, gross, no fees or borrow. 78 spikes ≥ +50 % (24 a year): the evening
+  ends median +49 % over p_0, the open is −8.6 % under the evening's last, the close −6.4 % under the open (medians).
+
+  | spikes (mean · median · PF (w/o top 3) · win · n) | short 09:30 → close | 09:35 | 09:45 | 09:30, stop +30 % |
+  |---|---|---|---|---|
+  | +10-30 % | +1.83 · +1.30 · 1.64 (1.55) · 57 % · 535 | 1.46 | 1.28 | 1.58 |
+  | +30-50 % | +1.40 · +3.70 · 1.29 (1.14) · 63 % · 166 | 1.19 | 1.01 | 1.16 |
+  | **+50-100 %** | **+6.86 · +6.90 · 3.17 (2.58) · 74 % · 68** | 2.53 | 2.21 | 1.85 |
+  | > +100 % | +7.40 · +5.75 · 3.75 (0.86) · 70 % · 10 | 6.41 | 2.32 | 1.63 |
+  | ≥ +50 %, Benzinga / NewsWare | 1.99 (21) / 4.35 (57) | | | |
+  | ≥ +50 %, ≥ \$1 at the open | +8.88 · +7.33 · 5.63 (4.34) · 78 % · 54 | 5.21 | 3.50 | 2.17 |
+
+  - The fade is in the first minutes: every later entry earns less; fixed stops cost a lot (the morning squeeze stops them out and
+    the fade comes after). The open is liquid (median \$2.0M in the first 5 min).
+  - Every after-hours spike fades the next session (+10-30 %: PF 1.64 on 535), the ≥ +50 % ones most — the re-rating the evening
+    holds is given back once the regular session's sellers arrive.
+  - ⏭ Not tradeable as is: a short AT the open on a name that just ran +50 % needs a borrow (likely HTB, IBKR's list before 09:30)
+    and a fill model at the opening cross (a LOO / MOO short, SSR not triggered by a gap UP); and no stop means a tail risk the
+    78 spikes may not show. Next: borrow on these names, the opening-cross fill, a wider stop (e.g. z-based) study.
+- **§47f BORROW (user: "Let's research the borrows for these trades before we make any changes to the OMS") — the after-hours
+  fade is 85 % borrowable and keeps PF ~1.7 net of the night's fee; the next-morning big-spike short is half borrowable, and that
+  half is as good.** `scripts/news/news_fade_post_borrow.py` → `data/news/fade_post/borrow.md`; IBKR via iBorrowDesk (59 units
+  left until the 12-29/30 renewals: the big-spike list complete, 21 units; the fade 331 of 454 legs, 37 units + the cache — 108
+  'no data' mostly 2025-26). Known at the signal as by day (§30t: before 16:39 D's first snapshot, then D's last; the open short:
+  D's ~08:50 snapshot, else the previous day's last); borrowable = known shares × price ≥ \$5k.
+  - **After-hours fade** (real fills, next close; \$/yr scaled to the legs with data): 282 of 331 legs borrowable (85 %; by day
+    about half). Fee at D's close median 7 %, p90 211 % → one night costs median \$1.02 a \$5k leg (p90 \$30). Spike < +50 %:
+    all \$27.4k/yr · +4.79 % · PF 1.77 (1.66) · 267 → **borrowable, net of the fee \$21.3k/yr · +4.41 % · PF 1.72 (1.59) · 226**
+    (first legs 1.52, adds 5.60); not borrowable 41 legs PF 1.75. Spike ≥ +50 % loses either way (PF 0.66-0.67).
+  - **Next-morning short of after-hours spikes ≥ +50 %** (model, gross, 09:30 → close): 37 of 78 borrowable (47 %) — +6.25 % ·
+    PF 4.40 (3.21) · 37 (≈ 12 a year) vs not borrowable +7.54 % · PF 2.78 · 41. Fees median 10 %, p75 72 %, p90 119 % — paid
+    only on a held short (a same-day cover pays none at IBKR). Worth ~\$3.6k a year at \$5k a trade: small, borrow-bound.
+  - **§47f completed** (a third iBorrowDesk account, 2026-12-22: 90 units, 4,910 left until 2027-01-23): 449 of 454 legs with
+    data. **89 % borrowable**; fee at D's close median 1.3 %, p90 164 % → one night median \$0.19 a \$5k leg (p90 \$23). Spike
+    < +50 %: all \$25.7k/yr · +4.22 % · PF 1.74 (1.66) · 385 → **borrowable, net of the fee \$21.2k/yr · +3.90 % · PF 1.70 (1.61)
+    · 344** (first legs 1.50 · 299, adds 5.77 · 45); not borrowable 41 legs, PF 1.75. By year (borrowable, net): 2023 7 legs
+    −\$1.6k · 2024 77 +\$25.1k · PF 3.20 · 2025 104 +\$11.8k · 1.32 · 2026 158 +\$31.7k · 1.73 — positive every full year, 2025
+    the weak one.

@@ -4168,3 +4168,37 @@ live; the armed EWMA's maximum before 11:00 is median 126 bp, p90 253, p99 450. 
 1.75, live unchanged; 9 of the 11 were covered at a profit (the stop fires on the fall too). The one that cost: GIII
 2020-03-19, −19.6 → −38.5 % (stopped into the squeeze, which then gave half back by 11:00). As expected, it is insurance
 for the tail the book has not seen (ZJYL / PGHL-type halts, GH-13), not a P&L feature. → in the Oms on the short.
+
+## GF-109 — no dead zone around a flat market: the near-zero days trade fine on both sides (2026-12-22, user)
+
+User: *"for the gap fader systems we should restrict trading to outside of the [-0.1%,0.1%] range. Do we really want to
+short on updays or go long on downdays if the market breadth is close to flat?"* `scripts/equity/gapfader_flat_market.py`
+→ `data/equity/gapfader/flat_market.md`. The long = GF-108's gated book (model B ≥ 0.5 %, Nasdaq stocks, rvol < 0.02,
+uncapped) on med_gap ≤ 0 days, v4's exit, units pf1; the short = GF-107's rules (gap ≥ +10 %) on med_gap > 0 days, 11:00,
+units gap / 10 % cap 3. A third of all days sit in the zone (|med_gap| ≤ 0.1 %: 35 %; ≤ 0.05 %: 26 %; exactly 0: 1 %).
+
+| in the zone (|med_gap| ≤ 0.1 %) | 2016–23 | 2024–26 |
+|---|---|---|
+| long, −0.1 … 0 | 261 trades · +0.91 % · PF 1.57 | 63 · +1.13 % · PF 1.66 |
+| short, 0 … +0.1 | 67 · +0.45 % · PF 1.23 (0…0.05 2.01, 0.05…0.1 0.62) | 33 · +1.82 % · PF 1.99 |
+
+Dropping the zone (book PF, Σ units × y): long 2016–23 1.69 → 1.71, +1,146 → +1,025; 2024–26 2.44 → 2.77, +243 → +203;
+short 1.79 → 1.88, +1,271 → +1,218; 2024–26 2.02 → 2.02, +565 → +465. Wider zones (0.15-0.2 %) are the same: PF ± a few
+hundredths, the sum down 10-20 %. The bands near zero are noisy (the short's +0.05…+0.1 % 0.62 in 2016–23 but 2.04 in
+2024–26; +0.1…+0.2 % 2.16 then 0.69) with no consistent hole. The fade does not need the market behind it — a quiet
+gap fades on a flat day as well; the median gap only matters in the tails (the long on clearly up days, GF-108).
+→ **no dead zone**; the side stays med_gap > 0 → short, else long.
+- **GF-109b (2026-12-22, user: "Go long if the median is 0 to 0.5 % and go short if the median is −0.5 % to 0? … is there
+  a threshold where longs and shorts become significantly worse?") — no: the cliff is at 0 itself, on both sides.**
+  `scripts/equity/gapfader_cross_side.py` → `data/equity/gapfader/cross_side.md`.
+  - **The long on up days** (GF-108's gated book): its model's *weak* term is off on an up day, so it only passes deep
+    gaps (≤ −10 %, mostly ≤ −15 %), and those lose from the first band: 0 … +0.05 % 9 trades PF 0.06 (2016–23), +0.05 …
+    +0.1 % 5 · 0.32 / 5 · 0.20; all of 0 … +0.5 %: ≤ −15 % gaps 39 · PF 0.44 / 29 · 1.07. Extending the long to +0.1 %:
+    PF 1.69 → 1.66 / 2.44 → 2.21, Σu·y +1,146 → +1,132 / +243 → +240 — more trades, less money.
+  - **The short on down days** (the gap ≥ +10 % rules, no market term): about break-even right below 0 — −0.05 … 0 %
+    (most of them) 83 · PF 1.04 / 23 · 0.99; −0.1 … −0.05 2.96 / 0.55; −0.2 … −0.1 1.39 / 0.74; −0.5 … −0.3 1.03 / 0.59;
+    only the crash days < −0.5 % fade (1.2-1.9, few). Extending the short to −0.1 %: PF 1.79 → 1.69 / 2.02 → 1.80,
+    Σu·y +1,271 → +1,379 / +565 → +563 — 2024–26 adds 27 trades for nothing.
+  - No threshold to tune: neither side degrades gradually past 0 — the other side's days are simply ~PF 1 (the short)
+    or a loss (the long), from the first 0.05 %. Small n (5-25 a band), so read the sign, not the PFs.
+  → the side split stays exactly at 0 (and GF-109: no dead zone).
