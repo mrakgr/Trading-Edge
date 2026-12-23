@@ -4092,6 +4092,88 @@ SELL at −2 % mirrors the long), the threshold vs a refit with unclipped gap ×
 v4's 10:00 in the Oms. Candidate rule to test first: **Nasdaq only (GF-107e), rvol < 0.02, cross gap ≥ +10 %, med_gap > 0 (GF-107c),
 short at the cross, no target, 11:00.**
 
+## GF-107o — the gap-up short's SIZING: no rule is robustly better than gap / 10 % (2026-12-23, user)
+
+> *"We have to think about the sizing for this system more. In the 2024-2026 era, I am surprised that scaling up the
+> trades with gap size doesn't help the pf1 at all."*
+
+The production book (GF-107l: M3 de-biased gate ≥ +10 %, LOO at the indication − 2 %, rvol < 0.02, med > 0, no carried
+SSR, 11:00; 564 trades). `scripts/equity/gapfader_short_sizing.py` → `data/equity/gapfader/v4s/short_sizing.md`.
+
+- **By band the eras disagree** (PF, 2018–23 / 2024–26): +10…12 % 1.08 / 2.29 · +12…15 % 1.12 / 3.61 · **+15…20 % 6.48 /
+  1.08** · +20…30 % 4.59 / 2.30 (8 / 11 trades). Without 2024-08-07/08 the 2024–26 +15…20 % is still the weakest (1.31).
+  2018–23's edge sat at +15…20 %, 2024–26's at +10…15 %: the scaling won in the first, tied in the second.
+- **The 2024–26 hole is EARNINGS gaps — but they were the best cell before.** +15…20 % earnings: 2018–23 PF 4.60 (31),
+  2024–26 **0.82** (27); no earnings 11.85 (19) / 2.54 (7). All ≥ +10 %: earnings 1.40 / 2.06, no earnings 1.38 / 3.20.
+- **The rules** (PF by era · trimmed PF−1 · account % at 1 unit = 15 %, ≤ 10 units a day · per mean unit):
+
+  | rule | units | PF | trimmed PF−1 | acct % 2018–23 / 2024–26 | per unit | worst day 24–26 |
+  |---|---|---|---|---|---|---|
+  | gap / 10 %, cap 3 (live) | 1.29 | 1.52 / 2.25 | 1.37 / 3.06 | +68.6 / +82.8 | +53.2 / +63.8 | −6.3 |
+  | gap / 10 %, cap 2 (L2's clip) | 1.28 | 1.53 / 2.22 | 1.38 / 3.03 | +68.4 / +80.1 | +53.6 / +62.2 | −6.3 |
+  | equal | 1.00 | 1.39 / 2.30 | 1.16 / 2.92 | +45.3 / +63.1 | +45.3 / +63.1 | −4.3 |
+  | step 1, 2 from +20 % | 1.04 | 1.42 / 2.30 | 1.19 / 2.94 | +48.2 / +68.4 | +46.7 / +65.5 | −4.3 |
+  | earnings +15…20 % skipped | 1.00 | 1.27 / 2.73 | 1.02 / 3.15 | +32.8 / +65.2 | +32.8 / +65.2 | −2.1 |
+  | earnings +15…20 % at ½ | 0.95 | 1.33 / 2.49 | 1.09 / 3.03 | +39.0 / +64.1 | +41.0 / +67.9 | −2.6 |
+  | earnings ½ | 0.71 | 1.39 / 2.46 | 1.10 / 3.11 | +36.0 / +41.7 | +47.6 / +63.5 | −2.2 |
+
+  → Per unit of exposure gap / 10 % is +17 % better than equal in 2018–23 and equal in 2024–26 — never worse. The
+  earnings cuts are fit on 2024–26's hole and cost 2018–23 a quarter to a half of its return: rejected. The step at
+  +20 % is marginally better than equal in both eras (thin: 13 / 11 trades). Differences in 2024–26 are within noise;
+  the size choice is mainly how much exposure to carry (gap / 10 % = 1.3 units, worse day −6.3 % vs −4.3 %).
+- **Decision (user 2026-12-23): EQUAL UNITS** — "I cannot justify betting 3x at 30% given the size buckets seemingly having
+  random pf1s … I'd rather play it safe". The Oms: `GapV4.defaultV4.ShortMaxUnits = 1.0` (1 unit per gap ≥ +10 %).
+
+## GF-107p — the earnings trades by the reported quarter's SALES: no rule survives both eras (2026-12-23, user)
+
+> *"Let's look at the earnings quality. Were the sales breaking out over the last 4 quarters or was there anything
+> unusually bullish about them?"*
+
+The production book's 324 earnings trades (GF-107o), 288 with 5 quarters of Massive revenue. breakout = rev(Q) /
+max(Q−1..Q−4) − 1 (§44a's causal last 4), YoY = rev(Q) / rev(Q−4) − 1. `scripts/equity/gapfader_short_earnings_quality.py`
+→ `data/equity/gapfader/v4s/short_earnings_quality.md`. PF 2018–23 / 2024–26 (n):
+
+| band | breakout | | YoY |
+|---|---|---|---|
+| < 0 | 1.19 (55) / 2.23 (76) | < 0 | **0.57** (23) / 2.50 (31) |
+| 0…5 % | 2.59 (26) / 1.93 (38) | 0…10 % | 1.98 (20) / 3.02 (47) |
+| 5…10 % | 1.16 (19) / **0.72** (18) | 10…20 % | 1.92 (26) / 2.02 (36) |
+| 10…20 % | 0.90 (14) / 1.69 (18) | 20…50 % | 1.84 (38) / **0.54** (35) |
+| ≥ 20 % | 0.97 (12) / **4.53** (12) | ≥ 50 % | 1.16 (19) / 27.3 (13) |
+
+The 2024–26 +15…20 % hole's seven worst (VSAT, ADPT, IESC, DIOD, BLBD, TWST, VCYT) all grew 15–45 % YoY; most winners
+under 13 % — a deep gap on a solid growth quarter held. But YoY 20–50 % was PF 1.84 in 2018–23, and every cell that
+looks like a rule in one era reverses in the other (12–38 trades a cell). → no sales filter or sizing. Next: the
+release text (guidance, beats) with Haiku — GF-107q.
+
+## GF-107q — earnings gaps: keep them (3/4 of 2024–26's return); the release's content adds no rule (2026-12-23, user)
+
+> *"The point behind looking at low volume number was that there should be no news, and earnings are clearly news. Not
+> sure if we want to short those within this particular system."*
+
+**With vs without earnings** (production book to 2026-11-10, the earnings file's end; `gs_noearn` in the scratchpad,
+logs/gs_noearn.log): gap / 10 % cap 3 — all: 2018–23 319 trades PF 1.52 +68.6 % (+12.3 %/yr), 2024–26 219 PF 2.12
++77.3 % (+26.4 %/yr), worst day −8.3 / −6.3 %; no earnings: 163 PF 1.50 +36.7 % (+6.5 %/yr), 53 PF 2.44 +18.6 % (+6.4 %/yr),
+−5.6 / −3.2 %, 13 / 10 days a year. All ≥ +10 % by earnings (mean · PF · n): 2018–23 earnings +0.79 · 1.40 · 156, none
++0.76 · 1.38 · 163; 2024–26 earnings +1.70 · 2.06 · 168, none +2.09 · 3.20 · 77. Earnings gaps fade (rvol < 0.02 is what
+makes them fade, GF-107g); dropping them keeps the higher PF and loses ~3/4 of 2024–26's return.
+
+**The releases' content** — 150 of the 168 2024–26 earnings trades matched to their NewsWare release
+(`gapfader_short_earn_releases.py`, streamed per day: the first version cached whole days and was OOM-killed) and
+labelled by Haiku 5.5 (`gapfader_short_earn_label.py`, 1.46M tokens in; `gapfader_short_earn_label_report.py` →
+`v4s/short_earn_labels.md`). Press releases never state consensus (149-150 of 150 not_stated): beats are not
+recoverable from the text. Guidance raised PF 2.81 (46), initiated 1.48 (39), maintained 9.05 (12), none 1.76 (34),
+lowered 0.14 (5). At gaps ≥ +15 % the bullish releases hold: tone very_bullish PF 0.18 (8; +10…15 %: 3.18), margins
+expanding 0.67 (26), record revenue 0.83 (5) — the GF-107p growth-quarter pattern again, on 8-26 trades of one era.
+"Bullish" composite (guidance raised / above consensus / very bullish) vs not: 2.06 vs 2.08. → no filter; a watch item:
+a +15 %+ earnings gap on a very bullish release (needs a live label at 09:29 and the 2018–23 releases from EDGAR to check).
+- **Decision (user 2026-12-23): the CONTENT FILTER** — "any of these 3 conditions being true as a reason to skip": an
+  earnings gap ≥ +15 % (the de-biased gate gap) is skipped when its release has tone very_bullish OR margins expanding OR
+  record revenue. 2024–26, equal units: skips 27 (mean −0.67 %, PF 0.73: the 26 expanding-margin ones + HWKN), book 218
+  trades PF 2.69 (2.30 without), trimmed PF−1 3.61 (2.92), +65.8 % (+63.1 %), worst day −4.0 % (−4.3 %). In-sample on
+  2024–26 only (the labels' era). The Oms: the GF-107q prompt and schema as a compiled request run on the earnings
+  releases, the labels on the fact, GapV4's short skips (verdict BullishEarnings).
+
 ## GF-108 — v4's long book tagged by overnight news and filings (2026-12-21, user)
 
 User: *"Let's check the news first for those losing trades. Still, I am skeptical … news should have volume in the

@@ -3,7 +3,7 @@
 data/news let's hardcode them into the application. Create a record type for them … Such important pieces of our system
 shouldn't be in a folder somewhere" — kept in the RESEARCH repo, so a template cannot change on the research side without
 the production system being recompiled, and production never runs new values without a new version).
-Writes TradingEdge.NewsRequests/NewsRequests.fs (the record type `Request` and three values); the OMS
+Writes TradingEdge.NewsRequests/NewsRequests.fs (the record type `Request` and four values); the OMS
 (TradingEdge.Oms/News/Classifier.fs) builds its Haiku requests from them, so the live labels come from exactly the requests
 the research labels came from — one source: the constants below are imported from the research scripts that made the
 labels, never copied. (Until 2026-12-21: models/news/*.json, read by the OMS at run time.)
@@ -12,6 +12,9 @@ labels, never copied. (Until 2026-12-21: models/news/*.json, read by the OMS at 
              its text cut to 12,000 code points
   thirteenD  (2026-12-17) the 13D take-private pass (edgar_13d_llm.py, §29d-e): Item 4 of a Schedule 13D / 13D/A; its user
              message has {form} / {subject} / {text}; the text cut to 15,000 code points
+  gapShortEarnings  (2026-12-23) the gap-up short's earnings-content pass (research/scripts/equity/gapfader_short_earn_label.py,
+             GF-107q): tone, margins, record revenue … of an earnings release, for the same event types as `earnings`; the
+             text UNMASKED (the research labels read NewsWare's raw text), cut to 60,000 code points
     cd research && python3 scripts/news/pr_llm_export.py      (then rebuild the OMS; commit the .fs)
 """
 import json, os, sys
@@ -19,6 +22,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pr_llm_haiku_batch as H
 import pr_llm_earnings_batch as E
 import edgar_13d_llm as D13
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'equity'))
+import gapfader_short_earn_label as GS
 
 OUT = 'TradingEdge.NewsRequests/NewsRequests.fs'
 
@@ -33,15 +38,15 @@ module TradingEdge.NewsRequests
 
 /// one Claude request, as research made its labels with it
 type Request =
-    { Name: string                 // the research name (pr_extract, pr_earnings, pr_13d)
+    { Name: string                 // the research name (pr_extract, pr_earnings, pr_13d, gs_earnings)
       Model: string
       MaxTokens: int
       ThinkingOff: bool            // research: thinking disabled
       Effort: string               // the output effort (low)
       SystemCached: bool           // the system prompt sent with cache_control
       UserTemplate: string         // the user message, its {slots} filled ({title} / {text}; the 13D pass {form} / {subject} / {text})
-      TextMaxChars: int option     // the text cut to this many code points (earnings 12,000; 13D 15,000)
-      ForEventTypes: string list   // the earnings pass: the first pass's event types it runs for
+      TextMaxChars: int option     // the text cut to this many code points (earnings 12,000; 13D 15,000; gs_earnings 60,000)
+      ForEventTypes: string list   // the earnings passes: the first pass's event types they run for
       System: string               // the system prompt
       Schema: string }             // the JSON Schema of the answer (structured output), as text
 
@@ -88,9 +93,11 @@ def value(name, label, p, text_max, for_types):
 ex = H.params(type('R', (), {'title': '{title}', 'text': '{text}'})(), H.claude_schema())
 er = E.params(type('R', (), {'title': '{title}', 'text': '{text}'})())
 dr = D13.params(type('R', (), {'form': '{form}', 'subject': '{subject}', 'text': '{text}'})())
+gr = GS.params(type('R', (), {'title': '{title}', 'text': '{text}'})())
 body = '\n'.join([value('extract', 'pr_extract', ex, None, []),
                   value('earnings', 'pr_earnings', er, 12000, E.TYPES),
-                  value('thirteenD', 'pr_13d', dr, 15000, [])])
+                  value('thirteenD', 'pr_13d', dr, 15000, []),
+                  value('gapShortEarnings', 'gs_earnings', gr, GS.TEXT_MAX, E.TYPES)])
 with open(OUT, 'w', newline='\n') as f:
     f.write(HEADER + body)
 print(f'wrote {OUT}')

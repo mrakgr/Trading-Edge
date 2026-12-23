@@ -9,15 +9,15 @@ module TradingEdge.NewsRequests
 
 /// one Claude request, as research made its labels with it
 type Request =
-    { Name: string                 // the research name (pr_extract, pr_earnings, pr_13d)
+    { Name: string                 // the research name (pr_extract, pr_earnings, pr_13d, gs_earnings)
       Model: string
       MaxTokens: int
       ThinkingOff: bool            // research: thinking disabled
       Effort: string               // the output effort (low)
       SystemCached: bool           // the system prompt sent with cache_control
       UserTemplate: string         // the user message, its {slots} filled ({title} / {text}; the 13D pass {form} / {subject} / {text})
-      TextMaxChars: int option     // the text cut to this many code points (earnings 12,000; 13D 15,000)
-      ForEventTypes: string list   // the earnings pass: the first pass's event types it runs for
+      TextMaxChars: int option     // the text cut to this many code points (earnings 12,000; 13D 15,000; gs_earnings 60,000)
+      ForEventTypes: string list   // the earnings passes: the first pass's event types they run for
       System: string               // the system prompt
       Schema: string }             // the JSON Schema of the answer (structured output), as text
 
@@ -504,5 +504,131 @@ let thirteenD : Request =
   "price_per_share",
   "price_unit",
   "proposal_date"
+ ]
+}""" }
+
+/// gs_earnings
+let gapShortEarnings : Request =
+    { Name = "gs_earnings"
+      Model = "claude-haiku-5-5"
+      MaxTokens = 800
+      ThinkingOff = true
+      Effort = "low"
+      SystemCached = true
+      UserTemplate = "Headline: {title}\n\n{text}"
+      TextMaxChars = Some 60000
+      ForEventTypes = [ "earnings_results"; "guidance_or_preliminary_results" ]
+      System = """You read a company's quarterly earnings press release and record what it states. Use only the release's own words and numbers; never guess a consensus figure the release does not give. 'beat'/'miss' only when the release itself compares the result with analyst expectations or consensus; otherwise 'not_stated'."""
+      Schema = """{
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "revenue_vs_consensus": {
+   "type": "string",
+   "enum": [
+    "beat",
+    "inline",
+    "miss",
+    "not_stated"
+   ]
+  },
+  "eps_vs_consensus": {
+   "type": "string",
+   "enum": [
+    "beat",
+    "inline",
+    "miss",
+    "not_stated"
+   ]
+  },
+  "guidance": {
+   "type": "string",
+   "enum": [
+    "raised",
+    "initiated",
+    "maintained",
+    "lowered",
+    "mixed",
+    "withdrawn",
+    "none"
+   ],
+   "description": "the change to the company's own outlook (next quarter or full year) stated in this release"
+  },
+  "guidance_vs_consensus": {
+   "type": "string",
+   "enum": [
+    "above",
+    "inline",
+    "below",
+    "not_stated"
+   ]
+  },
+  "revenue_growth_yoy_pct": {
+   "type": "number",
+   "description": "the quarter's reported revenue growth vs the year-ago quarter, in percent; -999 when not stated"
+  },
+  "record_revenue": {
+   "type": "boolean",
+   "description": "the release calls the quarter's revenue a record"
+  },
+  "margin_trend": {
+   "type": "string",
+   "enum": [
+    "expanding",
+    "stable",
+    "contracting",
+    "not_stated"
+   ]
+  },
+  "turned_profitable": {
+   "type": "boolean",
+   "description": "first profitable quarter, or net income / EPS turned positive from a loss"
+  },
+  "catalysts": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "enum": [
+     "buyback",
+     "dividend_increase",
+     "stock_split",
+     "acquisition",
+     "being_acquired",
+     "strategic_review",
+     "major_contract",
+     "regulatory_approval",
+     "debt_paydown",
+     "management_change"
+    ]
+   },
+   "description": "other material announcements in the release, if any"
+  },
+  "tone": {
+   "type": "string",
+   "enum": [
+    "very_bullish",
+    "bullish",
+    "neutral",
+    "cautious",
+    "bearish"
+   ]
+  },
+  "summary": {
+   "type": "string",
+   "description": "one sentence: the headline result and outlook"
+  }
+ },
+ "required": [
+  "revenue_vs_consensus",
+  "eps_vs_consensus",
+  "guidance",
+  "guidance_vs_consensus",
+  "revenue_growth_yoy_pct",
+  "record_revenue",
+  "margin_trend",
+  "turned_profitable",
+  "catalysts",
+  "tone",
+  "summary"
  ]
 }""" }
