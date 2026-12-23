@@ -4628,3 +4628,56 @@ the next day's premarket. The same code on the pre / RTH releases calibrates it 
     · 344** (first legs 1.50 · 299, adds 5.77 · 45); not borrowable 41 legs, PF 1.75. By year (borrowable, net): 2023 7 legs
     −\$1.6k · 2024 77 +\$25.1k · PF 3.20 · 2025 104 +\$11.8k · 1.32 · 2026 158 +\$31.7k · 1.73 — positive every full year, 2025
     the weak one.
+- **§47g SHORTING THE BIG SPIKES IN THE EVENING to keep the borrow (user: "I wonder if reserving them in the after-hours at IBKR
+  could improve our availability") — it does (47 % → 82 %), but the names it adds are the squeezes.**
+  `scripts/news/news_post_bigspike_evening.py` → `data/news/fade_post/bigspike_evening.{md,parquet}`. iBorrowDesk is daily (first
+  snapshot ~08:50, last ~16:39): of the 78 spikes ≥ +50 %, \$5k was known at D's last snapshot on 64 (82 %) vs D+1's first on 37
+  (47 %) — the median goes 100,000 shares → 0 overnight (lower next morning on 53 %, higher on 5 %); 68 of the 78 released before
+  16:39, so that snapshot already saw the spike. A short at the \$5k VWAP from 19:30 / 19:45 / 19:50 (\$254k median traded 19:45-
+  20:00), covered at D+1's close (model, gross; mean · median · PF (w/o top 3) · worst):
+
+  | spikes | 09:30 → close (§47e) | 19:45 → next close | 19:45, stop +30 % |
+  |---|---|---|---|
+  | all 78 | +6.93 · +6.43 · 3.24 (2.68) · −50 | +10.04 · +14.84 · 2.68 (2.24) · −79 | +2.27 · 1.20 |
+  | borrowable at D+1 08:50 (37) | +6.25 · 4.40 (3.21) · −18 | +11.26 · 4.21 (3.08) · −48 | +7.41 · 2.11 |
+  | **borrowable ONLY in the evening (27)** | (+6.66 · 2.23, if it could be borrowed) | **+5.09 · 1.50 (0.85) · −79** | −8.72 · 0.53 |
+  | Benzinga / NewsWare (21 / 57) | 1.99 / 4.35 | **1.02** / 4.60 | 0.56 / 1.54 |
+
+  - The 27 names IBKR stops lending overnight are the crowded ones: borrow vanishing overnight IS the squeeze signal (BENF −79 %,
+    UPC −76 %, XWEL, CPIX, MOVE, BDRX among them). Shorted in the evening they make +5 % on the mean, 0.85 without the top 3.
+  - The evening entry earns more on the names that stay borrowable (+11.3 vs +6.3 %) but carries the night unprotected: fixed
+    stops are gapped through by the next premarket (+30 %: PF 4.21 → 2.11 there, 2.68 → 1.20 overall); worst −48 vs −18 %.
+  - The Benzinga era does not support the evening short (PF 1.02 vs 1.99 at the open).
+  → No evening reservation: the next-open short of what IBKR still lends at ~08:50 stays the candidate (37 of 78, ≈ 12 a year,
+  PF 4.40). Caveat: the 16:39 snapshot is not 19:45's availability (likely lower by then), so even the 82 % is an upper bound.
+- **§47h THE NEXT PREMARKET (user: "would it be possible to enter these trades at 4 ET, or at least pre-borrow during that
+  time in order to short the open?") — 04:00 is the best entry on the mean, and IBKR may still lend the evening's shares then.**
+  (Pre-borrowing needs a Portfolio Margin account, \$10k minimum, \$20 a ticket — the account is Reg T: not available.)
+  `scripts/news/news_post_bigspike_premarket.py` → `data/news/fade_post/bigspike_premarket.{md,parquet}`; a short at the \$5k VWAP
+  from the time on D+1 (the flow there is to 09:30), covered at D+1's close; model, gross. At 04:00 the stock still sits at the
+  evening's last (median −0.6 %) and trades heavily (\$2.2M in 04:00-04:30, median; < \$5k on 5 %); by 06:00 it is −9 %.
+
+  | spikes (mean · PF (w/o top 3) · worst · n) | 04:00 | 07:00 | 09:00 | 09:30 (§47e) |
+  |---|---|---|---|---|
+  | all | +10.65 · 2.94 (2.49) · −79 · 78 | +8.17 · 2.81 · −88 | +6.37 · 2.97 · −61 | +6.93 · 3.24 (2.68) · −50 |
+  | borrowable in the evening (D 16:39) | **+9.80 · 2.77 (2.23) · −79 · 64** | +7.47 · 2.62 | +6.11 · 2.90 | +6.42 · 2.92 |
+  | … but NOT at D+1 08:50 | +6.97 · 1.72 (1.03) · −79 · 27 | +7.02 · 1.90 | +6.48 · 2.24 | +6.66 · 2.23 (1.33) |
+  | borrowable at D+1 08:50 | +11.87 · 5.77 (4.22) · −21 · 37 | +7.79 · 4.44 | +5.84 · 4.33 | **+6.25 · 4.40 (3.21) · −18 · 37** |
+  | Benzinga / NewsWare (21 / 57) | 1.19 / 4.33 | 1.10 / 4.80 | 1.35 / 4.51 | 1.99 / 4.35 |
+
+  - What is KNOWN at each entry decides the book: at 04:00 only the evening's availability (D 16:39, or IBKR's file as it stands
+    at 04:00) — the 08:50 row at 04:00 is a lookahead. The achievable books: **04:00 on the evening-borrowable, 64 trades,
+    +9.80 %, PF 2.77 (2.23), worst −79 %** vs **09:30 on the 08:50-borrowable, 37 trades, +6.25 %, PF 4.40 (3.21), worst −18 %**
+    — ~2.7× the total return at a lower PF and a fatter tail.
+  - The Benzinga era supports no premarket entry (PF 1.10-1.35; 1.99 at the open); NewsWare supports all of them (4.3-4.8).
+  - IBKR's shortable file (`usa.txt`, the OMS's Borrow.fs sampler) refreshes every ~15.6 min and kept updating into the evening on
+    12-22 (stamps to 19:51); what it holds between 20:00 and 08:50 is unseen (12-22's session started at 09:00, the newest stamp
+    08:53). ⏭ A 04:00 session's ibkr_borrow.ndjson answers it: does IBKR's 04:00 file still carry the evening's shares?
+  - **§47h-2 (user: "Why don't we know the availability in the premarket? Does the IBorrowDesk data not have that information?")
+    — no: iBorrowDesk snapshots IBKR only 08:51 → ~16:40 ET (its /intraday endpoint, every ~15 min; its daily open / close are
+    those), though IBKR's file (`usa.txt`, anonymous FTP) changes around the clock.** Fetched 2026-12-23 at 04:44 ET: stamped
+    **04:42:12** — IBKR updates it in the premarket. Against the OMS's 12-22 log: 16:43 → the evening's last (19:51) only 4 % of
+    the 20.3k names changed (569 up, 272 down); **the evening → 04:42: 26 % changed (3,155 up, 2,028 down)** — the night's
+    inventory reset is already in the 04:42 file, so a 04:00 short trades the NEW day's availability, not the evening's.
+    ⏭ Whether 04:42 ≈ 08:50 (then the 08:50-borrowable 04:00 row, PF 5.77, is causal): every version to 09:35 ET logged in
+    `logs/ibkr_borrow_2026-12-23/` (poll.sh); and the live OMS logs the file from 04:00 every day (ibkr_borrow.ndjson).
