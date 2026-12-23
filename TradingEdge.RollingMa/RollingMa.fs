@@ -767,6 +767,45 @@ type DecaySumMa(halfLifeSecs: float, mode: GapValue) =
         w <- 0.0
         last <- 0.0
 
+/// ⭐ A TIME-DECAYED VWAP (moved here from the OMS's NewsSystem 2026-12-23 — user: "It's better to have it in RollingMa than in the
+/// news module"). Born as the OMS news stop's reference (research news_results.md §36j follow-up 2; user 2026-12-15: "use
+/// exponentially weighted MAs … keep track of both dollar volume and volume and discount them based on time … a half-life of
+/// 30m"). Two DecaySumMa sums of one half-life (price × size, and size; their RATIO, so the common decay and weight cancel), pushed
+/// once per completed second as the research's 1 s bars, the gap seconds counted (Zero mode: no volume in them). `Value` includes
+/// the second in progress (weight 1; the pushed seconds λ^age). A late print joins the second in progress. `sec` may be on any
+/// clock counting whole seconds (the OMS's: seconds since 00:00 ET).
+[<Sealed>]
+type DecayedVwap(halfLifeSecs: float) =
+    let pv = DecaySumMa(halfLifeSecs, GapValue.Zero)
+    let v = DecaySumMa(halfLifeSecs, GapValue.Zero)
+    let lam = 0.5 ** (1.0 / halfLifeSecs)
+    let mutable pushedSec = -1L          // the last second pushed (-1: none yet)
+    let mutable curSec = -1L             // the second in progress (-1: no print yet)
+    let mutable curPv = 0.0
+    let mutable curV = 0.0
+    /// one print: its second (since 00:00 ET), price and size
+    member _.Add(sec: int64, px: float, size: float) =
+        if size > 0.0 && px > 0.0 then
+            if curSec < 0L then curSec <- sec
+            elif sec > curSec then                      // the second in progress is complete: pushed, the gap counted
+                let gap = if pushedSec < 0L then 0 else int (curSec - pushedSec - 1L)
+                pv.Push(curPv, gap)
+                v.Push(curV, gap)
+                pushedSec <- curSec
+                curSec <- sec
+                curPv <- 0.0
+                curV <- 0.0
+            curPv <- curPv + px * size
+            curV <- curV + size
+    /// the decayed VWAP now (NaN before the first print)
+    member _.Value =
+        match pv.Sum, v.Sum with
+        | ValueSome spv, ValueSome sv ->
+            let d = lam ** float (curSec - pushedSec)
+            let den = d * sv + curV
+            if den > 0.0 then (d * spv + curPv) / den else nan
+        | _ -> if curV > 0.0 then curPv / curV else nan
+
 /// ⭐ LAGGED RUNNING MAX on the tradeable-second clock (S9; user, 2026-08-27):
 /// `Max` = the maximum of every value pushed at least `lagSecs` tradeable
 /// seconds ago — never evicted, session-scoped. Built for the MaxRider F10/F12
