@@ -5350,3 +5350,9 @@ stays ≥ the stop; one under it voids the trigger and the stop watches again. A
 - **On the real days a short (10 s) median helps a little**: Σ 17,737 → 18,222, PF 2.15 → 2.19, net 1.72 at 1 % a leg, ≥ \$1 PF 2.47 — it skips single-print stop triggers — for a
   worst day −108 → −114 %. Longer medians lag the real stops (60 s: worst day −226 %).
 → For the busts the §49x hold stays the rule. ⏭ (proposed) the 10 s median for the real stops + the §49x hold on blast-throughs, together.
+
+⚠ **§49x / §49y clarification (2026-12-24, user: "Didn't we do a test where we held for 10s … I am not sure if that is consistent"):** under §49v's system POM 2026-11-27's 4th leg was
+stopped on REAL prints at 07:02:26 (16 s before the busted window, 07:02:42–07:04:00), so no leg was open in the fake spike — POM's −86 % is five real stopped legs
+(−20 / −7 / −7 / −22 / −29 %), and the hold was never tested on it. Its 5th leg was SET UP by the fake \$33.79 high (07:02:46) and entered at 07:05:47 on real prices. Had a leg been
+open, POM's busted prints stayed over any such stop for ~50 s: the 10 s hold would have passed and covered at busted prices — the hold handles a SHORT fake spike (BIYA's fell
+back under the stop within seconds), not a long one. The real defences are on the OMS side: undo a busted fill (trade_bust / position reconciliation).
