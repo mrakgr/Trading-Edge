@@ -5288,3 +5288,26 @@ POM 2026-11-27 (7,547, \$3.00–\$55.71)**; JANX 2024-02-27, MRIN / BLMZ 2025-05
 The conclusions stand. Live, busted prints are invisible when they print (no correction flag on the feed): a stop can trigger on them and its fill be busted hours later. The OMS
 has `ExecCorrected` (IBKR only); Alpaca's docs say nothing about busts — asked Alpaca support 2026-12-24. ⏭ the research 1 s bars without correction ≠ 0 (left for later);
 the \$1 floor (left for later).
+
+### §49w — PAUSE the stop on a blast-through (2026-12-24, user: "test whether just pausing the stop for a few minutes if the trade blasts through our entry by some threshold would also be a viable approach")
+
+`scripts/news/ah_spikers_pause.py` → `data/news/ah_spikers/pause.md`. §49v's system (z 3 sd ∧ entry +20 % · 8). When the stop first triggers on a 1 s VWAP ≥ the entry × (1 + J), the cover
+waits P minutes; then it covers if the last 1 s VWAP is still ≥ the stop, else the leg goes on (one pause a leg). Busted days IN / OUT (the 8 with ≥ 100 busted trades):
+
+| pause | busted days IN: Σ · PF · worst day · BIYA / POM / AMC | OUT: Σ · PF · worst day · worst leg |
+|---|---|---|
+| none (§49v) | 17,373 · 2.09 · −235 · −235 / −86 / −17 | 17,737 · 2.15 · −108 · −47 |
+| +30 % → 1 / 2 min | 17,382 · 2.10 · −207 · −207 / −86 / −17 | 17,718 · 2.14 · −108 · −73 |
+| **+30 % → 3 min** | 17,504 · 2.11 · **−108** · −90 / −86 / −17 | 17,723 · 2.14 · −108 · −73 |
+| +30 % → 5 min | 17,112 · 2.06 · −511 · −511 / … | 17,751 · 2.15 · −108 · −73 |
+| **+50 % → 3 min** | **17,518 · 2.11 · −108 · −90 / −86 / −17** | **17,737 · 2.15 · −108 · −47 (identical to none)** |
+| +50 % → 1 / 2 / 5 min | −207 / −207 / −511 (BIYA) | identical to none |
+| +75 % → any | identical to none (BIYA's trigger was under +75 %) | identical to none |
+
+- **A 3-minute pause on a +50 % blast-through is free on the real days** (no real leg triggered its stop 50 % over the entry: the OUT book is identical) **and takes BIYA's busted
+  spike from −235 to −90 %** — the worst day with the busts in becomes the real one (−108 %). POM stays −86 % (its fake spike lasted 78 s; at the pause's end the REAL price
+  was over the stop: that is POM's real loss). AMC is unaffected.
+- **The length matters and is fragile**: 1–2 minutes end inside BIYA's busted window (−207 %); 5 minutes lands on a later busted print (−511 %). J = +30 % also catches real
+  blast-throughs and makes one worse (worst leg −47 → −73 %).
+- ⚠ Fitted on two busted days. The general rule it points to: never cover INTO a print far above the stop — wait for the tape to confirm it (a time-based check, or a
+  price that holds over the stop for N seconds).
