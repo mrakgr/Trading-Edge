@@ -4681,3 +4681,41 @@ the next day's premarket. The same code on the pre / RTH releases calibrates it 
     inventory reset is already in the 04:42 file, so a 04:00 short trades the NEW day's availability, not the evening's.
     ⏭ Whether 04:42 ≈ 08:50 (then the 08:50-borrowable 04:00 row, PF 5.77, is causal): every version to 09:35 ET logged in
     `logs/ibkr_borrow_2026-12-23/` (poll.sh); and the live OMS logs the file from 04:00 every day (ibkr_borrow.ndjson).
+
+## §48 The guidance-lowered short by 20-day dollar volume (2026-12-24, user: "Check the guidance lowered book's PF by dollar volume")
+
+Prompted by GOW 2026-12-23 (live): 20-day ADV \$24k, 7 prints in the release's half hour, our cover the only print after
+17:00. `scripts/news/guidance_adv_bands.py` → `data/news/guidance_adv_bands.md`: the portfolio sim's book (news_hold_rule.py's R,
+446 fills both eras, \$5k, IBKR fees) by adv20 = avg(volume × close) over the 20 sessions before D (the OMS's Adv20).
+
+| adv20 | n | total \$ | PF (w/o top 3) | Benzinga PF | NewsWare PF |
+|---|---|---|---|---|---|
+| < \$1M | 17 | −2,037 | ≈ 0.4 (RRGB −2,136 alone; the rest ≈ 0, spread-sized) | 4 trades | 13 trades |
+| \$1M–5M | 41 | +1,999 | 1.39 (0.83) | 2.35 (0.67) | 1.18 (0.50) |
+| \$5M–20M | 72 | +7,174 | 2.56 (1.99) | 5.16 | 2.02 |
+| \$20M–100M | 135 | +19,388 | 4.71 (4.00) | 7.26 | 3.83 |
+| ≥ \$100M | 181 | +16,907 | 2.36 (2.09) | 5.51 | 1.92 |
+
+Floors (Benzinga / NewsWare PF): none 5.41 / 1.91 · ≥ \$1M 5.32 / 2.12 (+\$2.0k, 17 fills dropped) · ≥ \$5M 6.07 / 2.34 (58
+dropped; gives up the \$1–5M band's +\$2.0k, which is PF < 1 without its top 3 in both eras). Names like GOW are rare in the
+book (3 fills under \$100k in 3.2 years); the \$5k fill model is optimistic there anyway.
+
+**§48b (user: "compare the 20d mean vs the 60d median") — the 60-session median is slightly better.** med60 = median(volume ×
+close) over the 60 sessions before D (med60 / adv20: median 0.97, p10 0.67, p90 1.21). Bands (n · \$ · PF w/o top 3), mean vs
+median: < \$1M 17 · −2,037 · 0.05 vs 21 · −3,352 · 0.03 · \$1–5M 41 · +1,999 · 0.83 vs 43 · +2,502 · 0.93 · \$5–20M 72 · +7,174 ·
+1.99 vs 68 · +8,346 · 2.91 · \$20–100M 4.00 vs 3.75 · ≥ \$100M 2.09 vs 2.16. Floor ≥ \$5M (Benzinga / NewsWare PF, fills, \$): mean
+6.07 / 2.34, 388, +43,469 · median 5.59 / 2.60, 382, +44,281. The 10 fills they disagree on: mean ≥ \$5M but median below
+8 (−\$805), the reverse 2 (+\$7). The OMS's `Med60` (Reference.newsDailies) is the same measure: the median of exactly the
+last 60 sessions (`WHERE a.rk <= 60`; the 100-calendar-day window only bounds the rows read). → **Decision (user): the
+guidance-lowered short needs a 60-day median ≥ \$5M** (`NewsRules.GuidanceMed60Min`).
+
+**§48c (user: "a liquidity floor … for the other news trading systems. What would the suitable candidates be?") — only the
+guidance short wants liquidity; the other books earn most in thin names.** `scripts/news/news_books_med60.py` →
+`data/news/books_med60.md` (the portfolio sim's books, both eras, \$5k, IBKR fees, by the 60-session median \$ volume).
+n · \$ · PF (w/o top 3): spike fade < \$250k 609 · +152,072 · 1.51 (1.47) of 1,145 · +329,355 · 1.70 (≥ \$250k floor: PF 2.05 but
+−\$152k); reverse split < \$250k 235 · +13,229 · 1.46 (1.27), \$250k–1M 163 · +43,266 · 7.42; contract long < \$250k 26 · +10,463 ·
+10.21 (its best band); deep discount < \$250k 48 · +15,296 · 2.32; 13D and cash takeover: every band positive; sales breakout ≥ \$20M
+already (its \$20-100M adv20 tier). Guidance alone loses below \$1M (21 · −3,352). The reverse split, finer (the live floor is \$100k
+since §36k; the book predates it): < \$100k 112 · +3,054 · 1.23 (0.94) · \$100–150k 44 · **−3,631** · 0.63 (0.21; Benzinga 4.24, NewsWare
+0.33) · \$150–250k 79 · +13,806 · 3.63 · \$250–500k 95 · +27,542 · 8.51. → a candidate: the reverse split's floor \$100k → \$150k
+(+\$3.6k, 44 fills, one era carries it). ⚠ The \$5k fill model flatters the thinnest names (GOW, ELOG live).
