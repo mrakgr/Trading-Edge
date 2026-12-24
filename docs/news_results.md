@@ -5311,3 +5311,22 @@ waits P minutes; then it covers if the last 1 s VWAP is still ≥ the stop, else
   blast-throughs and makes one worse (worst leg −47 → −73 %).
 - ⚠ Fitted on two busted days. The general rule it points to: never cover INTO a print far above the stop — wait for the tape to confirm it (a time-based check, or a
   price that holds over the stop for N seconds).
+
+### §49x — the stop must HOLD before it covers (2026-12-24, user: "require the price to hold above the stop for some number of seconds, instead of using a fixed wait … let's try that")
+
+`scripts/news/ah_spikers_hold.py` → `data/news/ah_spikers/hold.md`. §49v's system. When the stop triggers at t, cover (the \$5k VWAP from t + H + 1) only if every 1 s VWAP in (t, t + H]
+stays ≥ the stop; one under it voids the trigger and the stop watches again. Applied to every trigger, or only to blast-throughs (≥ the entry × (1 + J)). Busted days IN / OUT:
+
+| hold | IN: Σ · PF · worst day · BIYA / POM / AMC | OUT: Σ · PF · worst day · worst leg · CVaR 1 % |
+|---|---|---|
+| none (§49v) | 17,373 · 2.09 · −235 · −235 / −86 / −17 | 17,737 · 2.15 · −108 · −47 · −82 |
+| every trigger holds 10 / 30 / 60 / 120 s | worst −962 / −578 / −159 / −184 | 2.13 · −123 / 2.10 · −225 / 2.06 · −159 / 2.03 · −184 |
+| triggers ≥ +30 % hold 10–120 s | worst −224 … −363 (BIYA) | 2.14–2.15 · −108 · worst leg −57 … −73 |
+| **triggers ≥ +50 % hold 10 / 30 / 60 / 120 s** | **17,518 · 2.11 · −108 · −90 / −86 / −17 (all four the same)** | **identical to none** |
+
+- **A hold on blast-throughs (≥ +50 % over the entry) is the robust form of §49w's pause**: every hold length 10–120 s gives the same book — BIYA's busted spike −235 → −90 %, the real
+  days untouched (no real stop triggers that far over the entry). The fixed 3-minute pause got the same only at 3 min (1–2 / 5 min failed).
+- **Holding EVERY trigger is harmful**: the real stops then cover later and higher (worst day −159 … −225 %, CVaR −100 … −117 %), and short holds can land the cover inside a
+  busted window (BIYA −962 % at 10 s).
+- J = +30 % reaches real blast-throughs (worst leg −47 → −57 … −73 %) and does not fix BIYA.
+→ The candidate live rule: a stop trigger more than 50 % over the entry must hold over the stop for ≥ 10 s before the cover is sent (fitted on two busted days; free on the rest).
