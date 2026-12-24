@@ -5330,3 +5330,23 @@ stays ≥ the stop; one under it voids the trigger and the stop watches again. A
   busted window (BIYA −962 % at 10 s).
 - J = +30 % reaches real blast-throughs (worst leg −47 → −57 … −73 %) and does not fix BIYA.
 → The candidate live rule: a stop trigger more than 50 % over the entry must hold over the stop for ≥ 10 s before the cover is sent (fitted on two busted days; free on the rest).
+
+### §49y — a MEDIAN stop (2026-12-24, user: "to avoid getting stopped out on these future busts in a principled way … use the median price over some window like 30-60s"; "Yes, run the median stop test")
+
+`scripts/news/ah_spikers_median.py` → `data/news/ah_spikers/median.md`. §49v's system; the stop compares the rolling median of the 1 s VWAPs over the past W seconds (clock time) with its level.
+(Online, a window of ≤ 60 one-second values needs only a sorted array with binary insert / delete; two heaps with lazy deletion or a tick-indexed Fenwick tree for print-level windows.)
+
+| stop on | busted days IN: Σ · PF · worst day · BIYA / POM / AMC | OUT: Σ · PF · worst day · worst leg · CVaR 1 % · net PF 0.3 / 1 % · ≥ \$1 Σ · PF |
+|---|---|---|
+| the 1 s VWAP (§49v) | 17,373 · 2.09 · −235 · −235 / −86 / −17 | 17,737 · 2.15 · −108 · −47 · −82 · 1.99 / 1.67 · 12,609 · 2.36 |
+| §49x: + blast-throughs ≥ +50 % hold 10 s | 17,518 · 2.11 · −108 · −90 / −86 / −17 | identical to §49v |
+| 10 s median | 17,596 · 2.10 · −500 · −500 / −83 / −21 | **18,222 · 2.19 · −114 · −52 · −86 · 2.03 / 1.72 · 13,273 · 2.47** |
+| 15 s median | 17,458 · 2.08 · −467 · −467 / −81 / −23 | 18,054 · 2.16 · −112 · −47 · −87 · 2.01 / 1.70 |
+| 30 s median | 16,858 · 2.00 · −745 · −745 / −92 / −22 | 17,756 · 2.12 · −124 · −61 · −93 |
+| 60 s median | 16,664 · 1.96 · −576 · −447 / −576 / −16 | 17,729 · 2.10 · −226 · −168 · −101 |
+
+- **A median does NOT protect against the busts — it makes them worse**: BIYA −235 → −447 … −745 %, POM −86 → −576 % at 60 s. The busted prints last longer than half of every window
+  (POM ~50 s, BIYA's elevated prints longer), so the median crosses the stop LATER, deeper into the fake spike, and the cover fills higher.
+- **On the real days a short (10 s) median helps a little**: Σ 17,737 → 18,222, PF 2.15 → 2.19, net 1.72 at 1 % a leg, ≥ \$1 PF 2.47 — it skips single-print stop triggers — for a
+  worst day −108 → −114 %. Longer medians lag the real stops (60 s: worst day −226 %).
+→ For the busts the §49x hold stays the rule. ⏭ (proposed) the 10 s median for the real stops + the §49x hold on blast-throughs, together.
