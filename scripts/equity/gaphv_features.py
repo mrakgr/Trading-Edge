@@ -9,6 +9,8 @@ PREMARKET — the 09:25 decision (the collector's screen time), bars in [04:00, 
   pm_volat     the 30 s slot volat over [08:55, 09:25), bp (the Snoozers' volat_open30, premarket)
   pm_trend     the last vwap before 09:25 / the premarket vwap − 1    pm_pos  (last − pm low) / (pm high − pm low)
   pm_tsize     shares per trade (volume / trade_count)                 pm_retail  Σ retail_volume / Σ total_volume (BJZZ)
+  pm_vol25     the premarket SHARES 04:00 – 09:25 (2026-12-24, GH-46: the census pm_vol runs to 09:29:59, past the 09:28 MOO;
+               rvol at the decision = pm_vol25 / the 60-session median volume)
 FIRST 30 MINUTES — the 10:00 decision, bars in [09:30, 10:00) (volat30, range30, ret30, rv30 are in events.parquet):
   nb30         traded seconds / 1800 (density)     inten30   $ [09:45, 10:00) / $ [09:30, 09:45) (GF-30's persistence)
   pos30        (the last vwap − the 30 m low) / (high − low)           er30   |ln(last / first)| / Σ |slot moves| (efficiency)
@@ -38,7 +40,7 @@ def feats(sec, px, vol, tc, tot, ret):
     dv = px * vol
     def W(lo, hi): return (sec >= lo) & (sec < hi)
     pm, pa, pb = W(PM0, PM2), W(PM0, PM1), W(PM1, PM2)
-    r['pm_nb'] = int(pm.sum()); r['pm_rate'] = pb.sum() / 1800
+    r['pm_nb'] = int(pm.sum()); r['pm_rate'] = pb.sum() / 1800; r['pm_vol25'] = float(vol[pm].sum())
     r['pm_inten'] = dv[pb].sum() / dv[pa].sum() if dv[pa].sum() > 0 else np.nan
     r['pm_volat'] = volat(slots(sec, px, vol, PM1, PM2))
     if pm.any():

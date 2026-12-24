@@ -1625,3 +1625,53 @@ BUSINESS-news gap** (a contract / purchase order, partnership, product launch / 
 | features rejected | trade size, price, a wider window (GH-34), the price slope (GH-40), the volume slope (GH-41), the gap (GH-32) | the pm rate (GH-38/44), the not-falling book (GH-43) |
 
 ⏭ Before the Oms build: rvol_pm to the DECISION time (now to 09:29:59; GH-33's note); the daily P&L correlation with the other books.
+
+## GH-46 — rvol measured to the DECISION (09:25) (2026-12-24, user: "do the rvol fix")
+
+`gaphv_features.py` now writes `pm_vol25` (the premarket shares 04:00–09:25, the other features' window); rv25 = pm_vol25 / the 60-session
+median volume. Against the census rvol (to 09:29:59): median ratio 0.961 (U0930) / 0.945 (D0930), p10 0.86 / 0.82; 581 of 12,221 U0930 and
+1,038 of 13,749 D0930 trades fall below their floor at 09:25. `scripts/equity/gaphv_rvol25.py` → `data/equity/gaphv/rvol25.md` (GH-45's rules,
+earnings out by the 8-K; trades/yr · PF − 1, 2016–20 / 2021 … 09-04 / held out):
+
+| rule | rvol to 09:29:59 | **rvol to 09:25** |
+|---|---|---|
+| U0930, score ≥ +3 % (refit on the rvol used) | 280 · +1.41 / 813 · +0.78 / 697 · +0.61 | 265 · +1.37 / 792 · **+0.79** / 680 · +0.61 |
+| D0930, falling + one of three | 85 · +1.31 / 256 · +0.68 / 373 · +1.05 | 82 · +1.28 / 246 · **+0.70** / 363 · +0.97 |
+
+The rules don't change: 3–5 % fewer trades, the same PF − 1. D0930's rvol condition becomes rv25 > **1.28** (the falling book's 2016–20 top
+third, was 1.35 on the census rvol). **The production constants: `research/models/gapfader/gaphv_open_rules.json`** — U0930's score (rv25,
+pm volat, pm rate, pm pos: coefficients, clips, means, s.d., the +3 % gate) and D0930's thresholds.
+
+## GH-47 — when to measure rvol (09:25 / 09:27:55 / 09:29:25), and the books by listing (2026-12-24, user: "We could in fact measure them up to 9:27:55. Alternatively, we could even enter using LOO orders at up to 9:29:25")
+
+`scripts/equity/gaphv_open_timing.py` (build → `pm_vol_ends.parquet`; report → `data/equity/gaphv/open_timing.md`); each rule refit / re-cut on its
+own rvol (GH-46's procedure). PF − 1, 2016–20 / 2021 … 09-04 / held out:
+
+| rvol to | U0930 +3 % gate | D0930 falling + one of three (its rvol cut) |
+|---|---|---|
+| 09:25 | +1.37 / +0.79 / +0.61 | +1.28 / +0.70 / +0.97 (1.28) |
+| 09:27:55 (a MOO before the 09:28 cutoff) | +1.36 / +0.79 / +0.55 | +1.27 / +0.66 / +1.18 (1.32) |
+| 09:29:25 (an LOO before Nasdaq's 09:29:30) | +1.39 / +0.78 / +0.59 | +1.29 / +0.68 / +0.93 (1.34) |
+
+The measurement time doesn't matter — the choice is the ORDER's. **By listing** (the 2026-10-17 snapshot; known for 62 % / 66 % of the trades,
+the rest delisted since): 2021 … 09-04, U0930 Nasdaq 439 trades/yr · PF − 1 +0.71, NYSE 38 · +1.32, NYSE American 31 · +2.51; D0930 Nasdaq
+141 · +0.62, NYSE 12, NYSE American 6 — both books are ~85 % Nasdaq. → an LOO at 09:29:25 (v4's machinery and cutoff) covers the bulk; NYSE
+and NYSE American need their own cutoffs (NYSE's open is often late, GF-107e; IBKR's NYSE American auction price is 0, GapFader XASE note).
+
+## GH-48 — the LOO at 09:29:25, priced off the last premarket price (2026-12-24, user: "LOO at 09:29:25 … on all the venues … we don't need to bother with auction prices … just use the current price and enter a LOO 3-5% below it to get filled")
+
+`scripts/equity/gaphv_loo_fill.py` → `data/equity/gaphv/loo_fill.md`: the decided books (GH-46, rvol to 09:25), an LOO SELL SHORT at p × (1 − w), p = the
+last 1 s VWAP at or before 09:29:25, filled when the official open ≥ the limit. The open vs p (median / p5 / p1): U0930 −0.00 / −2.00 / −3.53 %,
+D0930 +0.00 / −2.60 / −5.45 % — the premarket price IS the open for these names.
+
+| w | U0930 filled · missed: n · PF − 1 · mean | D0930 filled · missed |
+|---|---|---|
+| 2 % | 95.0 % · 295 · +0.73 · +3.50 | 91.6 % · 157 · +0.25 · +1.31 |
+| 3 % | 98.4 % · 95 · −0.01 · −0.08 | 95.9 % · 77 · +0.18 · +1.10 |
+| **4 %** | **99.3 %** · 44 · **−0.41 · −5.24** | **98.1 %** · 36 · **−0.33 · −2.62** |
+| 5 % | 99.5 % · 27 · −0.62 · −9.07 | 98.9 % · 21 · −0.32 · −2.49 |
+| 6 % | 99.7 % · 16 · −0.56 · −6.47 | 99.4 % · 11 · −0.36 · −4.10 |
+
+From 4 % the trades the limit misses are LOSERS (an open far below the premarket price is the stock that bounces) — the limit filters as well as
+protects; the filled book's PF − 1 is unchanged (U0930 2021 … +0.81, D0930 +0.73). → **w = 4 %**. ⚠ the official open (census) stands in for the
+cross print; a big imbalance can fill an LOO partially — check live.
