@@ -1193,3 +1193,435 @@ universe z > −2 and the 09:30 stop not fired before 10:00.
   −1.41 %, PF 0.54 — but halves −2.30 / +0.02 %: a 2016–2020 effect.
 - The filter stays as the user's wipeout protection (ZJYL is the case the backtest's sample lacks); with S40x G = 30 it costs
   +1.6 % / −1.4 % — free. Live it is the Oms's quote rule (haltOf), which S40x G = 30 approximates in the backtest.
+
+## GH-27 — the opening shorts WITHOUT their floors: gap × premarket rvol (2026-12-24, user: "the premarket rvol >= 0.5 is actually quite high as a qualifier. But the 2% gap floor is quite low … What we're looking at here is the quintessential stocks-in-play book. Its defining feature is the high relative volume.")
+
+`scripts/equity/gaphv_open_grid.py` → `data/equity/gaphv/open_grid.md` (+ `open_pop.parquet`): every census gap (|gap| ≥ 2 %,
+open ≥ \$1, full session, dv60_med ≥ \$500k; gaphv_events.py's rvol = premarket shares 04:00–09:29:59 / the 60-session median
+volume), short the official open → the close, gross, 2016-08 … 2026-09-04 (the DEVELOPMENT window; 09-05 … 12-23 held out).
+
+- **rvol is the lever, the gap floor is not.** Gap UP, PF by rvol band (rows 3–5 % / 5–10 % / 10–20 %): < 0.5 ≈ 1.0–1.2 ·
+  0.5–1 1.21–1.32 · 1–2 1.37–1.39 · 2–5 1.26–1.73 · ≥ 5 1.83–2.05. Gap DOWN: < 0.25 ≈ 0.8–1.1 · 0.5–1 1.15–1.41 · 1–2
+  1.21–1.55 · 2–5 1.34–1.78.
+- **Rules** (trades/yr · mean · PF · 2016–20 / 2021–26):
+
+  | rule | gap ≥ 2 % | gap ≥ 3 % | gap ≥ 5 % |
+  |---|---|---|---|
+  | UP, rvol ≥ 0.5 (now) | 1,173 · +1.75 · 1.42 · 1.61 / 1.37 | | |
+  | UP, rvol ≥ 1 | 768 · +2.27 · 1.50 · 1.78 / 1.44 | 732 · 1.51 | 666 · 1.51 |
+  | UP, rvol ≥ 2 | 503 · +2.76 · 1.57 · 1.78 / 1.52 | 486 · 1.58 | 454 · 1.57 |
+  | UP, rvol ≥ 5 | 284 · +3.58 · 1.66 · 2.03 / 1.60 | 279 · 1.67 | 267 · 1.66 |
+  | DOWN, rvol ≥ 0.25 (now) | 1,309 · +0.87 · 1.27 · 1.37 / 1.24 | | |
+  | DOWN, rvol ≥ 0.5 | 723 · +1.13 · 1.32 · 1.41 / 1.30 | 657 · 1.33 | 543 · 1.34 |
+  | DOWN, rvol ≥ 1 | 383 · +1.40 · 1.37 · 1.49 / 1.33 | 350 · 1.37 | 296 · 1.37 |
+
+  The gap floor changes nothing (the high-rvol names gap big anyway). Gap UP rises with rvol all the way (PF 1.42 → 1.66);
+  gap DOWN plateaus from rvol ≥ 1 (1.37).
+- Corners: a 20 %+ gap-up at MID rvol (0.1–1) LOSES (PF 0.61–0.95: a momentum continuation); at rvol < 0.05 it fades
+  (2.12 / 1.86 — the v4 gap-up short's corner, GF-107). Low-rvol gap-downs of 2–5 % lose as shorts (0.84–0.98: the v4 long's
+  side). Every cell's PF is lower in 2021–26 than in 2016–20.
+
+## GH-28 — the GH-2 premarket features INSIDE the rvol bands, and their correlations (2026-12-24, user: "test the GH-2 features within rvol bands. In particular we need to test for their correlations")
+
+`scripts/equity/gaphv_open_features.py` → `data/equity/gaphv/open_features.md`: U0930 (11,690 trades, PF 1.43) and D0930 (13,029,
+PF 1.27), short the open → close, gross, 2016-08 … 2026-09-04; the features over [04:00, 09:25). Three tests: the Spearman
+matrix; each feature's low / high tercile PF inside every rvol band; its partial rank correlation with r controlling for rvol,
+|gap| and price (2 s.e. ≈ 0.018).
+
+**The families (U0930 Spearman):** pm rate ~ pm traded seconds +0.84 (one feature); both ~ rvol +0.45 / +0.50 and ~ |gap| +0.53
+/ +0.46. pm trend ~ pm pos +0.79 (one feature). **pm volat is nearly independent of rvol (+0.15) and of pm rate (+0.16)** — it
+leans on price (−0.43) and dv60 (−0.41) instead. D0930 the same shape (rate ~ traded s +0.88; volat ~ price −0.51).
+
+| feature | U0930 partial ρ (2016–20 / 2021–26) | U0930 terciles in every rvol band | D0930 partial ρ (eras) | D0930 terciles |
+|---|---|---|---|---|
+| pm volat | **+0.129** (+0.159 / +0.113) | high better (1.12→1.35 … 1.60→1.86) | +0.042 (+0.078 / +0.028) | high better |
+| pm rate | **+0.121** (+0.110 / +0.132) | high better (1–2: 0.90 → 1.66) | +0.048 (+0.064 / +0.042) | mixed |
+| pm traded s | +0.092 | mixed | +0.040 | mixed |
+| pm trade size | −0.080 (−0.136 / −0.090) | mixed | **−0.062** (−0.072 / −0.068) | low better |
+| pm pos | −0.054 | low better | −0.021 | low better |
+| pm trend | −0.038 | low better (fading into the open) | **−0.050** (−0.078 / −0.040) | low better (falling into it) |
+| pm retail | +0.032 | low better ⚠ (contradicts ρ) | +0.053 (+0.037 / +0.059) | high better |
+| pm inten | +0.003 | mixed | −0.004 | mixed |
+| log dv60 | −0.019 | mixed | −0.019 | mixed |
+
+- **U0930: two independent activity features survive rvol, |gap| and price, in both eras: the premarket volatility and the
+  premarket rate** (≈ +0.12–0.13 each; they correlate +0.16 with each other). Next tier: a smaller trade size, and fading into
+  the open (pm pos / trend). Intensity and dv60 add nothing.
+- **D0930 is weaker throughout** (|ρ| ≤ 0.06): falling into the open, small trades, high retail share, then activity.
+- ⏭ A combined score (rank features, fit on 2016–20, tested on 2021–26 and on the held-out 09-05 … 12-23).
+
+## GH-29 — the four books re-run to 2026-12-23: the held-out window (2026-12-24, user: "re-run the four books on current data")
+
+Data extended: the trade tapes 12-07 … 12-23 downloaded, their 1 s bars built, the daily v2 to 12-23, the census rebuilt to
+12-23 (`data/equity/gapfader/census_1223/`; over 2016 … 09-04 it matches the old one to ≤ 0.02 % of rows), events / features
+rebuilt (47,747 events; the pre-12-24 tables in `data/equity/gaphv/pre_1224/`; `gaphv_events.py` reads `GAPHV_CENSUS`). Held to
+the official close, gross (n · mean · PF):
+
+| book | 2016-08 … 2020 | 2021 … 2026-09-04 | HELD OUT 09-05 … 12-23 |
+|---|---|---|---|
+| U0930 (gap ≥ +2 %, rvol ≥ 0.5) | 3,090 · +2.11 % · 1.61 | 8,726 · +1.63 % · 1.37 | 405 · +3.14 % · **1.92** |
+| … rvol ≥ 1 | 1,888 · +2.77 % · 1.78 | 5,855 · +2.11 % · 1.44 | 270 · +3.55 % · 1.97 |
+| … rvol ≥ 2 | 1,098 · +3.01 % · 1.78 | 3,968 · +2.70 % · 1.52 | 202 · +4.45 % · **2.21** |
+| D0930 (gap ≤ −2 %, rvol ≥ 0.25) | 3,577 · +0.94 % · 1.37 | 9,608 · +0.85 % · 1.24 | 564 · +1.56 % · 1.47 |
+| … rvol ≥ 0.5 | 2,062 · +1.06 % · 1.41 | 5,225 · +1.17 % · 1.30 | 308 · +1.30 % · 1.34 |
+| … rvol ≥ 1 | 1,106 · +1.31 % · 1.49 | 2,750 · +1.45 % · 1.34 | 172 · +2.25 % · **1.65** |
+| U1000 (gap ≥ +4 %, rvol30 ≥ 1) | 8,512 · +0.00 % · 1.00 | 14,303 · +0.27 % · 1.08 | 493 · +1.31 % · 1.46 |
+| D1000 (gap ≤ −4 %, rvol30 ≥ 1) | 6,316 · +0.45 % · 1.22 | 9,951 · +0.40 % · 1.14 | 375 · +0.29 % · 1.09 |
+
+The held-out window is better than the development years for three of four; the GH-27 ordering (higher rvol, higher PF) holds
+in it. By month (U0930 / D0930 PF): 09 1.95 / 1.84 · 10 2.67 / 1.28 · 11 **0.92** / 1.40 · 12 2.11 / 1.56.
+
+## GH-30 — a COMBINED SCORE for the opening shorts, fit on 2016–20 (2026-12-24, user: "build the combined score")
+
+`scripts/equity/gaphv_open_score.py` → `data/equity/gaphv/open_score.md` (+ `open_score_model.json`): OLS of the short's open → close
+return (clipped 1/99 %) on six features clipped and standardized on 2016–20 — log rvol, log pm volat, pm rate, log pm trade
+size, pm pos, log price (control); quintiles cut on 2016–20's scores; vs the rvol-only model.
+
+**U0930** — coefficients (% per 1 s.d., t): rvol +1.10 (4.5) · pm volat **+1.14 (3.4)** · pm rate **+0.95 (3.8)** · pos −0.77 (−3.2) ·
+trade size −0.10 (−0.3) · price −0.34 (−0.9).
+
+| PF by quintile | fit 2016–20 | test 2021 … 09-04 | held out |
+|---|---|---|---|
+| rvol only Q1 / Q3 / Q5 | 1.35 / 1.76 / 1.94 | 1.13 / 1.17 / 1.58 | 1.84 / 0.98 / 2.40 |
+| **combined Q1 / Q2 / Q3 / Q4 / Q5** | 0.87 / 1.04 / 1.56 / 1.89 / 2.10 | **0.93 / 1.04 / 1.05 / 1.35 / 1.64** | 2.92 (54) / 1.57 / 1.70 / 1.37 / 2.24 |
+| Spearman(score, r): rvol only / combined | +0.085 / +0.299 | +0.146 / **+0.227** | +0.181 / +0.219 |
+
+**D0930** — rvol +0.34 (2.3) · pm volat **+0.69 (3.8)** · rate +0.27 (1.8) · trade size **−0.46 (−2.6)** · pos −0.33 (−2.2) · price −0.35 (−1.7).
+
+| PF by quintile | fit | test | held out |
+|---|---|---|---|
+| combined Q1 … Q5 | 1.00 / 1.03 / 1.11 / 1.54 / 1.73 | **0.80 / 1.07 / 1.16 / 1.12 / 1.36** | 0.82 / 0.95 / 1.90 / 1.00 / 1.78 |
+| Spearman: rvol only / combined | +0.022 / +0.129 | +0.061 / **+0.095** | −0.019 / +0.091 |
+
+- Out of sample the combined score beats rvol alone on both sides (U0930 ρ 0.146 → 0.227; D0930 0.061 → 0.095): the bottom
+  two quintiles are break-even or losing in 2021–26 on both, the top one PF 1.64 / 1.36.
+- The scores drift up: 2021–26 puts 35 % (U) / 46 % (D) of its trades in 2016–20's top quintile (more premarket activity).
+- Held out (405 / 557 trades) the U0930 ordering is noisy (Q1 2.92 on 54 trades); D0930's keeps its shape (Q1–Q2 < 1, Q5 1.78).
+
+## GH-31 — the 4-feature score on the PRODUCTION exits: gate vs sizing (2026-12-24, user: "Drop the premarket price and trade size and go with the proposed 3 steps")
+
+The exit chain rebuilt on the extended events (path, vwap30, stops, volstop6, stops0930; the old tables in `pre_1224/`);
+`scripts/equity/gaphv_open_prod.py` = GH-24's ruling per trade (the one vol-stop EWMA off · 700 · 500 · 350; out 15:30; U0930 +
+V30 · BAR from 11:00, D0930 + M2 · BRK from 13:00) — reproduces GH-24 on the old window (U0930 Σ 23,648 % vs 23,637, PF 1.62,
+worst −128 %; D0930 11,602 vs 11,563, PF 1.30, worst −113 %). `scripts/equity/gaphv_open_rule.py` → `data/equity/gaphv/open_rule.md`
+(+ `open_rule_model.json`): OLS on the production return, 4 features (log rvol, log pm volat, pm rate, pm pos), fit 2016–20.
+Account: 1 unit = 15 %, ≤ 10 units a day, simple sums, gross — a RELATIVE measure (no fees, borrow, other systems or short scale).
+
+**U0930** — rvol +0.81 (t 4.1) · pm volat **+1.32 (6.7)** · rate +0.83 (4.1) · pos −0.72 (−3.8); Spearman fit / test / held out
++0.255 / +0.178 / +0.129. Predicted < 1 %: PF 0.94–0.98 in the test years.
+
+| rule (trades/yr · PF · per-unit mean % · acct %/yr · worst day %) | fit 2016–20 | test 2021 … 09-04 | held out |
+|---|---|---|---|
+| every trade | 700 · 1.99 · +2.53 · +252 · −16.8 | 1,532 · 1.53 · +1.83 · +361 · −27.4 | 1,350 · 1.48 · +1.67 · +321 · −10.3 |
+| gate pred ≥ 1 % | 544 · 2.13 · +3.25 · +257 · −16.8 | 1,343 · 1.57 · +2.09 · +375 · −26.6 | 1,123 · 1.48 · +1.85 · +305 · −10.8 |
+| **gate pred ≥ 2 %** | 427 · 2.31 · +3.96 · +248 · −16.8 | 1,133 · **1.64 · +2.44** · +381 · −24.9 | 957 · 1.52 · +2.07 · +299 · −10.7 |
+| size pred / mean, 0 … 2 | 632 · 2.22 · +3.85 · +358 · −24.4 | 1,445 · 1.66 · +2.59 · +567 · **−51.3** | 1,263 · 1.57 · +2.22 · +461 · −17.7 |
+
+**D0930** — rvol +0.25 (1.8) · pm volat **+0.76 (5.7)** · rate +0.15 (1.1) · pos −0.34 (−2.5); Spearman +0.100 / +0.059 / +0.041 — weak.
+
+| rule | fit | test | held out |
+|---|---|---|---|
+| every trade | 810 · 1.35 · +0.82 · +102 · −13.1 | 1,680 · 1.30 · +0.93 · +217 · −25.0 | 1,857 · 1.43 · +1.32 · +377 · −12.3 |
+| gate pred ≥ 1 % | 364 · 1.47 · +1.49 · +82 · −12.0 | 952 · 1.34 · +1.28 · +185 · −24.5 | 1,143 · 1.52 · +1.78 · +306 · −10.2 |
+| size pred / mean, 0 … 2 | 663 · 1.47 · +1.40 · +176 · −20.7 | 1,522 · 1.34 · +1.23 · +323 · −32.4 | 1,740 · 1.47 · +1.58 · +601 · −13.7 |
+
+- **U0930: the gate at a predicted +2 % is the robust choice** — PF and per-unit mean up in all three windows, account return
+  flat (fewer trades fill the day cap less), worst day no worse. Sizing adds account return but doubles the worst day
+  (−27 → −51 %): the high scores cluster on the same wild days.
+- **D0930: the score is weak** (ρ 0.04–0.06 out of sample); a 1 % gate lifts PF a little and costs account return.
+- The production exits help U0930 in the fit and test years (held to the close PF 1.61 / 1.37 → 1.99 / 1.53) but not in the
+  held-out window (1.92 → 1.48).
+
+## GH-32 — does the gap size matter? (2026-12-24, user: "does the gap % not matter? It seems weird that a stock being up 100% vs 20% at the open shouldn't matter")
+
+`scripts/equity/gaphv_open_gap.py` → `data/equity/gaphv/open_gap.md`, production exits (gaphv_open_prod.py).
+
+- **On its own the gap looks like it matters, but it rides on activity.** U0930 PF by |gap|, 2021 … 09-04: 2–5 % 1.53 · 5–10 %
+  1.59 · 10–20 % 1.52 · 20–35 % 1.51 · 35–60 % 1.24 · 60–100 % 1.61 · ≥ 100 % 3.03 — and the median rvol climbs 1.0 → 18.6, the
+  median pm volat 29 → 68 bp along the same rows.
+- **Added to the 4-feature score:** fit 2016–20 log|gap| +0.62 % per s.d. (t +2.8), but over the whole development window +0.08
+  (t +0.6) — its information is already in rvol, pm volat and the rate. D0930: t −1.3 / +1.1.
+- **Where it DOES matter is the interaction: a huge gap with LOW activity is a squeeze.** U0930 inside the score's terciles: ≥ 100 %
+  gaps low / mid / high score PF **0.20** (40) / 0.93 (15) / **2.34** (179); 35–100 % 1.06 / 1.28 / 1.72. By rvol: ≥ 100 % at rvol 1–3
+  PF 0.37 (15), at 3–10 2.79, ≥ 10 2.35; 35–100 % at rvol 0.5–1 0.95. (GH-27's corner: a 20 %+ gap-up at mid rvol loses.)
+  The pred ≥ 2 % gate removes those (their score is low).
+- D0930: big gap-downs on huge volume bounce (35–100 % at rvol 3–10 PF 0.98, ≥ 10 1.15; at rvol < 3 1.66–1.70).
+
+## GH-33 — U0930's gate raised to +3 %; D0930 by rvol floor (2026-12-24, user: "Should we maybe raise the floor on the 2% gate?" … "Go with 3% and recheck D0930 at rvol ≥ 1")
+
+**U0930's predicted-return gate** (GH-31's model; test 2021 … 09-04 trades/yr · PF · per trade · acct %/yr; held-out PF): none 1,532 ·
+1.53 · +1.83 · +361; 1.48 · +2 % 1,133 · 1.64 · +2.44 · +381; 1.52 · +2.5 % 1,002 · 1.69 · +2.69 · +378; 1.64 · **+3 % 848 · 1.76 ·
++3.03 · +369; 1.59** · +3.5 % 709 · 1.79 · +3.28 · +339 · +4 % 582 · 1.83 · +3.57 · +308 · +5 % 391 · 1.83 · +3.97 · +233. The day cap
+(10 units) binds up to ~+3 %, so the gate trades marginal trades for better ones at no cost in total; above +3.5 % the total
+falls. Worst day −24.9 % at every gate. → **Decision (user): U0930 gate = predicted production return ≥ +3 %.**
+
+⚠ **The features' windows:** pm volat and pm rate over [08:55, 09:25), pm pos on the [04:00, 09:25) range — but rvol_pm = the
+premarket shares to **09:29:59** (census pm_vol), past an order placed before the 09:28 MOO cutoff. ⏭ Recompute rvol to 09:25
+before the Oms build.
+
+**D0930 by rvol floor** (production exits; trades/yr · PF (w/o top 3) · per trade · acct %/yr · worst day):
+
+| rule | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| rvol ≥ 0.25 (now) | 810 · 1.35 (1.33) · +0.82 · +102 · −13.1 | 1,680 · 1.30 (1.29) · +0.93 · +217 · −25.0 | 1,857 · 1.43 (1.35) · +1.32 · +377 · −12.3 |
+| rvol ≥ 0.5 | 468 · 1.36 · +0.88 | 916 · 1.35 · +1.19 · +161 | 1,020 · 1.32 (1.21) · +1.13 |
+| **rvol ≥ 1** | 251 · 1.41 (1.35) · +1.04 · +39 | 482 · **1.37 (1.35) · +1.41** · +101 · −24.1 | 573 · 1.46 (1.25) · +1.57 · −4.5 |
+| rvol ≥ 2 | 118 · 1.55 · +1.45 | 239 · 1.38 · +1.58 | 347 · 1.27 (0.97) · +1.03 |
+| rvol ≥ 1 + pm volat ≥ median | 101 · 1.59 · +2.34 | 285 · 1.36 · +1.59 | 440 · 1.51 (1.25) · +1.84 |
+| score pred ≥ 1 % | 364 · 1.47 · +1.49 · +82 | 952 · 1.34 (1.33) · +1.28 · +185 | 1,143 · 1.52 (1.41) · +1.78 · +305 |
+
+D0930's edge is broad and thin: PF 1.30–1.45 whatever the filter; rvol ≥ 1 adds ~+0.5 % a trade over 0.25 at half the trades;
+higher floors don't lift the test PF and thin the held-out window to its top trades. The score gate matches rvol ≥ 1's PF with
+twice the trades.
+
+## GH-34 — a WIDER premarket window for pm volat / pm rate? No (2026-12-24, user: "Would calculating the premarket volatility or rate in a wider window help?")
+
+`scripts/equity/gaphv_pm_windows.py` (build → `data/equity/gaphv/pm_windows.parquet`; report → `data/equity/gaphv/pm_windows.md`):
+both features over [start, 09:25) for start 04:00 … 08:55, on the production returns.
+
+| U0930 window | volat partial ρ fit / test / held out | rate partial ρ | model Spearman fit / test / held out | +3 % gate PF test / held out |
+|---|---|---|---|---|
+| 04:00–09:25 | +0.225 / +0.057 / +0.055 | +0.133 / +0.076 / +0.024 | +0.268 / +0.162 / +0.130 | 1.68 / 1.45 |
+| 07:00–09:25 | +0.222 / +0.067 / +0.061 | +0.133 / +0.084 / +0.047 | +0.264 / +0.164 / +0.131 | 1.74 / 1.49 |
+| 08:00–09:25 | +0.217 / +0.077 / +0.061 | +0.135 / +0.092 / +0.044 | +0.261 / +0.170 / +0.125 | 1.72 / 1.51 |
+| 08:25–09:25 | +0.215 / +0.083 / +0.076 | +0.134 / +0.099 / +0.048 | +0.256 / +0.176 / +0.132 | 1.77 / 1.52 |
+| **08:55–09:25 (GH-2)** | +0.220 / +0.084 / +0.057 | +0.147 / **+0.108** / +0.054 | +0.255 / **+0.178** / +0.129 | 1.76 / **1.59** |
+
+The wider windows fit 2016–20 a little better (model ρ 0.268 vs 0.255) and do WORSE out of sample (test 0.162 vs 0.178): the last
+half hour before the decision carries the information; the early premarket is noise. D0930: no window differs (model test ρ
+0.059–0.064). → keep [08:55, 09:25).
+
+## GH-35 — D0930 by the gap (2026-12-24, user: "It feels weird that nothing we try seems to be moving the needle. What about the gap %?")
+
+`scripts/equity/gaphv_d0930_gap.py` → `data/equity/gaphv/d0930_gap.md` (production exits; trades/yr · PF (w/o top 3) · per trade %;
+windows 2016–20 / 2021–23 / 2024 … 09-04 / held out).
+
+- By |gap| band the PF is a 1.1–1.7 jumble in every window (no band is good in all four; 2–3 % is the weakest: 1.25 / 1.06 / 1.23 /
+  0.87); the per-trade mean does climb with the gap (2–5 %: +0.2–0.7 %; 10–15 %: +1.0–1.5 %; 50–100 %: +2.8–2.9 %).
+- Floors: **gap ≤ −10 %** 1.35 (1.32) · +1.08 / 1.35 · +1.23 / 1.43 · +1.53 / **1.57 · +2.02** (368–763 a year) vs now 1.35 · +0.81 /
+  1.26 · +0.79 / 1.32 · +1.02 / 1.42 · +1.28; **rvol ≥ 1** 1.41 · +1.04 / 1.38 · +1.32 / 1.36 · +1.46 / 1.46 · +1.57. Both together:
+  1.48 / 1.42 / 1.37 / 1.39 (w/o top 3 held out 1.02) — NOT additive: the gap and rvol are substitutes (each ≈ +0.4 % a trade, PF
+  ~1.3 → ~1.4).
+- Gap × rvol: the 35–100 % gap-downs on rvol ≥ 2 bounce (PF 1.06 / 1.15), on rvol < 2 they fall (1.30–2.32).
+- → D0930's ceiling from the premarket tape is ~PF 1.4. Its edge is a broad drift with no premarket marker of WHICH gap-down keeps
+  falling — the next lever is the NEWS behind the gap (an offering, a guidance cut, an earnings miss vs a sector move), not the tape.
+
+## GH-36 — the opening shorts by the NEWS behind the gap (2026-12-24, user: "we should look at the news … We also have to look into that for U0930")
+
+`scripts/equity/gaphv_open_news.py` → `data/equity/gaphv/open_news.md` (+ `open_news.parquet`): every U0930 / D0930 trade 2023-09-08
+… 2026-11-27 tagged by the ticker's releases from the previous session's 16:00 to 09:25 (NewsWare to 2025-11-21, then Benzinga;
+small + liquid files; the Haiku 5.5 event types and the earnings pass's guidance); one category per trade by priority. Production
+exits. n · PF (w/o top 3) · per trade %; ~42 % of the trades have a release.
+
+| news | U0930 | U0930 +3 % gate | D0930 | D0930 rvol ≥ 1 |
+|---|---|---|---|---|
+| offering | 209 · 1.25 (1.12) · +1.20 (NW 1.67 / Bz 0.69) | 138 · 1.59 | 634 · 1.40 (1.34) · +0.88 (NW 1.14 / Bz 2.04) | 208 · 1.17 |
+| guidance lowered | (2) | | 95 · 1.01 (0.83) · +0.05 | 13 · **0.24** |
+| guidance raised | 24 · **0.61** (0.25) · −2.07 | 12 · 0.26 | 46 · 1.08 (0.70) | |
+| earnings (other) | 323 · **1.04** (0.94) · +0.17 (Bz 0.84) | 147 · 1.33 | 778 · 1.15 (1.12) · +0.51 | 96 · **0.81** |
+| M&A | 290 · 2.84 (2.51) · +2.51 | 103 · 3.76 | 83 · 3.13 (2.41) · +4.71 | 35 · 3.10 |
+| FDA / clinical | 356 · 1.43 (1.36) · +1.81 | 229 · 1.55 | 304 · 1.24 (1.15) (NW 0.92 / Bz 2.19) | 169 · 0.98 |
+| business (contract, partnership, product) | 492 · **2.30 (2.20) · +4.22** | 354 · **2.82** | 154 · 1.93 (1.69) · +2.44 | 77 · 2.08 |
+| other release | 244 · 1.57 (1.44) · +2.44 | 145 · 2.12 | 248 · 1.11 (0.98) · +0.43 | 64 · 1.08 |
+| NO release | 2,711 · 1.41 (1.39) · +1.47 | 1,403 · 1.62 | 3,168 · 1.33 (1.31) · +1.09 | 936 · 1.51 |
+
+M&A by kind: U0930 the company is **being acquired** 166 · 1.11 (**0.55**) · +0.09 (median gap +25 %: pinned to the deal) · it acquires
+102 · 2.96 (2.55) · +4.61 · merger / SPAC 22 · 11.39; D0930 acquires 41 · 2.90, being acquired 22 · 5.12 (1.21), merger 20 · 2.73.
+
+**Without the earnings gaps** (earnings, guidance raised / lowered): U0930 1.49 → 1.54 (both eras up: 1.52 → 1.55, 1.44 → 1.51); +3 %
+gate 1.79 → 1.84 (1.89 → 1.95 / 1.62 → 1.65). D0930 1.32 → 1.35 (1.25 → 1.26 / 1.45 → 1.54); **rvol ≥ 1 + no earnings 1.34 → 1.41**
+(1.22 → 1.26 / 1.56 → 1.68).
+
+- **Earnings gaps don't fade or follow** on either side (U0930 PF 1.04, guidance raised 0.61; D0930 1.15, and at rvol ≥ 1 0.81 /
+  guidance lowered 0.24) — the stock is re-rated, not over-extended. Dropping them is the D0930 lever the tape never found.
+- **The PR-hype gap-up is the best short** (business news 2.30, +4.2 % a trade, both eras; at the +3 % gate 2.82); an acquirer's
+  gap-up fades too (2.96). A deal TARGET's gap-up does not (pinned to the deal price: w/o top 3 0.55).
+
+## GH-37 — D0930 down to rvol 0.1, and without the earnings gaps (2026-12-24, user: "We'll filter out the earnings gaps … What would we get on rvol >= 0.1? … at around a 0.3 pf1 we'd need around 33 of these trades per day to saturate the system")
+
+The events and the exit chain REBUILT with D0930's floor at rvol 0.1 (`GAPHV_D0930_RVOL=0.1`; events.parquet's `d0930` now = gap ≤ −2 %
+& rvol ≥ 0.1 — filter rvpm ≥ 0.25 for the old book). `scripts/equity/gaphv_d0930_lowrvol.py` → `data/equity/gaphv/d0930_lowrvol.md`:
+production exits; earnings = an Item 2.02 8-K in (D−1 16:00, D 09:25] (the whole history; 17 % of D0930). Units = the band's PF − 1 on
+2016–20 (L2 sizes a signal by its PF − 1, so a thin edge takes a small unit — the day cap does not bind on these).
+
+| rvol (no earnings) | 2016–20 trades/yr · PF · mean | 2021 … 09-04 | held out | units | units × Σr /yr (2021 …) |
+|---|---|---|---|---|---|
+| 0.1–0.15 | 328 · 1.15 · +0.31 | 841 · **1.01** · +0.02 | 1,017 · 1.62 · +1.18 | 0.15 | +3 |
+| 0.15–0.25 | 313 · 1.14 · +0.32 | 717 · 1.10 · +0.25 | 890 · 1.26 · +0.67 | 0.14 | +26 |
+| 0.25–0.5 | 274 · 1.26 · +0.62 | 627 · 1.22 · +0.61 | 733 · 1.53 · +1.31 | 0.26 | +100 |
+| 0.5–1 | 176 · 1.33 · +0.75 | 371 · 1.33 · +0.99 | 420 · 1.15 · +0.57 | 0.33 | +124 |
+| 1–2 | 114 · 1.18 · +0.47 | 217 · 1.37 · +1.23 | 210 · 2.08 · +2.65 | 0.18 | +49 |
+| ≥ 2 | 109 · 1.53 · +1.43 | 226 · 1.41 · +1.67 | 343 · 1.27 (w/o top 3 0.97) · +1.05 | 0.53 | +200 |
+
+Floors (no earnings; PF 2016–20 / 2021 … / held out): 0.1 1.24 / 1.19 / 1.41 · **0.25 1.31 / 1.31 / 1.40** · 0.5 1.35 / 1.37 / 1.34 · 1 1.36 / 1.39 / 1.50.
+Earnings out, floor 0.25: 2021 … PF 1.29 → 1.31, per trade +0.91 → +0.97 %.
+
+- **rvol 0.1–0.25 is break-even** in 2021–26 (PF 1.01–1.10, +0.02–0.25 % gross a trade): sized by its PF − 1 it adds ~+29 a year to
+  ~+473 for the ≥ 0.25 bands (6 %) on twice the trades — before fees and the spread. → the floor stays at 0.25.
+- From 0.25 up the bands are ~PF 1.2–1.4 with no clean slope (PF − 1 0.26 / 0.33 / 0.18 / 0.53): a flat PF − 1 ≈ 0.3 fits them.
+
+## GH-38 — D0930's premarket features, quintile by quintile (2026-12-24, user: "What about the premarket rate and volatility features in this system?")
+
+`scripts/equity/gaphv_d0930_feats.py` → `data/equity/gaphv/d0930_feats.md`: D0930 at rvol ≥ 0.25 without the earnings gaps (11,661 trades),
+production exits, quintiles cut on 2016–20 (PF 2016–20 / 2021 … 09-04 / held out; mean %).
+
+- **pm volat:** Q1 (< 11 bp) 0.88 / 1.19 / 0.99 (−0.12 / +0.25 / −0.01 %) … Q5 1.57 / 1.40 / 1.44 (+2.17 / +1.56 / +1.49 %) — the quietest fifth
+  doesn't follow through; the rest is a gentle slope.
+- **pm rate:** Q1 → Q5 1.07 → 1.44 and 1.12 → 1.44 in the development years but REVERSED held out (Q1 1.90, Q5 0.82) — not stable.
+- **pm trend (the last premarket price vs the premarket VWAP): Q1 (≤ −2.6 %, still falling into the open) 2.04 / 1.48 / 1.67 (+2.99 /
+  +1.84 / +2.37 %)** — the best fifth in all three windows (GH-2's D0930 finding, confirmed out of sample); Q2–Q5 ≈ 1.0–1.3.
+- Volat × rate: both below the 2016–20 medians 0.90 / 1.14 / 0.78.
+
+| rule (trades/yr · PF · per unit % · units × Σr /yr) | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| every trade | 673 · 1.31 · +0.76 · +512 | 1,442 · 1.31 · +0.97 · +1,396 | 1,707 · 1.40 · +1.24 · +2,116 |
+| skip pm volat Q1 | 536 · 1.35 · +0.99 · +529 | 1,295 · 1.32 · +1.07 · +1,388 | 1,587 · 1.43 · +1.36 · +2,162 |
+| skip volat low & rate low | 511 · 1.38 · +1.05 · +536 | 1,205 · 1.33 · +1.11 · +1,333 | 1,503 · 1.48 · +1.49 · +2,238 |
+| **skip volat Q1 + 2 units when pm trend Q1** | 536 · 1.49 · +1.39 · +929 | 1,295 · **1.37 · +1.26** · +2,124 | 1,587 · **1.50 · +1.63** · +3,428 |
+
+→ For D0930 the lever is the TREND into the open, not the activity level: skip the quietest fifth (costs nothing), tilt up the ones
+still falling into the open.
+
+## GH-39 — the premarket trend as an OLS SLOPE (2026-12-24, user: "What about if we used the OLS slope instead?")
+
+`scripts/equity/gaphv_pm_slope.py` (build → `pm_slope.parquet`; report → `data/equity/gaphv/pm_slope.md`): ln(minute VWAP) on the minute over
+[start, 09:25), start 04:00 / 08:00 / 08:55 — the slope (%/h) and its t-statistic; vs pm_trend (last / premarket VWAP − 1). Production exits;
+partial rank ρ with r controlling for log rvol and log pm volat; PF of the low / high quintile (cut on 2016–20); 2016–20 / 2021 … 09-04 / held out.
+
+| feature | D0930 (rvol ≥ 0.25, no earnings): ρ · Q1 PF | U0930: ρ · Q1 PF | ρ with pm_trend (D / U) |
+|---|---|---|---|
+| **pm_trend** | **−0.064 / −0.028 / −0.030 · 2.04 / 1.49 / 1.70** | −0.066 / −0.038 / −0.006 · 2.77 / 1.88 / 1.67 | 1 |
+| slope 04:00 | −0.027 / −0.011 / −0.051 · 1.53 / 1.49 / 2.36 | **−0.060 / −0.031 / −0.046 · 3.07 / 1.95 / 2.13** | +0.45 / +0.38 |
+| t-slope 04:00 | −0.020 / −0.011 / +0.004 · 1.36 / 1.38 / 1.46 | −0.077 / −0.030 / −0.051 · 2.79 / 1.65 / 1.60 | |
+| slope 08:00 | −0.023 / −0.014 / −0.018 · 1.60 / **1.65 / 1.51** | −0.070 / −0.009 / +0.023 · 2.58 / 1.82 / 1.83 | +0.62 / +0.59 |
+| slope 08:55 | −0.039 / −0.017 / +0.002 · 1.85 / 1.59 / 1.20 | −0.011 / +0.003 / +0.003 · 2.27 / 1.63 / 1.10 | |
+
+- **D0930: pm_trend stays the best** (the strongest ρ in the fit and test years); the 08:00 slope's falling fifth is steadier across the three
+  windows (1.51–1.65) but its ρ is about half. The t-statistic adds nothing over the plain slope.
+- **U0930: the whole-premarket slope (04:00) is as good as pm_trend or better, and steadier held out** (ρ −0.046 vs −0.006) — and neither
+  is in U0930's score (it has pm pos). ⏭ test the 04:00 slope in U0930's model.
+- The slopes correlate only +0.4–0.6 with pm_trend: related, not the same.
+
+## GH-40 — the 04:00 slope in U0930's score: no gain (2026-12-24, user: "Test the 04:00 slope in U0930's score")
+
+`scripts/equity/gaphv_u0930_slope.py` → `data/equity/gaphv/u0930_slope.md` (12,176 trades with every feature; fit 2016–20).
+
+| model | the trend term (t) | Spearman fit / test / held out | +3 % gate PF · per trade: test / held out |
+|---|---|---|---|
+| **GH-31: rvol, volat, rate, pos** | pos −0.74 (−3.9) | +0.256 / +0.178 / +0.128 | 1.75 · +3.02 / 1.59 · +2.35 |
+| pos → slope | slope −0.62 (−3.2) | +0.248 / +0.173 / +0.133 | 1.72 · +2.97 / 1.54 · +2.20 |
+| + slope | pos −0.58 (−2.6), slope −0.31 (−1.3) | +0.255 / +0.180 / +0.131 | 1.75 · +3.01 / 1.66 · +2.53 |
+| pos → trend | trend −0.63 (−3.3) | +0.252 / +0.173 / +0.127 | 1.76 · +3.08 / 1.49 · +2.00 |
+| + slope + trend | pos −0.45, slope −0.28, trend −0.21 (all \|t\| < 2) | +0.255 / +0.179 / +0.130 | 1.78 · +3.08 / 1.58 · +2.32 |
+
+Next to pm pos the slope is insignificant (t −1.3) and the out-of-sample Spearman moves by ≤ 0.002: pos, the trend and the slope carry the
+same information for U0930. → U0930 keeps GH-31's four features.
+
+## GH-41 — the premarket VOLUME slope: nothing (2026-12-24, user: "Let's also test the OLS slope of log volume")
+
+`scripts/equity/gaphv_pm_vslope.py` (build → `pm_vslope.parquet`; report → `data/equity/gaphv/pm_vslope.md`): OLS of ln(1 + the minute's
+shares) on the minute over [start, 09:25), every minute (zeros included), start 04:00 / 08:00 / 08:55; slope and t. Partial rank ρ with r
+(controls log rvol, log pm volat), 2016–20 / 2021 … 09-04 / held out:
+
+- D0930: |ρ| ≤ 0.03 in the development years for every variant, and the sign flips between windows (04:00: +0.021 / −0.004 / +0.033;
+  08:00: −0.028 / +0.009 / −0.089).
+- U0930: the 08:00 slope −0.074 in 2016–20, then +0.001 / −0.003; the others ≤ 0.04 and sign-flipping.
+- In U0930's score every volume slope leaves the out-of-sample Spearman at +0.174 … +0.178 (vs +0.178) and the +3 % gate's PF at
+  1.73–1.77 / 1.53–1.61 (vs 1.76 / 1.59).
+
+Whether premarket volume is building or fading into the open carries no information beyond its LEVEL (rvol, the rate). → not used.
+
+**GH-41 addendum (user: "try filtering out the 0 volume minutes … by timestamps in the x axis")** — `vnz` / `tvnz`: the TRADED minutes only,
+ln(shares) on the minute's timestamp. Same verdict: D0930 partial ρ −0.021 … +0.021 in 2016–20 and 2021 … 09-04 for every window (the held
+out −0.04 … −0.10 is not in the development years); U0930 |ρ| ≤ 0.036, sign-flipping; added to U0930's score the test Spearman is
++0.173 … +0.178 (vs +0.177) and the +3 % gate 1.72–1.76 / 1.51–1.61 (vs 1.75 / 1.59). → not used either.
+
+## GH-42 — the BUSINESS-news gaps as a sizing tilt inside the final rules (2026-12-24, user: "move on to the business-news feature")
+
+`scripts/equity/gaphv_biznews.py` → `data/equity/gaphv/biznews.md`, 2023-09-08 … 2026-11-27 (the labelled news). Business = a contract /
+purchase order, partnership or product launch / milestone overnight (GH-36). The final rules: U0930 pred ≥ +3 %, no earnings gaps, no
+takeover target; D0930 rvol ≥ 0.25, no earnings gaps, pm volat ≥ its 2016–20 Q1 cut, 2 units when pm trend ≤ its Q1 cut.
+
+| | U0930: n · PF (w/o top 3) · mean % (NewsWare / Benzinga PF) | D0930 |
+|---|---|---|
+| business | 354 · **2.82** (2.68) · +5.65 (2.67 / 3.15) | 151 · 1.94 (1.69) · +2.48 (1.65 / 2.42) |
+| M&A: an acquirer | 70 · 3.46 (2.87) · +5.83 (2.52 / 6.37) | 40 · 2.88 (1.84) |
+| the rest | 1,959 · 1.68 (1.65) · +2.85 (1.84 / 1.42) | 3,974 · 1.34 (1.33) · +1.17 |
+
+- **U0930: independent of the score** — business beats the rest in every score third: low 1.89 vs 1.53, mid 2.94 vs 1.53, high 3.29 vs 2.01.
+- **D0930: only with the trend** — falling into the open business 2.70 vs 1.61; otherwise 1.28 vs 1.22.
+
+| tilt (PF · per unit % · acct %/yr · worst day %) | U0930 NewsWare era | U0930 Benzinga era | D0930 NewsWare | D0930 Benzinga |
+|---|---|---|---|---|
+| × 1 | 1.96 · +3.71 · +385 · −17.6 | 1.64 · +2.72 · +342 · −14.2 | 1.36 · +1.28 · +263 | 1.61 · +1.96 · +554 |
+| × 2 on business | 2.04 · +3.96 · +468 · −21.0 | 1.77 · +3.09 · +447 · −13.0 | 1.38 · +1.32 · +276 | 1.64 · +2.05 · +586 |
+| × 2 on business + acquirers | 2.05 · +3.98 · +481 · −21.0 | **1.82 · +3.21 · +477** · −13.0 | 1.39 · +1.36 · +282 | 1.66 · +2.11 · +606 |
+
+→ U0930: double units on a business-news or acquirer gap-up (PF and per-unit up in both eras; the worst day −17.6 → −21.0 % in one era,
+−14.2 → −13.0 in the other). D0930: the same tilt is a small gain in both eras (the effect is inside the falling-trend trades already
+doubled).
+
+## GH-43 — D0930's two books on consistency: FALLING into the open vs NOT (2026-12-24, user: "I generally like my pf1 to be above 0.5. How would the two books … compare on various consistency metrics like the sortino ratio and max drawdown?")
+
+`scripts/equity/gaphv_d0930_books.py` → `data/equity/gaphv/d0930_books.md`: D0930 (rvol ≥ 0.25, no earnings 8-K, pm volat ≥ 10.9 bp), split at
+pm trend ≤ −2.56 % (both cuts the 2016–20 20th pct); each book at its own PF − 1 on 2016–20 (falling **1.02**, not falling **0.12**); 1 unit =
+15 % of equity, ≤ 10 a day; the DAILY P&L (0 on flat days), gross. 2016-08 … 2026-12-23 ("all"):
+
+| | trades/yr | PF | %/yr | Sortino | Sharpe | max DD % | longest DD | Calmar | months up | weakest year PF |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **falling** | 286 | 1.59 | +93.7 | **4.22** | **2.46** | −43.0 | **125 d** | **2.18** | **82 %** | **1.31** |
+| not falling | 698 | 1.21 | +8.1 | 2.23 | 1.45 | −7.8 | 410 d | 1.04 | 58 % | 0.68 |
+| both | 984 | 1.34 | +101.8 | 4.53 | 2.62 | −44.5 | 125 d | 2.28 | 83 % | 1.01 |
+
+PF − 1 by year — falling: +0.31 (2021) … +1.57 (2019), never below 0.3; not falling: −0.32 (2016) … +0.34 (2019), never ≥ 0.5. Daily P&L
+correlation between the books +0.13. (The dollar drawdowns are this sizing's — the falling book runs ~1 unit a trade — relative only.)
+
+→ The not-falling book fails the PF − 1 ≥ 0.5 bar in every year, has half its months up and a 410-day drawdown; at its small PF − 1 units it
+adds ~+8 %/yr and lifts the combined Sortino 4.22 → 4.53 only through its low correlation. D0930 = the falling book.
+
+## GH-44 — inside D0930's FALLING book: volatility, rvol and the trend's depth (2026-12-24, user: "Let's use the post-2021 figure. Within the falling book, how do the rate and volatility features behave?" … "check volatility, rvol and trend depth together")
+
+**Units from now on: the post-2021 PF − 1** (user). "Falling" = pm trend = the last 1 s VWAP before 09:25 / the premarket VWAP (04:00–09:25) − 1
+≤ −2.56 % — SIGNED (the price below the volume-weighted premarket average), not an absolute distance.
+
+`scripts/equity/gaphv_d0930_falling.py` → `data/equity/gaphv/d0930_falling.md`: the falling book (2,962 trades; PF − 1 2016–20 / 2021 … 09-04 /
+held out +1.02 / **+0.49** / +0.70 — below the 0.5 bar since 2021), thirds cut on its own 2016–20 values. PF − 1 by third, 2021 … 09-04:
+pm volat low / mid / high (> 57 bp) +0.33 / +0.30 / **+0.85**; rvol (> 1.35) +0.35 / +0.43 / **+0.64**; the trend's depth (≤ −5.8 %) **+0.79** /
++0.31 / +0.30; pm rate +0.38 / +0.65 / +0.49 (inconsistent, held out high −0.26 on 29).
+
+**Together** — nearly independent (Spearman volat~rvol +0.06, volat~trend −0.35, rvol~trend −0.31); each condition = its top third on 2016–20:
+
+| conditions met | PF − 1: 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| 0 | 211 · +0.37 | 771 · **+0.11** | 42 · −0.03 |
+| 1 | 202 · +1.45 | 772 · +0.53 | 51 · +2.37 |
+| 2 | 133 · +0.98 | 476 · +0.77 | 42 · +1.36 |
+| 3 | 39 · +1.83 | 204 · +0.98 | 19 · −0.47 |
+
+| rule | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| the whole falling book | 585 · +1.02 | 2,223 · +0.49 | 154 · +0.70 |
+| **any one of the three** | 374 · +1.30 | 1,452 · **+0.68** | 112 · **+1.05** |
+| two of three | 172 · +1.20 | 680 · +0.83 | 61 · +0.38 |
+| high volat OR deep trend | 285 · +1.26 | 1,137 · +0.74 | 93 · +0.79 |
+
+A linear score of the three inside the falling book is weak (t +2.3 / +1.5 / −0.3; out-of-sample Spearman +0.057 / +0.048): the effects are
+thresholds, not slopes. → **D0930 = the falling book with at least one of: pm volat > 57 bp, rvol > 1.35, pm trend ≤ −5.8 %** — the
+zero-condition third (PF − 1 +0.11 since 2021) out; 65 % of the falling book kept; PF − 1 ≈ 0.68 (post-2021) for its units.
+
+## ⭐ GH-45 — THE OPENING SHORTS' RULES, decided 2026-12-24 (user)
+
+Both: short at the official open (the 09:28 MOO), production exits (GH-24: one vol-stop EWMA from 09:30 off · 700 · 500 · 350 bp; out at 15:30;
+U0930 + V30 · BAR from 11:00, D0930 + M2 · BRK from 13:00); **no EARNINGS gaps** (earnings results / guidance in the releases from the previous
+16:00 to 09:25 — live: the news pipeline's event type + guidance; research: also the Item 2.02 8-K); units = PF − 1 (L2), **× 2 on a
+BUSINESS-news gap** (a contract / purchase order, partnership, product launch / milestone) **or an acquirer's** (GH-42).
+
+| | U0930 | D0930 |
+|---|---|---|
+| the gap | ≥ +2 %, rvol_pm ≥ 0.5 | ≤ −2 %, rvol_pm ≥ 0.25 |
+| the rule | GH-31's score ≥ **+3 %** (log rvol, log pm volat, pm rate, pm pos; fit 2016–20, `open_rule_model.json`) | FALLING: pm trend ≤ −2.56 %, pm volat ≥ 10.9 bp, and at least ONE of pm volat > 57 bp · rvol > 1.35 · pm trend ≤ −5.8 % (GH-44) |
+| also out | a takeover TARGET's gap-up (GH-36) | — |
+| PF − 1 (2021 … 09-04) | ≈ 0.76 (the +3 % gate; GH-33) | ≈ 0.68 |
+| features rejected | trade size, price, a wider window (GH-34), the price slope (GH-40), the volume slope (GH-41), the gap (GH-32) | the pm rate (GH-38/44), the not-falling book (GH-43) |
+
+⏭ Before the Oms build: rvol_pm to the DECISION time (now to 09:29:59; GH-33's note); the daily P&L correlation with the other books.

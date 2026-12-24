@@ -27,6 +27,8 @@ from multiprocessing import Pool
 
 BARS = 'data/intraday_1s_slim'
 OUT = 'data/equity/gaphv'
+# 2026-12-24 (the re-run to 12-23): the census to read — GAPHV_CENSUS overrides (data/equity/gapfader/census_1223/census.parquet)
+CENSUS = os.environ.get('GAPHV_CENSUS', 'data/equity/gapfader/census.parquet')
 O, T10, T1030, CLOSE = 34200, 36000, 37800, 57600
 MARKS = {'m1030': 37800, 'm1100': 39600, 'm1200': 43200, 'm1300': 46800, 'm1400': 50400, 'm1500': 54000, 'm1530': 55800}
 MIN_DV = 5000.0
@@ -34,7 +36,7 @@ MIN_DV = 5000.0
 def events():
     con = duckdb.connect(); con.execute("SET memory_limit='3GB'"); con.execute("SET threads=4")
     con.execute("""CREATE TEMP TABLE c AS SELECT ticker, CAST(date AS DATE) d, gap, open, close, pm_vol, vol_30m
-                   FROM 'data/equity/gapfader/census.parquet' WHERE open >= 1 AND NOT early_close AND close IS NOT NULL""")
+                   FROM '""" + CENSUS + """' WHERE open >= 1 AND NOT early_close AND close IS NOT NULL""")
     con.execute("""CREATE TEMP TABLE s AS SELECT ticker, date d, volume / n AS vn, close * volume AS dv, n,
                    row_number() OVER (PARTITION BY ticker ORDER BY date) i FROM 'data/v2/daily_adjusted.parquet'
                    WHERE ticker IN (SELECT DISTINCT ticker FROM c)""")
@@ -46,7 +48,8 @@ def events():
     E = con.execute("""SELECT c.*, m.vol60, m.dv60, c.pm_vol / m.vol60 AS rvpm, c.vol_30m / m.vol60 AS rv30
                        FROM c JOIN m USING (ticker, d) WHERE m.k >= 20 AND m.vol60 > 0 AND m.dv60 >= 5e5""").df()
     E['u0930'] = (E.gap >= 0.02) & (E.rvpm >= 0.5)
-    E['d0930'] = (E.gap <= -0.02) & (E.rvpm >= 0.25)
+    # 2026-12-24 (user: "What would we get on rvol >= 0.1?"): GAPHV_D0930_RVOL overrides D0930's rvol floor (0.25)
+    E['d0930'] = (E.gap <= -0.02) & (E.rvpm >= float(os.environ.get('GAPHV_D0930_RVOL', '0.25')))
     E['u1000'] = (E.gap >= 0.04) & (E.rv30 >= 1)
     E['d1000'] = (E.gap <= -0.04) & (E.rv30 >= 1)
     return E[E.u0930 | E.d0930 | E.u1000 | E.d1000].reset_index(drop=True)
