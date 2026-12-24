@@ -5395,3 +5395,20 @@ back under the stop within seconds), not a long one. The real defences are on th
   while shorting that setup makes PF 2.26–2.38. The 04:00 short's profit is the quiet days (Σ ~21,400 of 23,976).
 - **The tail stays unstopped**: worst −398 … −841 %, CVaR −174 … −239 %, 31–57 days under −100 %. vs the stopped §49v: 77–78 % of that Σ at PF 2.15 with the worst day −108 %.
 - Sizing (user 2026-12-24): a limit of 5 % of the account per short position — at 5 %, a −400 % day is −20 % of the account.
+
+### §49ab — an UNDERWATER-TIME stop (2026-12-24, user: "What if we only exited if the price is above our entry for 3600 seconds?")
+
+`scripts/news/ah_spikers_under.py` → `data/news/ah_spikers/under.md`. The session-high short (k 3 · continuity 90 % · ≤ 8 re-entries) with no price stop: a leg covers once every 1 s VWAP of the
+past H seconds was ≥ its entry. Busted days out (legs · Σ % · PF · worst day · worst leg · CVaR 1 % · days < −100 % · net PF at 1 % · PF by era):
+
+| stop · exit | result |
+|---|---|
+| z 3 sd ∧ entry +20 % (§49v) · halt 11 + 15:00 | 5,294 · 17,737 · 2.15 · −108 · −47 · −82 · 2 · 1.67 · 3.05 / 3.46 / 1.93 |
+| no stop · halt 11 + 15:00 (= §49aa) | 2,095 · 22,945 · 2.38 · −398 · −398 · −174 · 31 · 2.21 · 2.84 / 3.48 / 2.19 |
+| 600 s underwater · halt / close | 13,343 · 1.79 · −148 · −117 · −106 · 14 / 12,842 · 1.72 |
+| 1800 s underwater · halt / close | 15,381 · 1.84 · −233 · −260 · −125 · 18 / 15,451 · 1.82 |
+| 3600 s underwater · halt / close | 15,994 · 1.83 · −335 · −362 · −141 · 23 / 16,162 · 1.82 |
+
+- **Worse than both a price stop and no stop**: PF 1.82–1.84 (3600 s) vs 2.15 / 2.38, and a deep tail (worst leg −362 %, 23 days under −100 %). It lets a real squeeze run for the whole
+  hour and then covers near its top, and it also cuts the winners that spend an hour underwater before fading. Shorter windows cut the tail (600 s: worst −148 %) but take the edge (1.79).
+- **It is immune to the busts** (BIYA / POM −15 / −1 % with busted days in): no fake spike lasts an hour. That is all it buys.
