@@ -5356,3 +5356,22 @@ stopped on REAL prints at 07:02:26 (16 s before the busted window, 07:02:42–07
 (−20 / −7 / −7 / −22 / −29 %), and the hold was never tested on it. Its 5th leg was SET UP by the fake \$33.79 high (07:02:46) and entered at 07:05:47 on real prices. Had a leg been
 open, POM's busted prints stayed over any such stop for ~50 s: the 10 s hold would have passed and covered at busted prices — the hold handles a SHORT fake spike (BIYA's fell
 back under the stop within seconds), not a long one. The real defences are on the OMS side: undo a busted fill (trade_bust / position reconciliation).
+
+### §49z — a LONG median with a TIGHTER stop (2026-12-24, user: "What if in that case we used a 120s median with a tighter stop level for our exit?")
+
+`scripts/news/ah_spikers_median2.py` → `data/news/ah_spikers/median2.md`. The stop compares the rolling median of the 1 s VWAPs over W s with entry × (1 + min(exp(k · sd) − 1, cap)).
+
+| stop on · level | busted IN: worst day · BIYA / POM / AMC | OUT: Σ · PF · worst day · worst leg · CVaR 1 % · net PF at 1 % |
+|---|---|---|
+| the 1 s VWAP · z 3 ∧ +20 % (§49v) | −235 · −235 / −86 / −17 | 17,737 · 2.15 · −108 · −47 · −82 · 1.67 |
+| 120 s median · z 1 ∧ +10 / +20 % | −152 · −50 / −78 / −6 · −47 / −67 / −6 | 12,510 · 1.96 · −152 · −78 / 12,892 · 1.99 · −152 · −78 · 1.46 |
+| 120 s median · z 1.5 ∧ +10 / +20 % | −233 / −230 (BIYA) | 14,413 · 1.98 · −145 · −85 / 15,097 · 2.02 · −155 · −85 |
+| 120 s median · z 2 ∧ +10 / +20 % | −221 / −225 (BIYA) | 15,540 · 2.00 · −141 · −78 / 16,008 · 2.00 · −161 · −77 |
+| 120 s median · z 3 ∧ +10 / +20 % | −224 / −245 (BIYA) | 16,658 · 2.05 · −140 · −87 / 17,389 · 2.05 · −158 · −78 |
+| 90 s median · z 1.5 ∧ +10 % | −156 · −47 / −79 / −6 | 14,841 · 2.01 · −156 · −97 |
+| 90 / 180 s median · z 2 ∧ +10 % | −256 / −160 (BIYA) | 16,033 · 2.05 · −144 · −96 / 14,955 · 1.96 · −133 · −74 |
+
+- **The lag costs more than the busts do**: every long-median stop makes the real days WORSE — the worst day −108 → −133 … −161 %, the worst leg −47 → −74 … −97 %, PF 2.15 → 1.96–2.05 —
+  because a real squeeze runs for the median's half-window before the stop sees it. A tighter level does not buy it back: at z 1 the stop fires on the noise (Σ −30 %).
+- **Only the tightest levels skip BIYA** (z 1, or z 1.5 on 90 s: −235 → −47 … −50 %), at a cost of 15–30 % of the profit. POM's day (real stops) moves −67 … −92 %.
+→ No: a median exit is a worse trade than the busts it guards against. The defence stays on the OMS side (undo a busted fill); in research, drop correction ≠ 0 from the bars.
