@@ -1675,3 +1675,22 @@ D0930 +0.00 / −2.60 / −5.45 % — the premarket price IS the open for these 
 From 4 % the trades the limit misses are LOSERS (an open far below the premarket price is the stock that bounces) — the limit filters as well as
 protects; the filled book's PF − 1 is unchanged (U0930 2021 … +0.81, D0930 +0.73). → **w = 4 %**. ⚠ the official open (census) stands in for the
 cross print; a big imbalance can fill an LOO partially — check live.
+
+## GH-49 — IBKR borrow for the decided opening shorts (2026-12-24, user: "test the borrows on the GapFader HV systems")
+
+`scripts/equity/gaphv_borrow_signals.py` (the GH-45/46 books, rvol to 09:25, as a signal list) → `borrow_check.py --system file`
+(1,913 iBorrowDesk units, account 3) → `scripts/equity/gaphv_borrow_report.py` → `data/equity/gaphv/borrow.md`.
+Same-day covers: no IBKR fee, so availability alone. `known` = D's ~08:50 snapshot (else the previous close): known before the 09:29:25 LOO.
+
+- 7,734 trades: data for 6,837 (88 %); no line 678 (mostly delisted), not requestable 146, no data 73.
+- **About 3/4 of the trades are borrowable** (≥ \$5k known at 08:50): U0930 76 %, D0930 77 % (2021 … 09-04). When shares are there they
+  are deep: median \$390k (U0930) and \$285k (D0930) known.
+- **No selection against the edge**: the borrowable trades' PF − 1 equals or beats the whole book's — U0930 +0.86 vs +0.78 (not
+  borrowable +0.61), D0930 +0.72 vs +0.72 (2021 … 09-04). Held out U0930 +0.46 borrowable vs +1.65 not (114 / 55 trades: noise).
+- **Size does not bind**: PF − 1 of the borrowable book is flat from ≥ \$1k to ≥ \$50k (U0930 +0.88 … +0.90, D0930 +0.72 … +0.70); the
+  share drops only from 78 % to 69 % (U0930), 81 % to 67 % (D0930).
+- Every year 2021–26 is 65–80 % borrowable with the edge intact.
+- (The `low` column is 0 % before 2021: the old iBorrowDesk data has no intraday low; ignore it there.)
+
+→ Borrow costs the books about a quarter of their trades and none of their edge. In production the ETB names go to Alpaca and the
+rest to IBKR when it shows shares at 08:50; expect ~75 % of the signals traded.

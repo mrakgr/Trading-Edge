@@ -4719,3 +4719,373 @@ already (its \$20-100M adv20 tier). Guidance alone loses below \$1M (21 · −3,
 since §36k; the book predates it): < \$100k 112 · +3,054 · 1.23 (0.94) · \$100–150k 44 · **−3,631** · 0.63 (0.21; Benzinga 4.24, NewsWare
 0.33) · \$150–250k 79 · +13,806 · 3.63 · \$250–500k 95 · +27,542 · 8.51. → a candidate: the reverse split's floor \$100k → \$150k
 (+\$3.6k, 44 fills, one era carries it). ⚠ The \$5k fill model flatters the thinnest names (GOW, ELOG live).
+
+## §49 ALL the after-hours spikers, news or not (2026-12-24, user: "we found a large edge in shorting those who have gone up more than 50% during the after-hours in the early premarket trading. Those trades were news based, but maybe we could broaden the universe to all large spikers")
+
+`scripts/news/ah_spikers.py` (build: pass 1 over every day's 1 s bars, 149 s; pass 2 the next day for the spikers → `data/news/ah_spikers/events.parquet`;
+report → `data/news/ah_spikers/report.md`). A spike = the max 1 s VWAP in [16:00, 20:00) ≥ +30 % over D's official close; kept: CS / ADRC, no
+split overnight, ≥ \$50k and ≥ 60 traded seconds after hours. A short at the \$5k VWAP from 04:00 / 07:00 / 09:00 / 09:30 on D+1, covered at D+1's
+last 1 s VWAP ≤ 16:00; gross, no fees / borrow / stop. n · mean % · PF (w/o top 3):
+
+| spike | 04:00 | 07:00 | 09:00 | 09:30 |
+|---|---|---|---|---|
+| +30–50 % | 6,530 · +1.62 · 1.25 | +1.15 · 1.19 | +0.52 · 1.09 | +0.74 · 1.14 |
+| **+50–100 %** | 4,001 · **+4.27 · 1.55 (1.54)** | +2.86 · 1.39 | +1.90 · 1.28 | +1.78 · 1.27 |
+| **≥ +100 %** | 1,116 · **+9.15 · 1.96 (1.93)** | +6.87 · 1.74 | +6.65 · 1.90 | +5.80 · 1.79 |
+
+≥ +50 % (5,121), 04:00 / 09:30:
+- **by era** 2016–20 1.59 / 2.09 · 2021–23 1.67 / 1.60 · 2024–26 1.66 / **1.23** — the 04:00 entry holds in every era, the open's decays (and 2024–26 holds
+  2/3 of the spikes: the after-hours boom).
+- **after-hours \$**: \$50–250k **0.67** / 0.74 · \$250k–1M 1.21 / 1.35 · **≥ \$1M 1.84 / 1.47** (4,091 of 5,121).
+- price: < \$1 1.63 · \$1–3 1.56 · \$3–10 1.77 · ≥ \$10 1.99 (04:00); 20-day \$: \$5–20M best (2.07); the evening's hold: kept ≥ 80 % of the spike 1.78 vs
+  < 50 % 1.54.
+- **news era (2023-09 … 2026-11): a release 16:00–20:00 664 · +7.88 · 2.14 vs NO release 2,756 · +5.20 · 1.61** — the non-news spikes fade too.
+- ⚠ **The tail**: the worst 04:00 shorts TPST 2023-10-10 −952 %, TDIC 2026-05-12 −663 %, BDMD −450 %, ICCT −439 %, MSGM −423 %, NUZE −407 % — an
+  unstopped short of a +50 % name can lose many times the stake; the median D+1 squeeze over the 04:00 entry +15 % (+50–100 %) / +24 % (≥ +100 %).
+  D+1 04:00–04:30 \$ median \$504k (< \$5k on 15 %).
+⏭ the tail (a stop: GH-13's volatility stop / a squeeze cap), the borrow (§47f: half borrowable the next morning; te-borrow's 04:00 files from
+12-23), fees on the sub-\$1 names.
+
+### §49b — STOPS for the 04:00 short of the ≥ +50 % after-hours spikers (2026-12-24, user: "Let's do the stop study next"; "When do these squeezes happen? I can't imagine that being the case in 4-5am")
+
+`scripts/news/ah_spikers_stops.py` (build 13 s → `data/news/ah_spikers/stops.parquet`; report → `data/news/ah_spikers/stops.md`). §49's book
+(5,027 of 5,117 with bars), the \$5k-VWAP entry from 04:00 (matches §49 exactly), every stop watched from the second after the entry, its exit at
+the \$5k VWAP from the next second, no time cap (a gap through the stop costs what it costs). Gross; Σ % · PF · worst · CVaR 1 %:
+
+| stop | all ≥ +50 % | AH \$ ≥ \$1M |
+|---|---|---|
+| none (§49) | 27,392 · 1.66 · −952 · −228 | 27,364 · 1.84 · −952 · −225 |
+| cap +50 % / +100 % / +150 % over the entry | 3,436 · 1.06 · −429 · −76 / 8,050 · 1.14 · −1,181 · −147 / 12,981 · 1.23 | 7,052 · 1.15 / 11,500 · 1.24 / 16,247 · 1.38 |
+| cap +50 % / +100 %, from 09:30 only | 13,807 · 1.26 · −454 · −165 / 16,848 · 1.33 · −454 · −167 | 16,146 · 1.38 / 18,893 · 1.47 |
+| the evening's AH high taken out (+0 / +25 / +50 %) | −2,523 · 0.95 / 4,004 · 1.07 / 7,482 · 1.13 | 103 · 1.00 / 7,790 · 1.17 / 11,145 · 1.24 |
+| GH-13 ew · any 700 / 1000 bp (ew · up the same) | 15,024 · 1.31 · −952 / 20,348 · 1.43 · −952 | 17,859 · 1.47 / 21,837 · 1.60 |
+| **time stop: cover at 13:00** | **26,716 · 1.66 · −448 · −200** | **26,972 · 1.87 · −352 · −180** |
+| time stop 10:30 / 12:00 / 14:00 / 15:00 | 22,714 · 1.58 / 25,782 · 1.65 / 27,076 · 1.66 / 27,738 · 1.68 | 1.77 / 1.84 / 1.88 / 1.87 |
+
+- **WHEN** (the user's question): the big losses are NOT 04:00–05:00 squeezes. Of the 75 trades losing > 100 % unstopped, the next day's high came
+  **10:00–16:00 for 84 % (13:00–16:00 alone 47 %)**, 04:00–05:00 for 1 %. (For the book as a whole the high is at 04–05 for 42 %: the entry itself,
+  the stock fading from there.) The 04:00 tape is real (D+1 04:00–04:30 median \$549k; \$937k on the > 100 % losers): the evening's runners trade on.
+- **The volatility stop is the wrong tool here**: 66 % of its 700 bp firings are in 04:00–05:00, on the thin early tape's noise; the trades it stops
+  would have been −1 % held and are −26 % stopped; and it misses the tail (TPST, TDIC, ICCT, NUZE … untouched — they grind up through the session,
+  no 30-slot volatility jump).
+- **Price caps cut the tail but take the edge**: a squeezed name usually fades back, so every cap buys back near the top of trades that would have
+  recovered (cap +50 %: stopped trades −28 % as held → −52 % stopped). The evening's-high stop fires on 40 % of the book (the high is retaken at 04:00).
+- **The time stop is free**: covering at 13:00 keeps 97.5 % of the profit, the same PF (1.66; 2024–26 1.79 vs 1.67), and halves the worst trade
+  (−952 → −448 %) — the afternoon adds almost nothing but the afternoon squeezes. The CVaR barely moves (−228 → −200 %): the morning losers remain.
+- ⚠ **The tail is intrinsic**: with a CVaR 1 % of ~ −200 %, one trade in a hundred loses twice its stake whatever the stop. Only SIZE bounds it.
+⏭ (the user's call) a 13:00 time stop + a 09:30-on cap (+100 %) together; the per-trade size that the tail allows; borrow at 04:00 (te-borrow from 12-23);
+fees on the sub-\$1 names.
+
+### §49c — how many spikes are real (2026-12-24, user: "How is it possible that there are this many +50% spikes? The news-based spikes … were numbered in the dozens")
+
+`scripts/news/ah_spikers_persist.py` → `data/news/ah_spikers/persist.parquet`. §49's book is 5,027 trades in 10 years (2016 23 … 2025 1,164, 2026 1,206:
+~5 a day lately; 2,192 tickers, median close \$1.18, a quarter under \$0.45). §47e's 78 were a different universe: a CLASSIFIED release (news era only),
+the spike measured from the price at the release. In the news era §49 has 3,344 spikes, 662 with any release 16:00–20:00.
+⚠ The spike is the MAX 1 s VWAP after hours, so a single print counts: ORCL 2026-12-03 / 12-21 "+67 %" with the evening ending at the close. Seconds
+traded at ≥ +50 % over the close: p5 2, p10 4, p25 37, median 374; \$ at ≥ +50 %: p10 \$9k, median \$1.0M.
+- < 10 s at +50 %: 779 trades (185 over \$10), PF 1.45 · < \$10k at +50 %: 522, PF 0.92.
+- **≥ 60 s and ≥ \$50k at +50 % (a real spike): 3,565 trades, PF 1.74, mean +6.69 %** (2024 631, 2025 838, 2026 872 — still ~3.5 a day: the sub-\$3 after-hours runners).
+→ §49 / §49b should be re-cut on the real spikes (⏭).
+
+### §49d — §49 / §49b on the REAL spikes, and the GapFader HV stops (2026-12-24, user: "re-run them on the real spikes … What if we only armed the volatility stop after the open the same as in the HV systems? Also, we had separate price stops that would only be armed past 11 ET")
+
+The real spikes (§49c: ≥ 60 s and ≥ \$50k traded at the band's floor; `scripts/news/ah_spikers_persist.py` now covers every §49 event, `real` in
+`persist.parquet`). §49 on them: `AH_REAL=1 python3 scripts/news/ah_spikers.py` → `data/news/ah_spikers/report_real.md`. The stop study now runs on the
+real spikes by default (`AH_ALL=1` for every spike) → `data/news/ah_spikers/stops.md`.
+
+**§49 on the real spikes** (n · mean % · PF, the 04:00 short to the close): +30–50 % 3,239 · +2.39 · 1.33 (was 1.25) · **+50–100 % 2,558 · +5.40 · 1.63**
+(1.55) · **≥ +100 % 1,013 · +9.88 · 1.96** (1.96). ≥ +50 % by era 1.64 / 1.76 / 1.74 (2016–20 / 2021–23 / 2024–26); the 09:30 entry still decays (2.37 → 1.28).
+\$50k–250k after hours still loses (40 · 0.82); a release 2.13 vs none 1.69. The bad-print spikes were the weak ones: dropping them lifts every band.
+
+**The stops on the real ≥ +50 % spikes** (3,565 trades; Σ % · PF · worst · CVaR 1 % · fired):
+
+| stop | result | the profit kept |
+|---|---|---|
+| none | 23,832 · 1.74 · −952 · −243 | 100 % |
+| **M2 · BRK from 13:00** (GH-24's D0930 stop) | **23,079 · 1.73 · −448 · −202 · 48 %** | **97 %** |
+| **time: cover at 13:00 / 14:00 / 15:00** | 23,668 · 1.76 · −448 · −201 / 24,206 · 1.78 · −526 / 24,484 · 1.78 · −666 | 99–103 % |
+| H30 · BRK from 11:00 | 21,443 · 1.67 · −483 · −210 · 37 % | 90 % |
+| V30 · BAR from 11:00 (U1000's default) / from 10:30 | 21,123 · 1.65 · −472 · −210 · 53 % / 20,421 · 1.64 | 89 % / 86 % |
+| V30 · BAR 11:00 + out 13:00 | 21,390 · 1.67 · −472 · −213 | 90 % |
+| HV vol from 09:30 (off · 700 · 500 · 350) | 18,911 · 1.53 · −564 · −220 · 14 % | 79 % |
+| HV vol from 09:30, flat 700 / 1000 | 21,423 · 1.63 · −663 / 22,667 · 1.68 · −952 | 90 % / 95 % |
+| ⭐ U0930 prod (HV vol + V30 · BAR 11:00 + out 15:30) | 17,806 · 1.52 · −564 · −221 | 75 % |
+| the GH-13 EWMA from the 04:00 entry (§49b) 700 / 1000 | 13,079 · 1.34 / 18,194 · 1.50 | 55 % / 76 % |
+| cap +100 % from 09:30 | 14,184 · 1.34 · −454 · −177 | 60 % |
+
+(AH \$ ≥ \$1M, 3,235 trades: none 1.80 · M2 · BRK 13:00 1.80 (worst −351) · out 13:00 1.84 · V30 · BAR 11:00 1.72 · HV vol 1.64 · U0930 prod 1.61.)
+- **Arming at the open fixes the volatility stop's 04:00 noise** (from 09:30: 14 % fired, the stopped −8 % held → −18 % stopped; from 04:00 the 700 bp stop
+  kept 55 % of the profit) **but it still costs a fifth of the profit**. 63 % of its firings are 09:30–10:00, the open's volatility, and it makes some
+  morning losers worse (MEDS 2026-09-15 −244 → −564: stopped into the spike). The open's volatility is the trade's normal state here, not a warning.
+- **The late-armed level stops are nearly free and cut the afternoon tail**: M2 · BRK from 13:00 keeps 97 % (PF 1.73, worst −952 → −448); H30 · BRK and
+  V30 · BAR from 11:00 keep ~90 %. They fire on 40–55 % of the trades but mostly near flat (V30 · BAR: −2.7 % held → −4.1 % stopped). The worst-ten
+  afternoon squeezers: TDIC −663 → −36, HUDI −288 → −47 / −33, INV −283 → −87, NUZE −407 → −219, TPST −952 → −176 (V30 · BAR 11:00).
+- **The tail they cannot reach is the 09:30–11:00 squeeze** (MSGM high 10:59 −423, MGOL 10:44 −336, MEDS 10:59 −244 → no stop armed by 11:00 helps;
+  of the trades losing > 100 %, 28 % make their high 09:30–11:00). CVaR 1 % stays ~ −200 % in every variant except the price caps, which cost the edge.
+- The time stops 13:00–15:00 are as good as the level stops (1.76–1.78), a simpler rule.
+⏭ (the user's call) M2 · BRK from 13:00 (or out 13:00–15:00) as the default; the morning tail → size; borrow at 04:00; fees on the sub-\$1 names.
+
+### §49e — the 04:00 short split at the open (2026-12-24, user: "split these trades into the up to the open and after the open sections. If we covered the trades at the open, how would the losers look like?")
+
+`scripts/news/ah_spikers_split.py` → `data/news/ah_spikers/split.md`. The real ≥ +50 % spikes (3,565); premarket leg = 04:00 → the \$5k VWAP from 09:30,
+session leg = the \$5k VWAP from 09:30 → the close, each % of its own entry; gross, no stop.
+
+| leg | Σ % · mean · median · PF | win | worst · CVaR 1 % | lose > 25 / 50 / 100 % | PF 2016–20 / 2021–23 / 2024–26 |
+|---|---|---|---|---|---|
+| 04:00 → 09:30 | 8,323 · +2.33 · +7.34 · 1.28 | 67 % | −449 · −172 | 361 / 168 / 47 | 0.66 / 1.20 / 1.47 |
+| 09:30 → close | 12,330 · +3.46 · +5.92 · 1.48 | 65 % | −671 · −177 | 288 / 116 / 33 | 2.37 / 1.71 / 1.28 |
+| 04:00 → close (§49) | 23,832 · +6.69 · +12.77 · 1.74 | 72 % | −952 · −243 | 354 / 179 / 60 | 1.64 / 1.76 / 1.74 |
+
+- **Covering at the open does NOT remove the tail**: 47 premarket legs lose > 100 %, the 1 % quantile −116 %, CVaR −172 % (the whole trade −243 %). The
+  premarket squeezes are real and large: CCTG 2026-06-08 \$0.86 → \$4.75 by the open (−449 %), EDHL 2026-06-10 \$3.18 → \$16.22 (−410 %), DSY, BATL, CREV,
+  NCTY all −200 % or worse — and most then FADE in the session (CCTG +62 %, EDHL +63 %, DSY +62 % from the open).
+- **The legs are anti-correlated (−0.11) and the squeezed ones fade hardest**: when the premarket leg loses > 25 % (361 trades), the session leg makes
+  +13.6 %, PF 2.93; when it wins ≥ 15 %, the session leg makes +2.3 %, PF 1.34.
+- **The eras trade places**: the premarket leg 0.66 → 1.47 (2016–20 → 2024–26), the session leg 2.37 → 1.28 — the fade has moved earlier into the premarket.
+⏭ (proposed) a premarket squeeze rule: cover the 04:00 short on a premarket cap and RE-SHORT the squeezed name at the open (the PF 2.93 cell).
+
+### §49f — a VOLUME-CONFIRMED cap (2026-12-24, user: "put a volume requirement on the stop so that it doesn't cover the entries on noise prints. We should only cover if 100k-1m has traded above our stop price")
+
+`scripts/news/ah_spikers_stops.py build` (the `vcap` columns) → `scripts/news/ah_spikers_vstop.py` → `data/news/ah_spikers/vstop.md`. The stop = entry × (1 + c);
+it fires once \$V has traded at or above it since the entry (1 s VWAPs ≥ the stop, their \$ summed), the cover at the \$5k VWAP from the next second.
+PRE = armed 04:00–09:30 (an unstopped trade held to the close); PRE + RE = the stopped names re-short at the open (two equal-\$ legs); ALL DAY.
+
+| stop (real ≥ +50 % spikes, 3,565) | Σ % · PF · worst · CVaR 1 % · fired |
+|---|---|
+| none | 23,832 · 1.74 · −952 · −243 |
+| +25 % · \$100k … \$1M · PRE / + RE / ALL DAY | ~0 · 1.00–1.03 / 8,575–9,723 · 1.22–1.25 / ~0 · 0.98–1.01 · 24–30 % fired |
+| +50 % · \$100k · PRE / + RE / ALL DAY | 6,064 · 1.13 / 12,123 · 1.30 / 3,226 · 1.07 · 14 % |
+| +50 % · \$250k · PRE / + RE | 6,142 · 1.13 · −663 · −182 / 11,999 · 1.30 · −663 · −216 |
+| +100 % · \$1M · PRE / + RE / ALL DAY | 12,248 · 1.28 / 14,654 · 1.36 / 7,991 · 1.17 · 4 % |
+
+- **The volume requirement changes little**: \$100k to \$1M move each cap's result by a few % (+50 % PRE: 6,064 / 6,142 / 5,427 / 5,621). The premarket
+  stops were not losing on noise prints — they lose on REAL squeezes that REVERT.
+- **Why every premarket cover loses**: the +50 % · PRE stopped trades (440–508) would have made −23 to −26 % held to the close and make **−58 to −67 % stopped**
+  (the confirmation and the \$5k fill buy near the squeeze's top; the name then fades). The re-short at the open fades hard (PF 2.6–3.0) but recovers only
+  12 points of the 35–41 lost: −46 to −54 % on the two legs.
+- **Nothing here beats no stop**: the best (+100 % · \$1M · PRE + RE, PF 1.36) keeps 61 % of the profit and leaves the worst and the CVaR as they were.
+→ No premarket price stop. With §49d: the session's tail is cut by a late level stop (M2 · BRK 13:00) or a time stop; the premarket's by SIZE.
+
+### §49g — an OPENING-RANGE BREAKDOWN, and the volume at the squeezes (2026-12-24, user: "Maybe we should play this like an ORB system … go short at the bottom end and put a stop at the higher end … When these squeezes happen, what is the volume like? … cutting the trade on an influx of volume and getting back in if it goes below the bottom of the range again")
+
+`scripts/news/ah_spikers_orb.py` (build 15 s → `data/news/ah_spikers/orb.parquet`; report → `data/news/ah_spikers/orb.md`). Real ≥ +50 % spikes with a 04:00–04:30
+range: 3,425. The range: median width 23 %, the 04:00 entry median +9.5 % over its low L; 87 % break L by 15:30 (84 % of those before 09:30). From 04:30:
+short on a 1 s VWAP < L, stops below, re-entry on a new break (≤ 3), the \$5k fills; trades · Σ % · PF · worst · CVaR 1 % (the ORB rows: the 2,970 that broke L):
+
+| variant | result |
+|---|---|
+| the 04:00 short to the close (§49, all 3,425) | 23,067 · 1.74 · −952 · −246 |
+| ORB, no stop, to the close / out 13:00 | 6,341 · 1.23 · −1,050 / 7,981 · 1.33 · −406 |
+| ORB, stop above H, no re-entry / ≤ 3 re-entries / ≤ 3 + out 13:00 | 1,739 · 1.07 · −307 · −85 / 1,394 · 1.05 / 4,103 · 1.17 |
+| ORB, stop H · \$250k confirmed | 294 · 1.01 … 2,932 · 1.11 |
+| ORB, volume influx 3× / 5× / 10× (5-min \$ ≥ k × the range's, underwater) | −2,576 · 0.86 / −1,950 · 0.91 / −609 · 0.97 (to the close, no re-entry) |
+| ORB, H or influx 5× | −1,634 · 0.92 … 278 · 1.01 |
+
+- **The ORB gives up the trade's best part**: the 04:00 entry is ~10 % above L, and the fade from 04:00 to L is most of the edge — the same trades shorted at
+  04:00 make PF 3.18 (36,794 %; a selection, not tradeable: the break is not known at 04:00), shorted at the break 1.23.
+- **The range high is a stop like the others**: it caps the tail (worst −307 %, CVaR −85 %) and takes the edge (PF 1.05–1.17); re-entries do not recover it.
+- **The volume does spike at the squezes**: the trailing 5-minute \$ at D+1's high is a median 28.6 × the range's for the trades losing > 50 % held from
+  04:00, 13.1 × for the small losers, 1.9 × for the winners. ⚠ But the range (04:00–04:30) is thin and the session is not: 10 × is reached by 89 % of the big
+  losers AND 50 % of the winners (20 ×: 78 % vs 35 %) — an influx against the range fires on the open's ordinary volume, so every influx stop loses (PF < 1).
+→ The plain 04:00 short stays the best entry. A volume-influx exit needs a baseline that knows the session (e.g. the trailing hour, or the time-of-day profile) — not tested.
+
+### §49h — the BIG LOSERS charted (2026-12-24, user: "Generate some charts of the big losers. I need to get a sense whether these are liquid moves with a lot of volume coming in or illiquid drifts up")
+
+`scripts/news/ah_spikers_losers.py` → `data/news/ah_spikers/losers.md` (the worst 30) and `data/news/ah_spikers/charts/NN_<ticker>_<D+1>.html` (the worst 12: D 16:00–20:00 +
+D+1 04:00–16:00, 1-minute candles of the 1 s VWAPs, \$ a minute, traded seconds a minute; D's close, the 04:00 entry, the 04:00–04:30 range marked).
+
+- **They are LIQUID momentum days, not thin drifts**: the run-up from the 04:00 entry to D+1's high traded a median **\$362M** (the worst 30; \$19M–\$2.1B),
+  the 30 minutes to the high \$49M, 21 × the 04:00–04:30 range's \$. TPST, TDIC, ICCT, MSGM, NUZE, MEDS, PHUN, VERO, KODK, BULL: the day's top runners.
+- **They run all day**: the high is in the last half hour for 13 of 30 (TPST 15:48, ICCT 15:56, INV 15:55 …), 10:00–11:00 for 8; only 2 before 09:30
+  (AEMD 05:16, INTZ 05:13). The 04:00–04:30 range is no guide: the run-up lasts a median 604 minutes.
+- **A low print rate means HALTS, not thin trading**: TPST printed in only 4 % of the seconds of its last 30 minutes with \$9.5M traded — 45 pauses of ~5 min
+  (290 minutes halted: LULD halts); SCPS 18 (146 min), AHI 24, NUKK 20, KODK 18. VERO: none (printed every second).
+→ ⏭ (proposed) a HALT stop: cover after the first (or second) UP halt — the LULD halt chains mark exactly these days; the OMS has the LULD feed.
+
+### §49i — the premarket TAPE ACTIVITY of the worst trades (2026-12-24, user: "what is the average number of traded seconds between 4-9:30 ET for the worst 1% and the rest")
+
+`scripts/news/ah_spikers_pmsecs.py` → `data/news/ah_spikers/pmsecs.{md,parquet}`. D+1's traded seconds (1 s bars with volume) 04:00–09:30 (of 19,800) and 08:30–09:30
+(of 3,600), by the 04:00 short's result held to the close. ⚠ The window overlaps the trade: a description of the losers, not a gate.
+
+| trades (3,565) | n | mean result | traded secs 04:00–09:30: mean · median · share | \$ 04:00–09:30 (median) | 08:30–09:30: mean secs · \$ |
+|---|---|---|---|---|---|
+| **worst 1 %** | 35 | −246 % | **11,741 · 12,704 · 59 %** | \$42.1M | 2,561 · \$11.3M |
+| worst 1–5 % | 143 | −78 % | 11,014 · 11,780 · 56 % | \$45.2M | 2,398 · \$9.2M |
+| worst 5–25 % | 713 | −18 % | 8,252 · 8,078 · 42 % | \$18.5M | 1,752 · \$3.4M |
+| the best 75 % | 2,674 | +21 % | 6,681 · 5,456 · 34 % | \$7.0M | 1,236 · \$1.0M |
+| all but the worst 1 % | 3,530 | +9 % | 7,174 · 6,202 · 36 % | \$9.1M | 1,387 · \$1.3M |
+
+By quintile of the 04:00–09:30 traded seconds (the 04:00 short to the close · its legs split at 09:30, §49e):
+
+| traded secs | whole: mean · PF | of the worst 1 % | premarket leg: mean · PF | session leg: mean · PF · worst · CVaR 1 % | cover at 09:30 in this quintile: book PF |
+|---|---|---|---|---|---|
+| Q1 20–1,248 | +8.1 % · 3.18 | 1 | +6.3 · 5.22 | +2.0 · 1.43 · −171 · −83 | 1.73 |
+| Q2 1,249–4,248 | +12.6 % · 3.44 | 2 | +9.9 · 4.06 | +2.4 · 1.36 · −280 · −136 | 1.71 |
+| Q3 4,252–8,541 | +9.2 % · 2.16 | 6 | +6.2 · 1.94 | +2.0 · 1.26 · −378 · −190 | 1.69 |
+| Q4 8,547–13,158 | +4.9 % · 1.38 | 12 | +2.0 · 1.20 | +2.3 · 1.23 · **−671 · −272** | 1.72 |
+| Q5 13,161–19,734 | −1.3 % · 0.92 | 14 | **−12.7 · 0.37** | **+8.5 · 2.27** · −210 · −115 | 1.44 |
+(no cover rule: 1.74)
+
+- **The worst trades had a busy premarket**: 59 % of the seconds traded (vs 34 % for the best 75 %), 6 × the \$; 26 of the worst 35 are in the two busiest quintiles.
+- ⚠ **But the busy premarket is mostly the loss already taken**: in Q5 the premarket leg loses (−12.7 %, PF 0.37) — the squeeze happened before the open — and the
+  session from 09:30 then FADES best (PF 2.27). Covering the busy names at the open costs (book 1.74 → 1.44). The session's tail sits in Q4 (worst −671 %,
+  CVaR −272 %): a busy-but-not-yet-squeezed premarket.
+
+### §49j — a LONG on breakouts to new session highs after a busy tape (2026-12-24, user: "test a long system on all of the premarket fader candidates … breakouts to new session highs when the past tape activity was very high over the past 1-2 hours")
+
+`scripts/news/ah_spikers_brk.py` (build 11 s → `data/news/ah_spikers/brk.parquet`; report → `data/news/ah_spikers/brk.md`). The real ≥ +50 % book's D+1: a breakout = a new 1 s
+VWAP session high (since 04:00) after the previous high stood ≥ 10 min, 04:30–15:30; features from (…, t] only (act60 / act120 = the share of the past 60 / 120
+minutes' seconds with a print; pick = the past hour's \$ / the hour before's). The long at the \$5k VWAP from t + 1. **4,564 signals on 1,903 of 3,571 days**
+(most of these names never retake the 04:00 area). Mean % · PF:
+
+| act60 | n | 5 min | 15 min | 30 min | 60 min | close |
+|---|---|---|---|---|---|---|
+| < 20 % | 1,519 | +0.73 · 1.38 | +0.34 · 1.11 | −0.51 · 0.88 | −0.88 · 0.83 | −3.79 · 0.67 |
+| 20–40 % | 548 | +1.31 · 1.49 | +0.62 · 1.13 | +0.61 · 1.10 | −0.36 · 0.95 | −7.30 · 0.56 |
+| 40–60 % | 569 | +0.86 · 1.32 | +0.59 · 1.13 | +0.34 · 1.06 | −1.33 · 0.82 | −3.71 · 0.77 |
+| 60–80 % | 708 | +0.08 · 1.03 | −0.14 · 0.97 | −0.38 · 0.93 | −1.52 · 0.80 | −8.78 · 0.48 |
+| **≥ 80 %** | 1,220 | +0.04 · 1.01 | +0.51 · 1.12 | −0.19 · 0.97 | −1.79 · 0.78 | **−8.55 · 0.51** |
+
+- **No long edge after a busy tape**: the breakouts after the busiest hours are flat to 30 minutes (PF 0.93–1.12) and lose held (PF 0.48–0.51). The
+  two-hour window, the tape picking up (pick ≥ 2 / ≥ 5: 60-minute PF 0.68 / 0.71), a high stood ≥ 30 min, before or after the open, a run ≥ 50 % over the
+  04:00 entry (the close −14.6 %, PF 0.38): the same. The one positive cell — the QUIET breakouts' first 5 minutes (act60 < 40 %, PF 1.4–1.5) — is 2016–20's
+  (2.57) and fades by 2024–26 (1.13).
+- **As an exit it costs**: covering the 04:00 short at the first busy breakout makes every covered trade WORSE (act60 ≥ 60 %: 885 covered, −20.9 % held →
+  −34.1 % covered; the book 1.73 → 1.32). Armed from 11:00 it costs least (1.63) and no longer caps the worst (−952 %). A breakout on these names usually
+  fails and fades back; the few that run (§49h) are not told apart by the tape before them.
+→ Neither a long nor an exit. With §49b–j: every price, volume, activity and breakout exit tested costs more than it saves; the tail is bounded by size and
+the session's late level / time stop (§49d). Untested: an UP-halt stop (§49h).
+
+### §49k — an UP-HALT stop (2026-12-24, user: "Test the up-halt stop next")
+
+`scripts/news/ah_spikers_halt.py` (build 10 s → `data/news/ah_spikers/halt.parquet`; report → `data/news/ah_spikers/halt.md`). An up-halt (a PROXY — the research tape
+has no halt messages): a pause with no print ≥ 240 s inside 09:30–16:00, the last 1 s VWAP before it ≥ 5 % over the one 5 minutes earlier. The cover: the \$5k
+VWAP from the REOPEN (the first print after the pause). The real ≥ +50 % book (3,565):
+
+| trades | ≥ 1 up-halt | ≥ 2 | ≥ 3 | mean up-halts |
+|---|---|---|---|---|
+| worst 1 % | 80 % | 74 % | 63 % | 5.37 |
+| worst 1–5 % | 50 % | 34 % | 22 % | 1.62 |
+| worst 5–25 % | 24 % | 11 % | 5 % | 0.46 |
+| best 75 % | 10 % | 4 % | 2 % | 0.22 |
+
+| stop | Σ % · PF · worst · CVaR 1 % | fired · held → stopped | PF 2016–20 / 2021–23 / 2024–26 |
+|---|---|---|---|
+| none | 23,832 · 1.74 · −952 · −243 | — | 1.64 / 1.76 / 1.74 |
+| 1st / 2nd / 3rd up-halt (any time) | 18,106 · 1.51 · −461 / 20,017 · 1.57 / 21,262 · 1.62 | 15 % · −19.4 → −30.1 % (1st) | |
+| 1st up-halt, only underwater | 17,576 · 1.49 · −461 | 11 % · −33.3 → −48.8 % | |
+| **1st up-halt from 11:00** | **23,929 · 1.75 · −423 · −193** | 7 % · −25.2 → −24.8 % | 1.66 / 1.87 / 1.73 |
+| M2 · BRK 13:00 (§49d) | 23,079 · 1.73 · −448 · −202 | 48 % · −3.5 → −3.9 % | 1.38 / 1.85 / 1.77 |
+| 1st up-halt from 11:00 + M2 · BRK 13:00 | 22,901 · 1.72 · −448 · −191 | 50 % | 1.43 / 1.83 / 1.75 |
+| 1st up-halt from 11:00 + out 13:00 | 23,633 · 1.76 · −448 · −189 | 100 % | 1.34 / 1.83 / 1.84 |
+| **1st up-halt from 11:00 + out 15:00** | **24,442 · 1.79 · −385 · −190** | 100 % | 1.51 / 2.02 / 1.78 |
+
+- **The up-halt is the best marker of the blow-ups found**: 80 % of the worst 1 % have one (5.4 on average), 10 % of the best 75 %.
+- **Armed at any time it costs a quarter of the profit**: the morning's halts (the open's LULD bands) mostly fade back (the 1st up-halt's stopped trades
+  −19 % held → −30 % stopped). **Armed from 11:00 it is free**: Σ unchanged (23,929 vs 23,832), the stopped trades the same held or stopped (−25 %), and the
+  worst / CVaR cut (−952 → −423 %, −243 → −193 %): TPST −952 → −176, TDIC −663 → −77, NUZE −407 → −247, AHI −223 → −53, NUKK −218 → −109.
+- With a 15:00 time stop: 24,442 · PF 1.79 · worst −385 — the best variant (⚠ ~20 variants tried today on one book: 1.73–1.79 are all within noise; the robust
+  readings are "late-armed stops are free, early ones cost").
+- Still uncovered: the 09:30–11:00 squeezers (MSGM −423, MGOL −336, MEDS −244, PHUN −208) and the haltless afternoon grinds (HUDI, INV, VERO: 0 up-halts; M2 · BRK
+  13:00 catches HUDI / INV).
+- Live: the OMS has the LULD / halt messages, so the real halt replaces the proxy (and the reopen auction the \$5k fill).
+
+### §49l — other ENTRIES: short the squeeze at +T %, and the news fade's z entry (2026-12-24, user: "maybe … we should actually be entering up 50% from 4am and putting a stop 50-100% above that … I'd like to keep my losses under 100% if possible, 400% is still way too much. Also, should we be looking for a lot of trading activity in the premarket spikers and only entering when it starts to fade like we do with news spikers?")
+
+`scripts/news/ah_spikers_add.py` (build 24 s → `data/news/ah_spikers/add.parquet`; report → `data/news/ah_spikers/add.md`). The real ≥ +50 % book (3,565). A: the trigger = a 1 s VWAP
+≥ the 04:00 entry × (1 + T) (or \$250k traded at or above it), short at the \$5k VWAP from the next second (to 15:30); a hard stop at the NEW entry × (1 + s).
+B: every minute from 04:09, z = (ln the last 1 s VWAP − the VW mean of ln price) / the VW s.d. (since 04:00 / the past 9 / 30 min); continuous = < 60 s without a
+print in the past 9 min; the first z ≤ −1.15 → short. Exits: the close, or "h" = the 1st up-halt from 11:00 (§49k) or out 15:00. trades · Σ % · PF · worst · CVaR 1 % ·
+trades < −100 % (gross):
+
+| entry | stop | exit h | PF 2016–20 / 2021–23 / 2024–26 |
+|---|---|---|---|
+| the 04:00 short (reference) | none | 3,565 · 24,442 · 1.79 · −385 · −190 · 62 | 1.51 / 2.02 / 1.78 |
+| **A +50 % (\$250k)** | none | 740 · 11,835 · **3.20** · −196 · −143 · 9 | 3.67 / 2.96 / 3.20 |
+| A +50 % (\$250k) | +50 % | 740 · 5,257 · 1.53 · −143 · −90 · 3 | 1.63 / 1.85 / 1.43 |
+| A +50 % (\$250k) | +100 % | 740 · 7,605 · 1.85 · −150 · −122 · 54 | 2.04 / 2.71 / 1.64 |
+| **A +100 % (\$250k)** | none | 321 · 7,063 · **5.09** · −141 · −99 · 1 | 8.16 / 3.57 / 5.35 |
+| **A +100 % (\$250k)** | **+50 %** | 321 · 3,729 · 1.96 · **−67** · −61 · **0** | 2.02 / 2.45 / 1.83 |
+| A +100 % | +100 % | 333 · 5,238 · 2.48 · −182 · −132 · 23 | 3.85 / 2.30 / 2.37 |
+| A +25 % | none | 1,489 · 18,857 · 2.53 · −282 · −168 · 25 | 2.33 / 2.93 / 2.45 |
+| 04:00 + A +100 % (stop +100 %), both | | 3,565 · 29,680 · 1.97 · −500 · −257 · 68 | 1.78 / 2.17 / 1.96 |
+| B z past 9 min · continuous · to 09:30 | none | 1,670 · 16,607 · 2.16 · −353 · −190 · 28 | 2.24 / 3.28 / 2.02 |
+| B z past 9 min (not continuous) | none | 3,559 · 24,672 · 1.84 · −353 · −187 · 58 | 1.91 / 2.35 / 1.69 |
+| B z since 04:00 / past 30 min (continuous, to 11:00) | none | 1,717 · 1.85 · −393 / 2,005 · 2.02 · −393 | |
+
+- **Shorting the squeeze is the better trade**: once a name is +50 % over the 04:00 price (with \$250k traded there) the short makes PF 3.20, at +100 % PF 5.09,
+  worst −196 / −141 % with the halt + 15:00 exit and NO stop; every era agrees. It trades less (740 / 321 days of 3,565) but its tail is a third of the 04:00
+  short's. The causal rule only waits; it does not know the future.
+- **The user's < 100 % loss line is met by A +100 % with a +50 % hard stop**: worst −67 %, no trade below −100 %, PF 1.96 (321 trades) — and the stop again costs
+  half the profit (7,063 → 3,729: a squeezed name squeezes further, then fades). A +50 % with a +50 % stop: worst −143 %, 3 below −100 %, PF 1.53.
+- Adding the squeeze short TO the 04:00 short lifts the book (1.79 → 1.97, Σ 24,442 → 29,680) but keeps the 04:00 short's tail (worst −500 %).
+- **B, the news fade's entry**: the continuous tape + z ≤ −1.15 over the past 9 min (to 09:30) — PF 2.16 on 1,670 days vs 1.79, entering a median +3 % over the
+  04:00 price; its tail is the 04:00 short's (−353 %). The continuous condition is what helps (non-continuous: 1.84).
+- ⚠ POM 2026-11-27 ($2.91 → $33.65 in two seconds at 07:02, the close $2.90): a burst of erroneous prints — the "−1,052 %" stop rows are it; a real stop would not fill there.
+- ⚠ ~70 variants on one book today: read the families (squeeze short ≫ 04:00 short; the stops halve the profit), not the decimals.
+
+### §49m — the SESSION HIGH as the anchor (2026-12-24, user: "Let's use the session high as the anchor. What if we entered 3-9m after the session high with a stop some % above the session high. We could also require the continuity over the last few minutes to have some threshold")
+
+`scripts/news/ah_spikers_hi.py` (build 34 s → `data/news/ah_spikers/hi.parquet`; report → `data/news/ah_spikers/hi.md`). A setup = a session high (the max 1 s VWAP since 04:00) that STANDS
+k minutes; short at the \$5k VWAP from the high + k min, if the past k minutes printed in ≥ c of their seconds; stop = a 1 s VWAP ≥ the high × (1 + s); after a stop the
+next setup may re-enter (≤ 3); entries 04:03–14:30; exit = the 1st up-halt from 11:00 or 15:00 (§49k). A day = the sum of its legs. Days · Σ % · PF · worst DAY · CVaR 1 % ·
+days < −100 % (gross):
+
+| variant | result | PF 2016–20 / 2021–23 / 2024–26 |
+|---|---|---|
+| the 04:00 short (reference) | 3,565 · 24,442 · 1.79 · −385 · −190 · 62 | 1.51 / 2.02 / 1.78 |
+| **k 3 · stop +10 % · c 90 % · ≤ 3 re-entries** | 2,103 · 16,805 · **1.90** · −389 · **−118** · 11 | 2.59 / 3.20 / 1.71 |
+| k 3 · stop +25 % / +50 % · c 90 % · ≤ 3 re-entries | 2,103 · 17,908 · 1.93 · −446 · −134 · 17 / 19,018 · 1.96 · −446 · −152 · 30 | |
+| k 6 / k 9 · stop +10 % · c 90 % | 1,860 · 13,153 · 1.77 / 1,685 · 12,130 · 1.80 | |
+| **k 3 · stop +10 % · c 90 % · NO re-entry** | 2,103 · 10,132 · 1.48 · **−74 · −60 · 0** | 1.69 / 1.79 / 1.42 |
+| k 6 / k 9 · stop +10 % · no re-entry | 1,860 · 7,350 · 1.37 · −108 · 1 / 1,685 · 7,551 · 1.43 · −99 · 0 | |
+| k 3 · stop +25 % · no re-entry | 2,103 · 13,298 · 1.58 · −481 · −98 · 2 | |
+| k 3 · stop +10 % · c 90 % · anchored (the high ≥ +25 % over 04:00) | 1,221 · 11,923 · **2.10** · −344 · −122 · 5 | 2.75 / 3.10 / 1.88 |
+| k 3 · stop +25 % · continuity 0 / 60 / 90 % | 3,565 · 1.59 / 2,592 · 1.78 / 2,103 · 1.93 | |
+| (§49l) A +100 % · stop +50 % | 321 · 3,729 · 1.96 · −67 · −61 · 0 | 2.02 / 2.45 / 1.83 |
+
+- **The continuity threshold is a real feature**: c 0 → 60 → 90 % lifts PF 1.59 → 1.78 → 1.93 (k 3, stop +25 %) — the news fade's "continuous" again.
+- **k = 3 is best** (k 6 / 9 lose a fifth of the trades and some PF).
+- **A tight stop works here, unlike over the 04:00 entry**: the high is the reference, so +10 % over it is a small distance; stopped and re-entered on the next
+  standing high, k 3 · +10 % · c 90 % makes PF 1.90 with the lowest CVaR of any book today (−118 %). Its worst DAY is still −389 % (up to four legs, and gaps through
+  the stop on halts).
+- **The < 100 % loss line: k 3 · stop +10 % · c 90 % · no re-entry** — worst −74 %, CVaR −60 %, no day below −100 %, PF 1.48 on 2,103 days, Σ 10,132 (2.7 × §49l's
+  +100 % squeeze short, which meets the same line with 321 days).
+- ⚠ 2024–26, the bulk of the book, is the weakest era in every variant (1.42–1.88 vs 2.5–3.3 before); ~110 variants today on one book.
+
+**§49m note — the POM 2026-11-27 spike was BUSTED** (user: "Were all the trades in this spike busted? Would our stops out have been reverted?"). The flat file's
+`correction` field (8 = an original trade later cancelled, 10 = the cancel record, 1 / 12 = corrected; conditions look normal: 12, 14, 37, 41): 7,546 POM trades
+**07:02:42 → 07:04:00.8**, \$3.84–\$55.71, on 13 venues, are 8; the cancel records came 09:31–12:45 (~2.5 hours later). In that window only 26 trades at ≤ \$3.84
+(07:02:43) and 11 at \$5.22–\$6.00 (07:03) stood; from 07:04 the tape is clean (\$4.00–\$5.00, then a REAL run to \$7.43 at 07:11). The NBBO moved with the trades
+(bid / ask \$3.64 → \$32–35 by 07:02:45 → \$6.92 by 07:03:19): a real sweep through an empty book, ruled clearly erroneous. So a stop would have fired and its fill
+(\$10–34) would have been busted, the position restored ~2.5 hours later; the leg's real stop was hit by the clean tape from 07:04 (\$4–5: about −50 to −70 %, not
+−379 %). The 1 s bars keep code-8 prints (`TradingEdge.Orb/Bars.fs` has no `correction` filter; the code-10 cancels fall to the 50 ms cap). Market-wide that day:
+8,708 busted trades on 829 tickers. ⏭ (later, the user's call) drop `correction` ≠ 0 from the research bars; how the OMS / brokers report a busted fill.
+
+### §49n — the session-high short with a TIGHTER STOP and a DISTANCE FILTER, by re-entries (2026-12-24, user: "Run the tighter stop and the distance filter with re-entries")
+
+`scripts/news/ah_spikers_hi2.py` (build 20 s → `data/news/ah_spikers/hi2.parquet`; report → `data/news/ah_spikers/hi2.md`). §49m's k 3 · continuity 90 % · halt 11 + 15:00; the stop
+= min(the high × 1.10, the entry × (1 + q)); the distance filter skips a setup whose high is > D over the last 1 s VWAP at the signal; 0–3 re-entries. Days · Σ % · PF · worst
+day (excl. POM 11-27, busted) · worst leg · CVaR 1 % · days < −100 % · PF 2016–20 / 2021–23 / 2024–26 (gross):
+
+| stop · distance · re-entries | result |
+|---|---|
+| high +10 % · any · 3 (§49m) | 2,103 · 16,805 · 1.90 · −389 (−164) · −379 · −118 · 11 · 2.59 / 3.20 / 1.71 |
+| high +10 % · any · 0 (§49m) | 2,103 · 10,132 · 1.48 · −74 · −74 · −60 · 0 |
+| high +10 % · ≤ 20 % · 1 | 1,905 · 13,426 · 1.77 · −65 · −45 · −59 · 0 · 2.44 / 2.46 / 1.62 |
+| high +10 % · ≤ 20 % · 3 | 1,905 · 15,951 · 2.03 · −114 · −77 · −89 · 3 · 2.56 / 3.01 / 1.85 |
+| high +10 % · ≤ 10 % · 3 | 1,406 · 10,473 · 1.92 · −91 · −77 · −76 · 0 |
+| **high +10 % ∧ entry +15 % · any · 1** | 2,103 · 13,180 · 1.67 · **−62** · −47 · −43 · 0 · 2.04 / 2.45 / 1.53 |
+| **high +10 % ∧ entry +15 % · any · 2** | **2,103 · 15,416 · 1.83 · −80 · −47 · −60 · 0** · 2.63 / 2.86 / 1.65 |
+| high +10 % ∧ entry +15 % · any · 3 | 2,103 · 16,332 · 1.92 · −124 · −77 · −76 · 2 · 2.62 / 2.98 / 1.74 |
+| high +10 % ∧ entry +15 % · ≤ 20 % · 1 / 2 / 3 | 1,905 · 12,609 · 1.74 · −55 / 15,027 · 1.95 · −107 · 1 / 15,553 · 2.02 · −107 · 2 |
+| high +10 % ∧ entry +25 % · any · 2 / 3 | 2,103 · 15,564 · 1.80 · −120 · 1 / 16,427 · 1.89 · −143 · 5 |
+| (reference) the 04:00 short · halt 11 + 15:00 | 3,565 · 24,442 · 1.79 · −385 · — · −190 · 62 |
+
+- **Both fixes work and cost little**: capping the stop at the entry + 15 % makes the worst leg −47 % (−77 % only on a gap through it) and keeps 97 % of the
+  uncapped profit at the same re-entries (16,332 vs 16,805 at 3); the distance filter ≤ 20 % does the same by skipping the stretched setups (15,951, PF 2.03).
+- **The < 100 % line WITH re-entries: high +10 % ∧ entry +15 % · 2 re-entries** — worst day −80 %, worst leg −47 %, CVaR −60 %, no day below −100 %, PF 1.83,
+  Σ 15,416 (92 % of §49m's 3-re-entry book, whose worst day was −389 %). With 1 re-entry: worst −62 %, PF 1.67. A 3rd re-entry adds ~6 % for days to −124 %.
+- The POM bust no longer matters once the stop is capped by the entry (the worst day equals the worst excluding POM).
+- vs the 04:00 short: 63 % of its Σ at a similar PF on 59 % of its days, with the worst day −80 % instead of −385 % and a CVaR a third as deep.
+- ⚠ 2024–26 is the weakest era (1.53–1.85); ~160 variants on one book today.
