@@ -5375,3 +5375,23 @@ back under the stop within seconds), not a long one. The real defences are on th
   because a real squeeze runs for the median's half-window before the stop sees it. A tighter level does not buy it back: at z 1 the stop fires on the noise (Σ −30 %).
 - **Only the tightest levels skip BIYA** (z 1, or z 1.5 on 90 s: −235 → −47 … −50 %), at a cost of 15–30 % of the profit. POM's day (real stops) moves −67 … −92 %.
 → No: a median exit is a worse trade than the busts it guards against. The defence stays on the OMS side (undo a busted fill); in research, drop correction ≠ 0 from the bars.
+
+### §49aa — the FIRST session-high setup held WITHOUT a stop, vs the 04:00 short (2026-12-24, user: "what would entering on the first 3m since high setup and holding for the rest of the day without a stop look like. Would it be better than entering at 4am?")
+
+`scripts/news/ah_spikers_first.py` → `data/news/ah_spikers/first.md`. Busted days out (3,563 days). The first high that stands 3 min (continuity 90 %: 2,095 days, median entry 04:05, +5.1 % over the
+04:00 price; no filter: every day, median 04:03, −0.8 %). Days · Σ % · PF · worst · CVaR 1 % · days < −100 % · PF 2016–20 / 2021–23 / 2024–26:
+
+| entry · exit | the close | the 1st up-halt from 11:00 or 15:00 |
+|---|---|---|
+| the 04:00 short (all days) | 3,563 · 23,976 · 1.74 · −952 · −243 · 60 · 1.64 / 1.79 / 1.75 | 24,589 · 1.80 · −385 · −190 · 62 · 1.51 / 2.05 / 1.79 |
+| **first setup, no filter** | **3,563 · 27,072 · 1.90 · −841 · −234 · 57 · 1.95 / 2.21 / 1.80** | **27,652 · 1.96 · −398 · −185 · 54 · 1.81 / 2.52 / 1.84** |
+| **first setup, continuity 90 %** | 2,095 · 22,781 · **2.26** · −769 · −239 · 33 · 3.04 / 2.45 / 2.18 | 22,945 · **2.38** · −398 · −174 · 31 · 2.84 / 3.48 / 2.19 |
+| … the 04:00 short on those 2,095 days | 2,614 · 1.09 · −952 · −305 · 58 | 2,685 · 1.10 · −385 · −219 · 60 |
+| (§49v) the session-high short with the z-stop, ≤ 8 re-entries | 17,737 · 2.15 · −108 · −82 · (h) | |
+
+- **Waiting for the first standing high beats 04:00, unstopped**: without a filter (median 3 minutes later, about the same price) Σ +13 %, PF 1.74 → 1.90 (1.80 → 1.96 with the halt / 15:00
+  exit), every era. With the 90 % continuity filter PF 2.26 / 2.38 on 59 % of the days.
+- **The continuity split is stark**: on the days a busy first setup forms, the 04:00 short makes almost nothing (PF 1.09–1.10, CVaR −305 %) — the stock ran up from 04:00 on a busy tape first —
+  while shorting that setup makes PF 2.26–2.38. The 04:00 short's profit is the quiet days (Σ ~21,400 of 23,976).
+- **The tail stays unstopped**: worst −398 … −841 %, CVaR −174 … −239 %, 31–57 days under −100 %. vs the stopped §49v: 77–78 % of that Σ at PF 2.15 with the worst day −108 %.
+- Sizing (user 2026-12-24): a limit of 5 % of the account per short position — at 5 %, a −400 % day is −20 % of the account.
