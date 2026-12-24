@@ -51,6 +51,8 @@ type Args =
     | Workers of int
     // ----- timing -----
     | Entry_Start_Sec of int
+    | Session_Start_Sec of int
+    | Allow_Premarket_Entry
     | Entry_End_Sec of int
     | Entry_End_Sec_Short of int
     | Moc_Sec of int
@@ -90,6 +92,8 @@ type Args =
             | Max_Concurrent _ -> "0 (DEFAULT) = the SAMPLER: unlimited concurrent positions — every new low opens another trip, so it AVERAGES DOWN. Removes path dependency (every trip = an independent row) but PF is then ATTRIBUTION, not a portfolio number. 1 = a real book."
             | Workers _ -> "S39h: parallel day-workers (default: cores - 2). Trip SET is identical at any worker count; parquet row order is not."
             | Entry_Start_Sec _ -> "Earliest ET second (since midnight) an entry may fire. Default 35100 = 09:45 — the knowability floor itself (the old 10:00 was a VwapReclaim-era throwback). ⚠ Must be >= 35100."
+            | Session_Start_Sec _ -> "ET second the features fold from — and the bar query's lower bound. Default 34200 = 09:30 (the RTH open). §49p (2026-12-24): 14400 = 04:00 folds the premarket in (the windows count PRESENT bars, so a premarket 600-bar window spans far more clock time)."
+            | Allow_Premarket_Entry -> "§49p (2026-12-24): lift the 09:45 knowability guard on --entry-start-sec. LEGAL ONLY with every 09:45 gate off (--min-dv-0945-tape 0, --min-dv-0945 0, --min-rvol-0945 0) and a candidate universe known before the entry (e.g. fixed the evening before). The recorded 09:45 columns (dv_0945, rvol_0945_honest, vol_0945_tape, dv_0945_tape) are then LOOKAHEADS for any trip before 09:45 — never gate on them post-hoc."
             | Entry_End_Sec _ -> "Latest ET second an entry may fire. Default 54000 = 15:00 (one hour before the regular close)."
             | Entry_End_Sec_Short _ -> "S43bc: latest ET second an entry may fire on NYSE early-close days (13:00 ET close). Default 43200 = 12:00 — the hour-before-close rule mirrored."
             | Moc_Sec_Short _ -> "S43bx: the same bound on NYSE early-close days. Default 46800 = 13:00. The post-13:00 window there carries a median of 40 traded seconds of 10,800 (0.4%, vs 30.8% on a regular afternoon) and cannot form a 5m high on 88% of ticker-days, so it is treated as closed."
@@ -142,6 +146,7 @@ let main argv =
                     SpeedStopPct     = parsed.GetResult(Speed_Stop_Pct,     defaultValue = d.Intraday.SpeedStopPct)
                     MaxConcurrent    = parsed.GetResult(Max_Concurrent,     defaultValue = d.Intraday.MaxConcurrent)
                     EntryStartSec    = parsed.GetResult(Entry_Start_Sec,    defaultValue = d.Intraday.EntryStartSec)
+                    SessionStartSec  = parsed.GetResult(Session_Start_Sec,  defaultValue = d.Intraday.SessionStartSec)
                     EntryEndSec      = parsed.GetResult(Entry_End_Sec,      defaultValue = d.Intraday.EntryEndSec)
                     EntryEndSecShort = parsed.GetResult(Entry_End_Sec_Short, defaultValue = d.Intraday.EntryEndSecShort)
                     MocSec           = parsed.GetResult(Moc_Sec,             defaultValue = d.Intraday.MocSec)
@@ -173,7 +178,17 @@ let main argv =
                  cfg.Intraday.MocSec cfg.Intraday.AfterHoursSec
         eprintfn "  so no bar can ever reach the tighter channel. Raise --moc-sec (e.g. 72000 = 20:00)."
         exit 1
-    if cfg.Intraday.EntryStartSec < 35100 then
+    let premarketOk =
+        parsed.Contains Allow_Premarket_Entry && cfg.Intraday.MinDv0945Tape <= 0.0 && cfg.MinDv0945 <= 0.0 && cfg.MinRvol0945 <= 0.0
+    if parsed.Contains Allow_Premarket_Entry && not premarketOk then
+        eprintfn "FATAL: --allow-premarket-entry needs every 09:45 gate off (--min-dv-0945-tape 0, --min-dv-0945 0, --min-rvol-0945 0)."
+        exit 1
+    if cfg.Intraday.EntryStartSec < cfg.Intraday.SessionStartSec then
+        eprintfn "FATAL: --entry-start-sec %d is before --session-start-sec %d (the features have not started)." cfg.Intraday.EntryStartSec cfg.Intraday.SessionStartSec
+        exit 1
+    if premarketOk then
+        eprintfn "⚠ --allow-premarket-entry: entries from %d s; the recorded 09:45 columns are LOOKAHEADS for trips before 09:45." cfg.Intraday.EntryStartSec
+    if cfg.Intraday.EntryStartSec < 35100 && not premarketOk then
         eprintfn "FATAL: --entry-start-sec %d is before 09:45 (35100)." cfg.Intraday.EntryStartSec
         eprintfn "  The universe filter (dv_0945) and the recorded 09:45 context columns are only"
         eprintfn "  determined at 09:45. Entering before then makes ALL of them LOOKAHEADS."

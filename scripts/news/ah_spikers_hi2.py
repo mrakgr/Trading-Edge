@@ -15,12 +15,13 @@ _h = open('scripts/news/ah_spikers_hi.py').read(); exec(_h[:_h.rindex("if len(sy
 sys.argv = _argv2
 OUT7 = 'data/news/ah_spikers/hi2.parquet'; QS, DS, RS = (None, 0.15, 0.25), (None, 0.10, 0.20, 0.30), (0, 1, 2, 3)
 
-def sim2(sec, px, vol, close, ups, q, D, maxre):
+def sim2(sec, px, vol, close, ups, q, D, maxre, c=0.9, cmax=None):
     legs = []; tfree = 14400
     for th, hp, ts in setups(sec, px, 3):
         if ts < tfree: continue
         b = int(np.searchsorted(sec, ts, side='right'))
-        if b - int(np.searchsorted(sec, ts - 180, side='right')) < 0.9 * 180: continue
+        nb = b - int(np.searchsorted(sec, ts - 180, side='right'))
+        if nb < c * 180 or (cmax is not None and nb >= cmax * 180): continue
         last = px[b - 1]
         if D is not None and hp > last * (1 + D): continue
         te = ts + 1; e = fill(sec, px, vol, te, close); k0 = int(np.searchsorted(sec, te))
@@ -41,6 +42,15 @@ def one2(sec, px, vol, close):
             for r in RS:
                 y, n, w = sim2(sec, px, vol, close, ups, q, D, r)
                 k = f'q{"x" if q is None else int(q*100)}_d{"x" if D is None else int(D*100)}_r{r}'; out[k] = y; out[k + '_n'] = n; out[k + '_leg'] = w
+    for c in (0.0, 0.6, 0.75):                                   # §49o: the continuity threshold (user: "Could we increase the profit by not requiring trading continuity?")
+        for D in (None, 0.20):
+            for r in (1, 2, 3):
+                y, n, w = sim2(sec, px, vol, close, ups, 0.15, D, r, c)
+                k = f'c{int(c*100)}_q15_d{"x" if D is None else int(D*100)}_r{r}'; out[k] = y; out[k + '_n'] = n; out[k + '_leg'] = w
+    for cmax in (0.3, 0.6, 0.9):                                 # §49o: the QUIET system — only setups whose past 3 minutes printed in < cmax of their seconds
+        for r in (1, 2, 3):
+            y, n, w = sim2(sec, px, vol, close, ups, 0.15, None, r, 0.0, cmax)
+            k = f'quiet{int(cmax*100)}_r{r}'; out[k] = y; out[k + '_n'] = n; out[k + '_leg'] = w
     return out
 
 def day2(args):
@@ -81,3 +91,26 @@ for q in QS:
                   f'{y.min():.0f} ({yn.min():.0f}) | {A[k + "_leg"].min():.0f} | {cvar(y):.1f} | {(y < -100).sum()} | {A[k + "_n"][y.index].mean():.2f} | '
                   + ' / '.join(f'{pf(y[m.loc[y.index]]):.2f}' for _, m in ERA) + ' |')
         print('| | | | | | | | | | |')
+print('\n## §49o The continuity threshold (the past 3 minutes\' seconds with a print), stop high +10 % ∧ entry +15 %\n')
+print('| continuity · distance · re-entries | days | Σ % | PF | worst day (excl. POM) | worst leg | CVaR 1 % | < −100 % | legs | 2016–20 / 2021–23 / 2024–26 |\n|---|---|---|---|---|---|---|---|---|---|')
+for D in (None, 0.20):
+    for r in (1, 2, 3):
+        for c in (0, 60, 75, 90):
+            k = f'c{c}_q15_d{"x" if D is None else int(D*100)}_r{r}' if c != 90 else f'q15_d{"x" if D is None else int(D*100)}_r{r}'
+            y = A[k].dropna(); yn = A.loc[~POM, k].dropna()
+            print(f'| ≥ {c} % · {"any" if D is None else "≤ 20 %"} · {r} | {len(y):,} | {y.sum():,.0f} | {pf(y):.2f} | {y.min():.0f} ({yn.min():.0f}) | {A[k + "_leg"].min():.0f} | '
+                  f'{cvar(y):.1f} | {(y < -100).sum()} | {A[k + "_n"][y.index].mean():.2f} | ' + ' / '.join(f'{pf(y[m.loc[y.index]]):.2f}' for _, m in ERA) + ' |')
+        print('| | | | | | | | | | |')
+print('\n## §49o The QUIET system: only setups whose past 3 minutes printed in < X of their seconds (stop high +10 % ∧ entry +15 %), alone and beside the 90 % system\n')
+print('| system · re-entries | days | Σ % | PF | worst day | worst leg | CVaR 1 % | < −100 % | 2016–20 / 2021–23 / 2024–26 |\n|---|---|---|---|---|---|---|---|---|')
+def row(lab, y, leg):
+    y = y.dropna()
+    print(f'| {lab} | {len(y):,} | {y.sum():,.0f} | {pf(y):.2f} | {y.min():.0f} | {leg:.0f} | {cvar(y):.1f} | {(y < -100).sum()} | ' + ' / '.join(f'{pf(y[m.loc[y.index]]):.2f}' for _, m in ERA) + ' |')
+for r in (1, 2, 3):
+    row(f'busy ≥ 90 % · {r}', A[f'q15_dx_r{r}'], A[f'q15_dx_r{r}_leg'].min())
+    for cm in (30, 60, 90):
+        row(f'quiet < {cm} % · {r}', A[f'quiet{cm}_r{r}'], A[f'quiet{cm}_r{r}_leg'].min())
+    for cm in (30, 60, 90):
+        both = A[f'q15_dx_r{r}'].fillna(0) + A[f'quiet{cm}_r{r}'].fillna(0); both[A[f'q15_dx_r{r}'].isna() & A[f'quiet{cm}_r{r}'].isna()] = np.nan
+        row(f'busy ≥ 90 % + quiet < {cm} % (both, a day = their sum) · {r}', both, min(A[f'q15_dx_r{r}_leg'].min(), A[f'quiet{cm}_r{r}_leg'].min()))
+    print('| | | | | | | | | |')

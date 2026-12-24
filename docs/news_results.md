@@ -5089,3 +5089,202 @@ day (excl. POM 11-27, busted) · worst leg · CVaR 1 % · days < −100 % · PF 
 - The POM bust no longer matters once the stop is capped by the entry (the worst day equals the worst excluding POM).
 - vs the 04:00 short: 63 % of its Σ at a similar PF on 59 % of its days, with the worst day −80 % instead of −385 % and a CVaR a third as deep.
 - ⚠ 2024–26 is the weakest era (1.53–1.85); ~160 variants on one book today.
+
+### §49o — the CONTINUITY threshold (2026-12-24, user: "Could we increase the profit by not requiring trading continuity? I assume that for this we're using a strict continuity filter, right?")
+
+`scripts/news/ah_spikers_hi2.py` (the c / quiet columns) → `data/news/ah_spikers/hi2.md`. §49n's stop (high +10 % ∧ entry +15 %), any distance, halt 11 + 15:00. The filter: the past
+3 minutes printed in ≥ c of their 180 seconds (90 % = ≥ 162). Days · Σ % · PF · worst day · CVaR 1 % · PF 2016–20 / 2021–23 / 2024–26:
+
+| continuity · re-entries | 1 | 2 | 3 |
+|---|---|---|---|
+| ≥ 0 % | 3,571 · 14,476 · 1.45 · −62 | 3,571 · 16,958 · 1.54 · −80 · 1.53 / 1.97 / 1.42 | 3,571 · 18,251 · 1.59 · −124 |
+| ≥ 60 % | 2,592 · 14,656 · 1.61 | 2,592 · 16,644 · 1.71 · −80 | 2,592 · 18,026 · 1.81 |
+| ≥ 75 % | 2,399 · 14,037 · 1.63 | 2,399 · 15,896 · 1.73 · −80 | 2,399 · 17,353 · 1.85 |
+| **≥ 90 %** | 2,103 · 13,180 · 1.67 · −62 | **2,103 · 15,416 · 1.83 · −80 · 2.63 / 2.86 / 1.65** | 2,103 · 16,332 · 1.92 · −124 |
+
+- Loosening adds days (+70 % at 0 %) and only ~10 % profit at a much lower PF (1.83 → 1.54).
+- ⚠ A trap seen on the way: the 1,468 days traded ONLY without the filter make PF 4–5 — but "this day never prints a ≥ 90 % setup" is the FUTURE. On the days that do
+  turn busy, the unfiltered version's early quiet entries are stopped as the name wakes up (Σ 15,416 → 296, 2 re-entries). As a causal system — only setups whose
+  past 3 minutes printed in < 30 / 60 / 90 % of their seconds, every day — the QUIET setups make PF 1.01–1.16 and LOSE in 2024–26 (0.87–0.93). Run beside the 90 %
+  system they add Σ (15,416 → 18,590 at < 90 %, 2 re-entries) at a lower PF (1.58) and a deeper tail (worst −120 %, 4 days < −100 %).
+→ The strict filter stays: ≥ 90 % (≥ 75 % gives up little: 1.73 vs 1.83).
+
+### §49p–q — SpikeFader's ENTRY RULES on the spikers' D+1 (2026-12-24, user: "The thing we should try next is using rules from the SpikeFader system for entries. That system looks for persistent trends to the upside before fading them"; "Yes, make the engine change and run it")
+
+**The engine change** (`TradingEdge.SpikeFader/Program.fs`): `--session-start-sec` (the features' fold start and the bar query's lower bound; default 34200) and
+`--allow-premarket-entry` (lifts the 09:45 guard only with every 09:45 gate off; warns that the recorded 09:45 columns are then lookaheads). **Control:** the defaults on
+June 2026 (the s44 whitelist) are identical to the unchanged engine — 19,764 trips, 0 rows differing in 494 columns. (vs the September s47 corpus 19,788: older drift
+from the 10-25 slim rebuild, not this change.) ⚠ The engine's default `--db` / `--sec-dir` still point at the pre-split superproject paths: pass `-d data/trading.db
+-s data/intraday_1s_slim`.
+
+**The run:** our 3,570 D+1 sessions as the candidates (`data/news/ah_spikers/sf_candidates.parquet` from the v2 candidate builder with no 09:45 floors:
+`build_mr_candidate_1s.fsx -- --v2 data/v2 --out data/news/ah_spikers/cand_nofloor --min-dv 0 --min-bars 0 --full`), `--session-start-sec 14400 --entry-start-sec 14400
+--allow-premarket-entry --min-barnum 0` → 220,706 sampler trips (104 s); `spikefader_reference.py --tag ah` → **8,458 SPEC trips on 278 days (8 %), the mc = 1 book
+336 · PF 1.57 · worst −115 %** (its 9-minute-low exit). By the signal's hour: 04–07 PF 0.82, 07–09:30 1.24, **09:30–13 2.2–5.6**, 13–15 1.10 — SpikeFader works here in
+the session, as designed.
+
+`scripts/news/ah_spikers_sf.py` (§49p) / `ah_spikers_sfmix.py` (§49q) → `data/news/ah_spikers/{sf,sfmix}.md`:
+
+| book | days | Σ % | PF | worst day |
+|---|---|---|---|---|
+| SpikeFader spec + its 9-min exit (mc = 1) | 278 | 824 | 1.57 | −115 |
+| SpikeFader spec + OUR exits (capped stop, ≤ 2 re-entries, halt 11 + 15:00) | 278 | 1,087 | 1.42 | −47 |
+| §49n session-high short on the SAME 260 days | 260 | **−2,815** | **0.46** | −64 |
+| §49n alone, all days | 2,103 | 15,416 | 1.83 | −80 |
+| §49n switched to SpikeFader's entries at the day's first SPEC signal | 2,121 | 14,498 | 1.76 | −80 |
+
+- **SpikeFader's spec marks exactly the days the session-high short loses** (PF 0.46 there; 0.33 in 2024–26): the persistent uptrends.
+- **But it marks them too late**: on those days the session-high legs BEFORE the first SPEC signal lose −4,166 %; after it, the session-high short's own entries make
+  +1,351 % and SpikeFader's +433 %. Switching costs (15,416 → 14,498).
+→ SpikeFader's entries add nothing over the session-high setups here. ⏭ (proposed) its PERSISTENCE counters (highs_300 / 600 / 180, slope_20m) on their own, earlier than
+the full spec, as a FLAT signal for the session-high short.
+
+### §49r — the session-high short leg by leg: a PERSISTENCE stand-aside, and the DISTANCE from 04:00 as a sizing feature (2026-12-24, user: "test the persistence counters as a stand-aside signal. Besides that I am wondering if the distance from the 4am price could serve as a sizing feature")
+
+`scripts/news/ah_spikers_aside.py` → `data/news/ah_spikers/aside.md`, legs in `aside_legs.parquet`. §49n replayed leg by leg (3,589 legs on 2,103 days; Σ 15,416 reproduced).
+The stand-aside time = the first SpikeFader engine trip (§49p's run: a new 1200-bar high passing its volat / speed / eff gates, features from 04:00) meeting the rule;
+no session-high entry from then (FLAT: also cover the open leg then). Days · Σ % · PF · worst day · CVaR 1 % · PF 2016–20 / 2021–23 / 2024–26:
+
+| stand aside on | stand aside | FLAT |
+|---|---|---|
+| none (§49n) | 2,103 · 15,416 · 1.83 · −80 · −60 · 2.63 / 2.86 / 1.65 | |
+| any new 20-min high (the engine's gates; 2,399 days) | 1,651 · 9,567 · 1.68 · −47 | 4,243 · 1.53 |
+| k300 ≥ 20 · k600 ≥ 45 (1,489 days) | 1,842 · 11,021 · 1.68 | 8,677 · 1.65 |
+| k300 ≥ 40 (1,486 days) | 1,829 · 11,312 · 1.72 | 9,066 · 1.69 |
+| k600 ≥ 90 / the spec's three counters (≈ 430–500 days) | ~2,040 · 13,300 · 1.73 | ~13,000 · 1.73 |
+| the full SpikeFader SPEC (278 days) | 2,064 · 14,065 · 1.77 | 14,131 · 1.79 |
+| slope 20 min ≥ 30 bp/min · slope 5 min ≥ 0 | 1,705 · 9,806 · 1.67 | 5,472 · 1.53 |
+
+- **No persistence rule helps**: every one costs Σ AND PF (the least harmful, the full spec, 15,416 → 14,065–14,131); the looser the rule, the earlier it fires and the more
+  it costs — the persistent days still carry profitable legs, and the bad legs come before the counters build. → The session-high short keeps trading through them.
+
+**Sizing by the distance of each leg's entry above the 04:00 price** (all legs; mean % · PF · worst leg · PF by era (legs)):
+
+| entry vs 04:00 | legs | mean · PF | worst leg | 2016–20 / 2021–23 / 2024–26 | 1st legs · re-entries |
+|---|---|---|---|---|---|
+| −25–0 % | 816 | +2.48 · 1.30 | −29 | 1.43 (3) / 1.90 (47) / 1.27 (766) | 1.34 · 0.76 |
+| 0–25 % | 1,533 | +4.00 · 1.50 | −47 | 1.41 / 2.20 / 1.39 | 1.55 · 1.41 |
+| 25–50 % | 664 | +4.93 · 1.58 | −36 | 2.08 / 1.62 / 1.52 | 1.67 · 1.53 |
+| 50–100 % | 429 | +6.46 · 1.71 | −37 | 1.48 / 1.81 / 1.73 | 1.78 · 1.68 |
+| ≥ 100 % | 146 | +8.45 · 1.94 | −23 | 5.46 (19) / 3.33 (28) / 1.40 (99) | 3.01 · 1.69 |
+
+- **The distance is a monotone sizing feature on the whole book** (PF 1.30 → 1.94), and 2024–26 agrees up to +100 % (1.27 → 1.39 → 1.52 → 1.73; ≥ 100 % 1.40 on 99 legs);
+  2021–23 is not monotone. The far legs are mostly re-entries (the stock squeezed first).
+- Sized by the bins' PF − 1 (in-sample; mean weight 1): Σ 15,416 → 17,004, PF 1.83 → 1.91, but the worst day −80 → −107 % and CVaR −60 → −86 % (the heavy legs come
+  in clusters on squeeze days). ⏭ A capped weight (e.g. 0.5× below 04:00 … 1.5× above +50 %) to stay under −100 %.
+
+### §49s — SpikeFader's persistence ANCHORED at each session high (2026-12-24, user: "anchor their end to the last session high and see if shorting after persistent uptrends for example works better than any random high like we're doing now")
+
+`scripts/news/ah_spikers_persist3.py` → `data/news/ah_spikers/persist3.md`, legs in `persist3_legs.parquet`. For each §49n setup, at the high's bar, on present 1 s bars from 04:00:
+kN = new N-bar highs since the last new N-bar low (an approximation of the engine's leg counters), sl1200 / sl300 = the OLS slope of ln vwap per bar (30 bp/min = 5e-5).
+The features at the high: k300 median 27 (p90 86), k600 22 (p90 98), sl1200 1.4e-4 (≈ 85 bp/min).
+
+§49n's legs by the feature (PF; 2024–26): k300 < 10 1.60 (1.57) vs ≥ 40 1.45 (1.29); **k600 < 20 1.64 (1.59) · 20–45 1.35 (1.07) · 45–90 1.28 (1.12) · ≥ 90 1.70 (1.69)**;
+sl1200 and sl300 flat (1.40–1.48) except a falling 5-minute slope (22 legs, 0.46).
+
+The system taking only the setups meeting a condition (days · Σ % · PF · worst day · CVaR 1 % · PF 2016–20 / 2021–23 / 2024–26):
+
+| entry condition at the high | result |
+|---|---|
+| all (§49n) | 2,103 · 15,416 · 1.83 · −80 · −60 · 2.63 / 2.86 / 1.65 |
+| k300 ≥ 40 / k180 ≥ 15 / k300 ≥ 20 (a persistent run) | 1,155 · 6,724 · 1.65 · −108 / 1,488 · 9,181 · 1.68 / 1,383 · 8,116 · 1.65 |
+| sl1200 ≥ 30 bp/min | 1,186 · 7,296 · 1.69 · −191 |
+| **k600 ≥ 90** | 489 · 3,438 · **1.87** · −58 · −52 · 2.26 / 1.79 / **1.85** |
+| the spec's counters (k300 ≥ 40 · k600 ≥ 90 · k180 ≥ 15) | 419 · 3,003 · 1.90 · −58 · −51 · 2.15 / 1.84 / 1.89 |
+| **k600 < 20 or ≥ 90 (skip the middle)** | 1,818 · 13,176 · **1.89** · −80 · −54 · 2.41 / 2.21 / **1.83** |
+| k600 20–90 (the middle only) | 1,173 · 4,912 · 1.45 · −108 · −62 · 1.83 / 2.60 / 1.24 |
+
+- **"After a persistent uptrend" is not better than any standing high in general**: a long run of 300-bar highs (k300 ≥ 40) or a steep 20-minute slope makes PF 1.65–1.69
+  vs 1.83 for every high.
+- **But k600 is U-shaped**: a FRESH high (k600 < 20: no prior 10-minute trend) and a very PERSISTENT one (k600 ≥ 90, SpikeFader's own floor) fade well; the middle
+  (20–90: a trend under way, not exhausted) is the weak part — 2024–26 PF 1.07–1.24. Skipping it: PF 1.83 → 1.89 and 2024–26 1.65 → 1.83 for 85 % of the profit.
+- ⚠ The U-shape was found by inspecting this table (~40 cells, ~200 variants today): an out-of-sample check (the 2026 days after 09-04, or the live book) before it counts.
+
+### §49t — the session-high short's ENTRY TIMING (2026-12-24, user: "wait 2m after the session high and only short when stock makes a new 3m low? We should also test straight entries 1m, 1.5m, 2m and 2.5m after the last session high")
+
+`scripts/news/ah_spikers_k.py` → `data/news/ah_spikers/k.md`. §49n's stop / re-entries / exits; days · Σ % · PF · worst day · CVaR 1 % · PF 2016–20 / 2021–23 / 2024–26:
+
+| entry | result |
+|---|---|
+| straight 1 min (continuity 90 % over 1 min) | 2,320 · 15,601 · 1.71 · −79 · −59 · 1.52 / 2.23 / 1.62 |
+| straight 1.5 min | 2,255 · 14,780 · 1.69 · −66 · −57 · 1.66 / 2.26 / 1.59 |
+| straight 2 min | 2,205 · 14,626 · 1.71 · −70 · −57 · 1.84 / 2.58 / 1.57 |
+| straight 2.5 min | 2,150 · 14,609 · 1.75 · −70 · −58 · 1.96 / 2.52 / 1.62 |
+| **straight 3 min (§49n)** | **2,103 · 15,416 · 1.83 · −80 · −60 · 2.63 / 2.86 / 1.65** |
+| 2 min, then a new 3-minute low (no continuity) | 3,571 · 15,159 · 1.46 · −107 · −59 · 1.54 / 1.94 / 1.33 |
+| 2 min, then a new 3-minute low (continuity 90 % over 3 min) | 1,921 · 12,009 · 1.68 · −109 · −61 · 2.30 / 2.50 / 1.53 |
+
+- **3 minutes stays the best wait**: PF rises with the wait (1.69–1.71 at 1–2 min → 1.75 → 1.83); 1 minute makes the same Σ on more days at a lower PF. The early eras
+  gain most from waiting (2016–20 1.52 → 2.63); 2024–26 is flat (1.57–1.65).
+- **The new-3-minute-low trigger is worse**: it enters lower (after the break) and gives back the edge (PF 1.46 / 1.68), with days to −109 %.
+
+### §49u — TIGHTER STOPS with MORE RE-ENTRIES on the session-high short (2026-12-24, user: "keep the 3m wait, but let's try testing even tighter stops with more retries"; "What about `high ∧ entry + 5 % · 8`. What if we increased the retries even further to something like 10 or 12?")
+
+`scripts/news/ah_spikers_tight.py` / `ah_spikers_tight2.py` → `data/news/ah_spikers/{tight,tight2}.md`. The stop = min(the high × (1 + a), the entry × (1 + q)); k 3 · continuity 90 % ·
+halt 11 + 15:00. ⚠ BIYA 2026-10-07 (28,297 busted trades \$2.52–\$37.10, a fake spike \$5 → \$28 at 08:20:48) and POM 2026-11-27 are BUSTED days (§49m note): a leg open in
+the busted spike "covers" at \$10–30 — the −211 … −235 % days of the 5+-re-entry rows are BIYA alone. Without the two (legs · Σ % · PF · worst day · net PF at 0.3 / 1 % a leg
+· PF 2016–20 / 2021–23 / 2024–26):
+
+| stop · re-entries | result |
+|---|---|
+| ⭐ §49n: high +10 % ∧ entry +15 % · 2 | 3,586 · 15,463 · 1.84 · −80 · 1.76 / 1.59 · 2.63 / 2.86 / 1.66 |
+| high +10 % ∧ entry +15 % · 3 / 5 / 8 | 1.94 · −103 / 2.08 · −111 / 2.11 · −136 |
+| high +10 % ∧ entry +10 % · 5 | 4,506 · 15,997 · 2.00 · −79 · 1.85 / — |
+| high +10 % ∧ entry +7.5 % · 5 | 4,831 · ~14,900 · 1.99 · −69 · 1.83 / — |
+| **high +5 % ∧ entry +5 % · 8** | **5,331 · 14,103 · 2.05 · −72 · 1.87 / 1.53 · 2.80 / 2.87 / 1.89** |
+| high +5 % ∧ entry +5 % · 10 / 12 / 15 | 14,225 · 2.07 · −81 / 14,334 · 2.09 · −77 / 14,355 · 2.09 · −75 |
+| high ∧ entry +5 % · 8 / 10 / 12 / 15 (the stop AT the high) | 13,664 · 2.01 · −65 / 13,750 · 2.03 / 13,989 · 2.06 / 14,042 · 2.07 · −70 |
+| ≥ \$1 at 04:00: §49n / +5 % ∧ +5 % · 8 / · 15 | 10,523 · 1.91 · −72 / 9,424 · 2.10 · −65 / 9,573 · 2.14 · −75 |
+
+- **More re-entries help when every leg is small**: with the +5 % stop, 2 → 8 lifts Σ 10,695 → 14,103 and PF 1.75 → 2.05 at the same worst day; past 8 almost nothing
+  (14,355 at 15 — few days have that many setups: 41 days use 9 legs).
+- **Tighter = more legs, lower win rate (52 % vs 66 %), higher PF, smaller tail**; the high's own cap (a = 0 / 5 / 10 %) matters little — the entry cap binds. The stop AT
+  the high stops more often for slightly less (13,664 vs 14,103 at 8).
+- Costs decide between them: at 0.3 % a leg +5 % ∧ +5 % · 8 wins (net 1.87 vs 1.76); at 1 % a leg §49n wins (1.59 vs 1.53). Sub-\$1 names are 32–35 % of the profit
+  (< \$0.50 PF 1.96–2.27, \$0.50–1 the weakest, 1.48–1.78) and pay ~1 %+ a leg in per-share commissions; with a \$1 floor the tight version: PF 2.10, net 1.92, worst −65 %.
+
+⚠ **§49u correction (2026-12-24):** the "without POM / BIYA" columns there removed BIYA only — POM's spike day is 11-25 (11-26 was Thanksgiving), not 11-26. Recomputed
+with both out (keyed on D+1): §49n 15,511 · 1.84 · −80; high +10 % ∧ entry +15 % · 3 / 5: 16,524 · 1.95 · −103 / 17,754 · 2.09 · −111; high +10 % ∧ entry +10 % · 5 16,039 · 2.00
+· −79; high +5 % ∧ entry +5 % · 8 / 12: 14,131 · 2.06 · −72 / 14,362 · 2.09 · −77 — the conclusions stand.
+
+### §49v — a Z-SCORE STOP on the session-high short (2026-12-24, user: "let's use a z score based stop next. 3m since the high is enough data to calculate the standard deviations and place a stop 1-4 units above the entry"; "do a breakdown on the standard deviation value. If the entry price falls a lot since the high that might lead to the stops being very high")
+
+`scripts/news/ah_spikers_zstop.py` → `zstop.md`; legs `ah_spikers_zlegs.py` → `zlegs.md`. sd = the VW s.d. of ln(1 s VWAP) over the 3 minutes since the high (the news fade's
+statistic); the stop = the entry × exp(k · sd). Busted days (POM 11-27, BIYA 10-07) out. The stop's distance: k 1 median 2.9 %, k 2 5.8 %, k 3 8.8 % (p90 19.6 %), k 4 12.3 %.
+Legs · Σ % · PF · worst day · worst leg · net PF at 0.3 / 1 % a leg · ≥ \$1 Σ · PF:
+
+| stop · re-entries | result |
+|---|---|
+| §49n: high +10 % ∧ entry +15 % · 2 | 3,583 · 15,511 · 1.84 · −80 · −47 · 1.76 / 1.59 · 10,571 · 1.92 |
+| high +5 % ∧ entry +5 % · 8 (§49u) | 5,326 · 14,131 · 2.06 · −72 · −32 · 1.88 / 1.53 · 9,452 · 2.11 |
+| z 1 sd · 8 | 5,694 · 10,758 · 1.91 · −55 · −32 · 1.70 / 1.32 |
+| z 2 sd · 8 | 5,596 · 15,337 · 2.03 · −83 · −47 · 1.86 / 1.54 · 10,331 · 2.11 |
+| z 3 sd · 2 / 5 / 8 | 13,655 · 1.75 · −100 / 17,153 · 2.05 · −116 / **5,304 · 17,934 · 2.15 · −108 · −65 · 1.99 / 1.68 · 12,852 · 2.37** |
+| z 4 sd · 8 | 4,775 · 18,371 · 2.15 · −118 · −89 · 2.01 / 1.73 |
+| **z 3 sd ∧ entry +10 % · 8** | **5,377 · 16,270 · 2.08 · −94 · −32 · 1.92 / 1.60 · 10,965 · 2.17** |
+| z 3 sd ∧ entry +15 / +20 % · 8 | 17,309 · 2.12 · −108 · −47 / 17,694 · 2.14 · −108 · −47 |
+| z 3 sd, skip if the stop > 20 / 30 % · 8 | 16,319 · 2.19 · −108 · −32 / 17,533 · 2.18 · −108 · −47 |
+
+- **A volatility-scaled stop beats a fixed one at 3 sd**: PF 2.15 and the most profit of the variants (17,934; net 1.68 at 1 % a leg vs 1.53–1.59), every era (3.17 / 3.38 / 1.94).
+- **The user's worry holds**: sd follows the drop from the high (corr −0.89), so a deep pullback widens the stop. By the stop's distance (z 3 legs): 0–5 % PF 1.62 · 5–10 % 1.49 ·
+  10–15 % 1.58 · 15–20 % 1.96 · 20–30 % 1.46 · **≥ 30 % 1.28, worst leg −65 %** (103 legs). Capping at the entry + 10 % cuts the worst leg to −32 % and the worst day to −94 %
+  for 9 % of the profit; skipping the > 30 % setups keeps the profit (17,533, PF 2.18) and caps the leg at −47 %.
+- The −108 % worst day of the uncapped / wider-capped versions is a multi-leg day, not one wide leg.
+
+**§49v note — the BUSTED days in the book** (`scripts/news/ah_spikers_busts.py` → `data/news/ah_spikers/busts.parquet`: correction-8 trades per (ticker, D+1) from the bulk tape).
+401 of the 3,571 days have a busted trade, almost all a handful; **≥ 100 on 8 days, three large: BIYA 2026-10-07 (28,297, \$2.52–\$37.10), AMC 2021-01-27 (17,629, \$12.31–\$19.22),
+POM 2026-11-27 (7,547, \$3.00–\$55.71)**; JANX 2024-02-27, MRIN / BLMZ 2025-05-06, MEDS 2026-11-20, GME 2021-02-25 (111–148). Without the 8 (legs · Σ % · PF · worst day · worst leg
+· net PF 0.3 / 1 % · ≥ \$1 Σ · PF · PF by era):
+
+| stop · re-entries | result |
+|---|---|
+| §49n: high +10 % ∧ entry +15 % · 2 | 3,569 · 15,553 · 1.85 · −80 · −47 · 1.77 / 1.60 · 10,640 · 1.93 · 2.63 / 2.88 / 1.67 |
+| high +5 % ∧ entry +5 % · 8 | 5,303 · 14,203 · 2.07 · −72 · −32 · 1.89 / 1.54 · 9,513 · 2.13 · 2.80 / 2.91 / 1.90 |
+| z 3 sd · 8 | 5,280 · 17,977 · 2.16 · −108 · −65 · 2.00 / 1.68 · 12,922 · 2.39 · 3.17 / 3.42 / 1.95 |
+| z 3 sd ∧ entry +10 % · 8 | 5,353 · 16,297 · 2.09 · −94 · −32 · 1.93 / 1.61 · 11,023 · 2.18 · 2.89 / 3.33 / 1.88 |
+| **⭐ z 3 sd ∧ entry +20 % · 8 (the user's choice, 2026-12-24)** | **5,294 · 17,737 · 2.15 · −108 · −47 · 1.99 / 1.67 · 12,609 · 2.36 · 3.05 / 3.46 / 1.93** |
+| z 3 sd, skip if the stop > 30 % · 8 | 5,188 · 17,576 · 2.19 · −108 · −47 · 2.03 / 1.70 · 12,264 · 2.39 · 3.20 / 3.39 / 1.98 |
+
+The conclusions stand. Live, busted prints are invisible when they print (no correction flag on the feed): a stop can trigger on them and its fill be busted hours later. The OMS
+has `ExecCorrected` (IBKR only); Alpaca's docs say nothing about busts — asked Alpaca support 2026-12-24. ⏭ the research 1 s bars without correction ≠ 0 (left for later);
+the \$1 floor (left for later).
