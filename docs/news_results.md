@@ -5533,3 +5533,86 @@ User: *"if a stock only spikes in the premarket and reaches past our gate, but n
   - Capped at 20 %, it skipped the 17 s of prints (3.54–4.18) before the 09:46:48 halt. It also skipped the 10:16:49 reopen at 5.77 (the cap 4.74), and filled after the 10:27 reopen at about 5.0 (−91 %).
   - Live, the halt rule (a market order) would have covered at the 10:16:49 reopen, about 5.77 (−119 %), unless the capped ratchet filled in those 17 s.
   - A real squeeze that halts right after the stop is where neither the cap nor the halt order can help. The 5 %-of-account position cap is what bounds it.
+
+### §49aj — the entries by time of day: a third are in RTH, and the edge fades through the day (2026-12-25)
+
+User: *"how many entries for all of these systems are during RTH? How do they do?"*
+§49ah's legs (18,730, busted days out; PF per leg). **34 % are in RTH**: 2,173 of the after-hours group's (AH ≥ +20 %), 4,213 of premarket-only's.
+
+| entry | AH ≥ +20 %: legs · mean · PF (2024–26) | premarket only: legs · mean · PF (2024–26) |
+|---|---|---|
+| 04:00–07:00 | 3,386 · +5.81 % · 1.91 (1.79) | 2,000 · +8.58 % · 2.22 (2.04) |
+| 07:00–08:30 | 1,274 · +3.54 % · 1.66 (1.50) | 2,701 · +3.80 % · 1.56 (1.47) |
+| 08:30–09:30 | 590 · +0.52 % · 1.10 (1.14) | 2,393 · +2.58 % · 1.42 (1.38) |
+| 09:30–10:00 | 720 · +4.45 % · 1.82 (1.30) | 1,399 · +2.76 % · 1.45 (1.35) |
+| 10:00–11:00 | 668 · +3.32 % · 1.65 (1.39) | 1,289 · +1.59 % · 1.28 (1.31) |
+| 11:00–15:00 | 785 · +0.72 % · 1.16 (1.08) | 1,525 · +0.61 % · 1.14 (1.28) |
+
+- **The early premarket is the system.** The legs from 04:00 to 07:00 have the highest PF in both groups; premarket-only's average +8.6 % a leg.
+- **The edge decays from there.** Entries after 11:00 average +0.6–0.7 % a leg: near zero after a 0.3 % cost a leg, negative at 1 %. The after-hours group's 08:30–09:30 legs are as weak (+0.5 %).
+- RTH as a whole: PF 1.55 (after-hours group) and 1.30 (premarket only), against 1.77 and 1.71 in the premarket.
+- ⏭ Candidates (not yet tested inside the system: a skipped leg moves the later ones, §49ag's method): a last entry at 11:00, and the after-hours group's 08:30–09:30 window.
+
+### §49ak — a last-entry cutoff inside the system: 12:00 beats 11:00 and none (2026-12-25)
+
+User: *"Test the 11:00 entry cutoff inside the system."* §49ah's universe and system (+50 % gate, 20 % cover cap, busted days out): no new leg at or after the cutoff; an open leg runs to its own exit.
+Script: `scripts/news/pm_spikers_cutoff.py`; output: `data/news/ah_spikers/pm_cutoff.md`.
+
+| last entry (all groups) | days | legs | Σ % | PF (days) | net Σ at 1 % a leg | CVaR 1 % | 2024–26 PF · Σ % |
+|---|---|---|---|---|---|---|---|
+| none (15:00) | 7,468 | 18,730 | 70,911 | 2.25 | 52,181 | −88.4 | 2.16 · 46,917 |
+| 10:00 | 6,880 | 14,463 | 65,143 | 2.21 | 50,680 | −76.6 | 2.10 · 43,588 |
+| 11:00 | 7,219 | 16,420 | 69,410 | 2.26 | 52,990 | −83.9 | 2.14 · 45,739 |
+| **12:00** | 7,333 | 17,367 | **71,200** | **2.29** | **53,833** | −85.9 | **2.18 · 47,012** |
+
+- **The legs after 12:00 lose money before costs** (−289 Σ % on 1,363 legs), so cutting them is free: 12:00 beats no cutoff on every line.
+- **The 11:00–12:00 legs still pay** (+1,790 gross, +843 net at 1 %), so 11:00 gives up a little.
+- Both groups agree: after-hours PF 2.54 → 2.57, premarket-only 2.10 → 2.14.
+- 10:00 cuts the tail most (CVaR −76.6) but costs 8 % of the Σ.
+- ⚠ Three cutoffs tried, and the differences are 1–3 %: "stop entering at noon", not a tuned minute.
+- **Controlled for the distance from the close (user: "we need to control for distance from previous close instead of just taking these figures at face value"): the time effect is real, and larger than the raw table.**
+  - Later entries sit FURTHER above the close: the median distance is +82 % at 04:00–07:00, +112 % at 10:00–11:00 and +125 % after 11:00. That flatters the late windows; it is not what makes them weak.
+  - Re-weighted to the 04:00–07:00 distance mix, the mean % a leg runs +6.84 / +3.69 / +2.22 / +3.10 / +1.73 / +1.53 / −0.16 through the seven windows, 04:00–07:00 to 12:00–15:00. 2024–26: +6.02 / +3.23 / +2.27 / +1.91 / +1.38 / +2.22 / −0.41.
+  - Within each distance band PF falls with the hour. At ≥ +200 %: 3.43 at 04:00–07:00 → 1.92 → 1.38 → 1.84 → 1.45 → 1.53 → 1.10 after 12:00. After 12:00 every band is ≤ 1.10, so the noon cutoff holds.
+  - The after-hours group's 08:30–09:30 dip shows in every band (1.05 / 1.07 / 0.83 / 1.46).
+  - Part of the decay may be the shorter time to the 15:00 exit; that is not separated here.
+
+### §49al — the legs from 12:00 held overnight to D+2's close: only without a stop, and then with the old tail (2026-12-25)
+
+User: *"For the past-12 ET entries, what if we held them to tomorrow's close?"* §49ah's legs entered at or after 12:00. Busted days out, and 2 legs with a split between D+1 and D+2 out (NRBO 2022-09-12).
+The same stop (z 3 sd capped at +20 %, the 20 % cover cap) runs on the 1 s bars through D+1's after hours and D+2's 04:00–16:00. Script: `scripts/news/pm_spikers_overnight.py`.
+
+| exit (1,358 legs) | mean % | PF | Σ % | worst leg | 2024–26 PF · mean % | net of borrow 0.5 / 1 / 2 % a night |
+|---|---|---|---|---|---|---|
+| now (the 1st up-halt from 11:00, or 15:00) | −0.19 | 0.95 | −262 | −26 | 0.97 · −0.11 | — |
+| D+1 16:00 | −0.05 | 0.99 | −68 | −26 | 0.95 · −0.25 | — |
+| D+2 close, the stop through the night (83 % stopped) | +0.49 | 1.10 | 665 | −26 | 1.02 · +0.11 | −0.01 / −0.51 / −1.51 |
+| D+2 close, no stop | +3.22 | 1.20 | 4,368 | **−488** (AIXI 2026-04-06) | 1.19 · +3.11 | +2.72 / +2.22 / +1.22 |
+
+- **With the stop, the hold is worth nothing:** +0.49 % a leg before borrow, about zero after 0.5 % a night.
+- **Without a stop, the next-day fade shows** (§49's D+1 fade again): +3.2 % a leg. In the after-hours group it is +7.97 % (PF 1.56, 454 legs); premarket only, +0.83 % (1.05).
+- But the tail is back: AIXI −488 % on one leg. Even at the 5 % position cap, AIXI's leg would cost about 24 % of the account (488 % of a 5 % position).
+- → Keep the noon cutoff (§49ak). ⏭ If the overnight fade is wanted: a separate system for the after-hours group with a wide overnight stop (+50 / +100 % over the entry), sized against the 5 % cap.
+- **By distance above the close (user: "we should be more selective in our setups and entering higher"):** entering higher does NOT cut the stop-outs. 79–89 % of the past-12:00 legs are stopped before D+2's close in every distance band and both groups.
+  - The intraday stop (z 3 sd, ≤ +20 %) is too tight for a 1½-day hold: any 20 % bounce takes the leg out.
+  - What entering higher does change is the no-stop fade. At ≥ +200 % above the close: +18.94 % (PF 2.67, 55 legs) and +9.33 % (1.48, 38) in the after-hours group; +11.51 % (2.07, 112) and +19.68 % (2.63, 101) premarket only. Worst legs −164 … −223 %.
+  - Below +200 % it is mixed: premarket-only +100–200 % loses (−9.9 / −11.6 %).
+  - → An overnight version wants a high entry (≥ +200 %) and a WIDE stop, not the intraday one. Small samples (38–112 legs a cell).
+
+### §49am — the distance as a sizing feature WITHOUT a stop: it holds for the after-hours group, and for premarket-only only on the day's first setup (2026-12-25)
+
+User: *"does sizing the trades based on distance from previous close works for PM only trades when the stops are omitted (before the 12 ET cutoff)?"* and *"We could also trade the legs independently as if the MC setting was 0."*
+No stop; out at the system's exit (the 1st up-halt from 11:00, or 15:00); the +50 % gate; entries before 12:00; busted days out. Script: `scripts/news/pm_spikers_nostop.py` (`MC0=1` for mc = 0); outputs `pm_nostop.md` and `pm_nostop_mc0.md`.
+
+| PF by entry vs the close (2024–26) | +50–100 % | +100–150 % | +150–200 % | +200–300 % | ≥ +300 % | ρ |
+|---|---|---|---|---|---|---|
+| after-hours group, mc = 1 (the day's first setup; 2,856 days) | 2.24 (2.02) | 2.67 (2.71) | 3.82 (4.02) | 4.24 (7.69) | 6.00 (9.40) | +0.22 |
+| after-hours group, mc = 0 (every setup; 7,579 trades) | 1.94 (1.78) | 2.31 (2.13) | 2.73 (2.71) | 3.68 (4.01) | 5.29 (5.89) | +0.17 |
+| premarket only, mc = 1 (4,477 days) | 1.79 (1.87) | 1.95 (1.61) | 1.91 (1.77) | 2.88 (2.53) | 9.66 (20.44, 21 days) | +0.15 |
+| premarket only, mc = 0 (11,263 trades) | 1.78 (1.90) | 1.60 (1.55) | 1.35 (1.23) | 1.45 (1.43) | 1.59 (1.32) | +0.08 |
+
+- **The after-hours group: the distance sizes every way**, stopped (§49af), unstopped, the first setup or all of them.
+- **Premarket only: the distance sizes only the day's FIRST setup.** Across every setup (mc = 0) it is flat or falling, 2024–26 1.90 → 1.32. The later high-distance setups on premarket-only names are squeezes that keep going.
+  - Their tails: worst −1,780 % (at +100–150 %), −1,477 %, −1,086 %; CVaR 5 % −148 … −213 %.
+  - The after-hours group's worst is −398 %.
+- → The stopped system's rule (§49ah) stands: size on the distance only after an after-hours spike; premarket-only flat. The unstopped tails rule out a no-stop version for premarket-only names.
