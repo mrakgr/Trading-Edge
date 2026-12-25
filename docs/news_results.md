@@ -5740,3 +5740,85 @@ User: *"We should try the inverse of this system which would be a long side syst
 - **Buying the lows of stocks that are UP is the short's edge seen from the other side.** PM ≥ +10 % over the close loses −5 … −19 % a trade, PF 0.29–0.63 (the spike keeps fading through its lows).
 - **The after-hours CRASHERS keep falling:** buying the AH group's lows (D's after hours ≤ −20 %) is PF 0.34, −13.5 % a trade at < −10 % before 07:00 (93 trades, 57 days); 0.35, −7.8 % at 07:00–09:30 (143); 0.60, −2.2 % at 09:30–10:00 (684).
   - → ⏭ A lead, not a result: a CONTINUATION short on after-hours crashers at their premarket lows. Mind the short-sale restriction: SSR is triggered once the stock is −10 % on the day, so the entry would have to be a maker or uptick sell. The borrow, and a small sample.
+
+### §49av — FlushFaderV2's rules on the PREMARKET: thin overall (PF 1.22), but RTH-grade on stocks up +5–30 % (2026-12-25)
+
+User: *"taking the FlushFader system rules and applying them the stocks that are active in the premarket to see if there is any edge there."*
+- **The engine:** TradingEdge.FlushFaderV2 gains `--session-start-sec` / `--allow-premarket-entry`, the same as SpikeFader's §49p change. The defaults are unchanged; it is allowed only with every 09:45 gate off.
+- **The run:** BASE mode (every gate off), entries 04:00–09:30, features from 04:00, mc = 0. 767,045 trips, 90 min (`data/equity/flushfader/base_pm/`).
+- **The candidates:** `scripts/equity/flushfader_pm_candidates.py` → `pm_candidates.parquet`, the no-09:45-floor candidate build cut to a premarket (04:00–09:30) dollar volume ≥ \$100k: 1.71M ticker-days.
+  - This is not a lookahead: the engine's own entry gate needs ≥ \$100k over the trailing 60 tradeable seconds, so the cut only drops days that could never enter.
+- **The book** (`scripts/equity/flushfader_pm_book.py` → `pm_book.md`): the production mask of flushfaderv2_reference.py post hoc, the raw \$1 floor and mc = 1 greedy. Equal units. NO retail-share gate (BJZZ reads 0 in the extended hours) and no 09:45 column.
+
+| book | trades | mean % | PF | win |
+|---|---|---|---|---|
+| premarket, all | 13,382 | +0.37 | 1.22 | 65 % |
+| (2016–20 / 2021–23 / 2024–26) | 960 / 3,711 / 8,711 | | 1.24 / 1.19 / 1.23 | |
+| the production RTH book, for reference | 28,953 | +0.73 | 1.75 | 69 % |
+
+**By the entry vs the prior close:**
+
+| entry vs the close | trades | mean % | PF | 2024–26 PF | 04:00–07:00 PF (n) |
+|---|---|---|---|---|---|
+| < −30 % | 397 | −1.03 | 0.71 | 0.68 | 0.36 (63) |
+| −30…−5 % | 1,379 | | 0.95 / 1.22 | 0.85 / 1.29 | |
+| −5…+5 % | 895 | | 0.80 / 1.17 | | |
+| **+5…+15 %** | 1,398 | **+0.88** | **1.75** | 1.69 | 1.76 (301) |
+| **+15…+30 %** | 2,306 | **+0.66** | **1.53** | 1.61 | 1.46 (603) |
+| ≥ +30 % | 7,007 | +0.36 | 1.19 | 1.20 | 1.22 (2,256) |
+
+- **The premarket edge is in stocks gapping UP +5–30 %:** 3,704 trades at about +0.74 %, PF about 1.6, the same in 2024–26 and before 07:00. That is the production RTH book's grade.
+- **Dips in the big premarket spikers (≥ +30 %, half the trades) are weak (1.19)**, consistent with the spike fade's short edge there. Buying the dips of premarket losers loses (< −30 %: 0.71).
+- ⚠ Before any decision:
+  - premarket fills (FlushFader's live entry is a maker; premarket spreads are wider) — a fill sim on these trades;
+  - the overlap with the PM spike short (§49aq: shorts on +20…+50 % names) — the same tickers on opposite sides;
+  - volatility adds little (PF 1.14–1.28 across bands).
+- **The 20-minute gap count does not help** (user: *"What if in particular we gated on the gap count feature to trade only the most liquid of the stocks? … the 20m gap count feature"*). `gap_1200` = the seconds without a print in the trailing 1,200 wall-clock seconds at the signal (median 297; quintile edges 46 / 192 / 421 / 695).
+  - The whole book is flat across the bands: PF 1.20 / 1.14 / 1.38 / 1.20 / 1.22 / 1.22 for gaps 0–60 / 61–200 / 201–400 / 401–600 / 601–800 / > 800.
+  - In the +5…+30 % band **the most continuous names are the WORST**: gaps 0–60 → PF 1.29 (504 trades); 401–800 → 1.86 (1,408; 2024–26 1.87–1.99).
+  - In the ≥ +30 % band it is noisy, with no ordering (1.28 / 1.03 / 1.50 / 0.99 / 1.17 / 0.80).
+  - → A liquidity gate is not the lever. The near-gapless premarket names are the big spikers and large caps, where the dip-buy has no edge. If anything, the +5–30 % edge sits in the moderately traded names.
+- **The pullback depth and the leg counts, on the mask's mc = 0 trips** (user: *"For the >= 30% and up trades, I wonder if the deeper the pullback the higher the PF goes? … the various leg count features … whether latter entries do better than the early ones"*). The book above is mc = 1; the engine run is mc = 0, so every trip that passed the mask is independent. Per-trip PF is attribution (averaging down overlaps); 48,377 trips at ≥ +30 %.
+  - **≥ +30 %, the pullback from the session high:** −10…0 % 1.34 · −20…−10 % 1.44 · −30…−20 % 1.46 · −40…−30 % 1.55 · **−50…−40 % 0.84 (2024–26 0.77)** · < −50 % 1.11.
+    - DEEPER is better down to about −40 %, then it breaks. A spike that has given back over 40 % is no longer a dip.
+    - The +5…+30 % band reads the other way: the SHALLOW pullbacks are best (−20…−10 % 2.05; −30…−20 % 1.76; −40…−30 % 1.16).
+  - **The leg counts:** l600 (new 600-bar lows since the first) at 20–80 → 1.40–1.44 vs < 20 → 1.13–1.18 and ≥ 80 → 1.11. K (new lows since the first) has no ordering (1.25 / 1.38 / 1.29 / 1.54 / 1.01). In the +5…+30 % band K is monotone: 60–200 → 1.91–2.06 vs < 60 → 1.43–1.56.
+  - **The entry's order among the day's trips** (≥ +30 %): the 1st 1.26, 2nd 1.29, 3rd–5th 1.34, 6th–10th 1.43, 11th+ 1.25. Later is better up to about the 10th, but mildly; +5…+30 % is flat (1.57–1.69).
+  - → For ≥ +30 % names, a pullback window (−10…−40 % from the session high) with l600 ≥ 20 is the candidate cut. Test it on the mc = 1 book before believing it.
+- ⚠ **A correction (user):** `lows_since_first_low_600` (l600) does NOT count 10-minute lows. It counts the same leg events as K (new 20-minute lows), with the leg reset on a new 10-minute (600-bar) high instead of a 20-minute one. l300 / l180 likewise reset on the 5m / 3m high.
+- **The cut on the mc = 1 book** (≥ +30 % names only, applied before the greedy, so a cut trip frees the slot for the next):
+
+| cut on the ≥ +30 % names | ≥ +30 %: trades · mean % · PF · 2016–23 / 2024–26 | the whole premarket book: trades · Σ % · PF |
+|---|---|---|
+| none | 7,007 · +0.36 · 1.19 · 1.17 / 1.20 | 13,382 · 5,015 · 1.22 |
+| pullback −40…−10 % | 5,964 · +0.48 · 1.29 · 1.19 / 1.33 | 12,432 · 5,365 · 1.27 |
+| l600 ≥ 20 | 4,684 · +0.56 · 1.32 · 1.29 / 1.32 | 11,253 · 5,218 · 1.28 |
+| **both** | 3,959 · **+0.71 · 1.47 · 1.30 / 1.54** | 10,595 · **5,360 · 1.33** |
+| both, l600 < 80 too | 3,856 · +0.72 · 1.48 · 1.29 / 1.56 | 10,497 · 5,359 · 1.33 |
+| pullback −40…−20 % and l600 ≥ 20 | 2,799 · +0.72 · 1.43 · 1.27 / 1.48 | 9,530 · 4,675 · 1.31 |
+
+  - **The two cuts stack:** the ≥ +30 % names go from PF 1.19 to 1.47 and their mean doubles (+0.36 → +0.71 %). It holds in both eras (1.17 → 1.30; 2024–26 1.20 → 1.54).
+  - The whole book keeps its Σ (5,015 → 5,360) on 2,800 fewer trades: PF 1.22 → 1.33. The upper l600 bound adds nothing.
+  - ⚠ The cuts were chosen from the same data's mc = 0 breakdown (in sample).
+  - Where this leaves the premarket dip-buy: ≥ +30 % cut 1.47 and +5…+30 % 1.61, against the production RTH book's 1.75. ⏭ The fill sim on the premarket entries before anything else.
+- **The z-score, coil and efficiency features** (user: *"a breakdown on the z score and coil features as well as the efficiency ratio"*). Quintiles on the mask's mc = 0 trips, PF (2024–26), q1 = the lowest value:
+  - **z_since_high** (the vw-σ z of the price since the last high) is the one monotone feature. A deeper z is better, and the top quintile (z > about −1.9: the shallowest dips) is the worst in every group:
+    - ≥ +30 %: 1.48 / 1.45 / 1.46 / 1.28 / **0.91**
+    - ≥ +30 % with the cut: 1.88 / 1.83 / 1.70 / 1.48 / 1.34
+    - +5…+30 %: 1.56 / 2.25 / 2.05 / 1.32 / 1.22
+  - **z20** (already gated < −1.5): its top quintile (> −2.04) is weak too (1.13 / 1.55 / 1.31).
+  - **The coil ratios** (consol_10m / consol_20m): the top quintile is the worst (≥ +30 %: 1.01 / 1.12; +5…+30 %: 1.20 / 1.19), with the middle quintiles best. consol_3m: low is better at ≥ +30 % (1.54 → 1.17).
+  - **The efficiency ratios** (eff_20m, eff_10m, eff_since_high, eff_since_flow, eff_9ema_10m) peak in MIDDLE quintiles, with no monotone shape. eff_since_high's q1 (the steepest decline since the high) is the worst at ≥ +30 % (1.07).
+- **On the mc = 1 book** (both up groups; the ≥ +30 % names with the pullback / l600 cut):
+
+| extra gate | ≥ +30 %: trades · mean % · PF · 2016–23 / 2024–26 | +5…+30 %: same | both: trades · Σ % · PF |
+|---|---|---|---|
+| none (the cut) | 3,959 · +0.71 · 1.47 · 1.30 / 1.54 | 3,965 · +0.71 · 1.55 · 1.56 / 1.54 | 7,924 · 5,623 · 1.51 |
+| z_since_high < −1.9 | 3,492 · +0.80 · 1.54 · 1.35 / 1.61 | 3,404 · +0.80 · 1.62 · 1.66 / 1.61 | 6,896 · 5,500 · 1.58 |
+| **z_since_high < −2.1** | 2,914 · +0.89 · 1.60 · 1.40 / 1.67 | 2,784 · +0.98 · **1.79** · 1.71 / 1.83 | 5,698 · 5,296 · **1.68** |
+| consol_20m < 0.06 | 3,583 · +0.76 · 1.53 · 1.30 / 1.63 | 3,252 · +0.84 · 1.69 · 1.66 / 1.71 | 6,835 · 5,447 · 1.60 |
+| both | 3,144 · +0.84 · 1.59 · 1.33 / 1.70 | 2,784 · +0.92 · 1.77 · 1.80 / 1.76 | 5,928 · 5,219 · 1.67 |
+
+  - **z_since_high < −2.1 lifts both groups in both eras** for −6 % of the Σ: the up-names' premarket dip-buy goes to PF 1.68, the RTH book's grade (1.75). The +5…+30 % names reach 1.79 (2024–26 1.83).
+  - The coil ceiling adds little on top. ⚠ Every cut here is chosen in sample.
+  - (This book is the two up groups only: +5…+30 % here is 3,965 trades at 1.55, not §49av's 3,704 at 1.61, because the < +5 % trips no longer hold the slot.)
