@@ -5655,3 +5655,88 @@ Script: `scripts/news/pm_spikers_2day.py`; output: `data/news/ah_spikers/pm_2day
   - At d1 ≥ +100 % it is 2.02 vs 1.50.
   - A spike with no news behind it is positioning (a squeeze, or chasers), and it gives back. A spike on news holds better.
   - → A release flag is a candidate AH size-down; the OMS's news feed already knows it at 04:00.
+
+### §49ap — the gate's level as a sanity check: PM rises only slightly, AH strongly (2026-12-25)
+
+User: *"For PM, if we gate at 75,100,125 and 150% does the PF go up correspondingly or is it roughly the same as when we gate on 50%?"*
+§49ak's system, the gate inside the entry rule, busted days out. Script: `scripts/news/pm_spikers_gates.py`; output: `data/news/ah_spikers/pm_gates.md`.
+
+| gate | PM: days · Σ % · PF (days) · PF (legs) · 2024–26 PF | AH: days · Σ % · PF (days) · PF (legs) · 2024–26 PF |
+|---|---|---|
+| +50 % | 4,477 · 40,761 · 2.14 · 1.62 · 2.11 | 2,856 · 30,440 · 2.57 · 1.75 · 2.29 |
+| +75 % | 2,853 · 28,551 · 2.22 · 1.66 · 2.21 | 1,977 · 24,730 · 2.86 · 1.88 · 2.59 |
+| +100 % | 1,884 · 19,520 · 2.20 · 1.66 · 2.15 | 1,399 · 19,272 · 3.05 · 1.99 · 2.88 |
+| +125 % | 1,378 · 15,950 · 2.35 · 1.75 · 2.30 | 985 · 14,597 · 3.23 · 2.06 · 3.25 |
+| +150 % | 1,012 · 12,281 · 2.41 · 1.79 · 2.35 | 715 · 11,857 · 3.65 · 2.22 · 3.60 |
+
+- **PM is nearly flat:** +50 → +100 % changes nothing (2.14 / 2.22 / 2.20), and +150 % adds only +0.27 PF while giving up 70 % of the Σ.
+- **AH climbs at every step, in every era:** 2.57 → 3.65; 2024–26 2.29 → 3.60.
+- This confirms §49ah / §49am: the distance is the AH variant's sizing feature, not PM's. PM keeps the +50 % gate and is sized by its own features (the 04:00–07:00 legs, a down D).
+
+### §49aq — lowering the PM gate below +50 %: more profit at about the same day PF, a thinner leg (2026-12-25)
+
+User: *"Should we then maybe reduce the 50% gate for the PM system to 40, 30% or even lower?"*
+- The universe is rebuilt at a premarket high ≥ +20 % over D's close: 48,892 ticker-days (`PM_MIN=0.2 scripts/news/pm_spikers.py` → `pm_spikers_20.parquet`).
+- The §49ap gates run inside the system: `UNI=… GATES=0.2,0.3,0.4,0.5 scripts/news/pm_spikers_gates.py` → `pm_gates20.pkl`, `pm_gates20.md`.
+- The new traded days were scanned for busts (`busts_pm20.parquet`: 8,648 ticker-days, 15 with ≥ 100), all busted days out.
+- ⚠ At +50 % this universe has more days than §49ap's (PM 5,378 vs 4,477): it includes stocks whose spike past +50 % came only in RTH, before 12:00.
+
+| PM gate | days | legs | Σ % | PF (days) | mean % a leg | net PF at 1 % a leg | 2024–26 PF · Σ % | PM days a session, 2024–26 |
+|---|---|---|---|---|---|---|---|---|
+| +20 % | 11,460 | 24,921 | 73,046 | 1.97 | +2.93 | 1.54 | 1.89 · 46,881 | 9.7 |
+| +30 % | 8,824 | 19,754 | 59,703 | 1.96 | +3.02 | 1.54 | 1.91 · 38,321 | 7.3 |
+| +40 % | 6,860 | 15,507 | 49,965 | 1.98 | +3.22 | 1.58 | 1.93 · 31,900 | |
+| +50 % | 5,378 | 12,261 | 43,386 | 2.05 | +3.54 | 1.65 | 2.03 · 28,066 | 4.4 |
+
+- **The marginal legs are positive but thinner.** +40–50 %: +2.04 % a leg (3,231 legs); +30–40 %: +2.26 % (4,229); +20–30 %: +2.58 % (5,155). The ≥ +50 % book is +3.54 %. After a 1 % cost a leg: about +1.0–1.6 %.
+- **The day PF barely moves** (2.05 → 1.96–1.98), so a lower gate is mostly a CAPACITY decision. +30 % gives 1.7× the PM trades a session; +20 %, 2.2×. All are hard-to-borrow shorts on IBKR (locates, the 13-unit cap, the 5 % position cap).
+- **AH's PF falls with a lower gate:** 2.46 at +50 % → 2.32 / 2.20 / 2.10 at +40 / +30 / +20 %. Keep AH at +50 % (or higher, §49ap).
+
+### §49at — the WHOLE MARKET, no gate, no stop: below +5 % there is nothing; in the early premarket the edge starts at +5–10 % and is full from +10 % (2026-12-25)
+
+User: *"Instead of building the 10% universe, let's build the no-gate universe … filter it down posthoc"*, *"We can look into it without using stops first"*, *"I actually am curious whether shorting stocks below 10% or even 0% in the 4-7 ET timeframe would be profitable."*
+- The build (`NOSTOP=1 scripts/news/pm_all.py build`, report `scripts/news/pm_all_report.py` → `pm_all_ns.md`): every common stock / ADR on every D+1, no split D → D+1.
+- Every setup is its own trade (mc = 0): a session high that stands 3 min, ≥ 162 traded seconds in the 180 before the entry, entries before 12:00, NO stop, out at the 1st up-halt from 11:00 or 15:00. A post-hoc gate on the distance is therefore exact.
+- Causal: no universe filter at all. 241,426 trades.
+- **The market is far less continuous than assumed:** about 200 tickers a day trade 162 of 180 seconds anywhere before 12:00 (2025-06-16: 224, 41 of them ETFs).
+- ⚠ The aggregate tables are not bust-filtered; the 04:00–07:00 table below is, where scanned.
+
+**04:00–07:00, PF · mean % a trade (trades):**
+
+| entry vs D's close | AH (D's after hours ≥ +20 %) | PM only |
+|---|---|---|
+| < −10 % | 0.78 · −4.6 (23) | 1.28 · +2.8 (185) |
+| −10…−5 % | 0.16 · −28.2 (22) | 0.94 · −0.3 (159) |
+| −5…0 % | 2.07 · +3.6 (41) | 1.43 · +0.9 (438) |
+| 0…+5 % | 1.61 · +1.8 (60) | 1.06 · +0.2 (671) |
+| +5…+10 % | 1.57 · +4.5 (47) | 1.73 · +3.3 (513) |
+| +10…+20 % | 1.19 · +1.6 (276) | **2.50 · +7.0 (1,238)** |
+| +20…+30 % | 1.12 · +1.3 (597) | 2.36 · +8.3 (1,326) |
+| +30…+50 % | 2.08 · +8.0 (1,434) | 2.50 · +10.8 (1,768) |
+| +50…+100 % | 2.20 · +10.6 (2,238) | 3.06 · +16.2 (1,435) |
+| ≥ +100 % | 4.31 · +23.3 (1,357) | 3.02 · +23.2 (679) |
+
+- **Below +5 % above the close there is no edge.** PM averages +0.2…+0.9 % a trade (≈ 0 or negative after a 1 % cost); the same bands in RTH are PF 0.94–1.07 on 10,000s of trades.
+  - The ≥ \$100M names at 0…+5 % (all windows): PF 1.00 on 112,092 trades. The no-gate morning-high short of liquid stocks is a coin flip, as expected.
+- **PM's early-premarket edge starts at +5–10 %** (1.73, +3.3 %) and is at full strength from +10 % (2.50, +7.0 %). It is flat from there to +50 % (2.36–2.50) and higher above.
+  - So in the early premarket PM could gate at +10 % (2024–26: +10–20 % PF 2.31). Its 07:00–09:30 legs need about +20 % (+10–20 %: 1.65; +20–30 %: 1.96).
+- **AH stays weak below +30 % even early** (1.12–1.61): the after-hours group wants the high gate (§49ap).
+- The unstopped tails are still the problem (PM ≥ +100 %: worst −1,780 %, CVaR 5 % −203 %). → ⏭ the stopped version of the same build (`scripts/news/pm_all.py build`) for the gates the trading system would use.
+
+### §49au — the LONG mirror has no edge: premarket spikes revert, premarket drops do not (2026-12-25)
+
+User: *"We should try the inverse of this system which would be a long side system. I wonder if that could also have an edge?"*
+§49at's whole-market build mirrored (`LONG=1 NOSTOP=1 scripts/news/pm_all.py build`; report `LONG=1 scripts/news/pm_all_report.py` → `pm_all_ns_long.md`).
+- The rule: BUY a session low that stands 3 min (continuity as before), no stop, every setup its own trade, entries before 12:00. Out at the 1st down-halt from 11:00 (a ≥ 240 s pause after a ≤ −5 % 5-minute move) or 15:00.
+- AH group = D's after-hours LOW ≤ −20 % under D's close. 218,021 trades.
+
+| PF · mean % (trades) | 04:00–07:00 PM | 09:30–10:00 PM | all windows, ≥ \$100M names |
+|---|---|---|---|
+| < −10 % under D's close | 0.91 · −0.8 (170) | 0.86 · −0.5 (5,153) | 1.04 · +0.1 (11,395) |
+| −10…−5 % | 1.21 · +0.8 (206) | 0.94 · −0.1 (12,131) | 1.02 · +0.0 (31,149) |
+| −5…0 % | 0.92 · −0.2 (444) | 0.93 · −0.1 (65,865) | 0.96 · −0.0 (128,883) |
+
+- **No band, window or liquidity tier makes money net of costs.** The best cell is +0.8 % a trade (PM −10…−5 % at 04:00–07:00): −0.2 % after a 1 % cost. The large caps are PF 0.96–1.04.
+- **Buying the lows of stocks that are UP is the short's edge seen from the other side.** PM ≥ +10 % over the close loses −5 … −19 % a trade, PF 0.29–0.63 (the spike keeps fading through its lows).
+- **The after-hours CRASHERS keep falling:** buying the AH group's lows (D's after hours ≤ −20 %) is PF 0.34, −13.5 % a trade at < −10 % before 07:00 (93 trades, 57 days); 0.35, −7.8 % at 07:00–09:30 (143); 0.60, −2.2 % at 09:30–10:00 (684).
+  - → ⏭ A lead, not a result: a CONTINUATION short on after-hours crashers at their premarket lows. Mind the short-sale restriction: SSR is triggered once the stock is −10 % on the day, so the entry would have to be a maker or uptick sell. The borrow, and a small sample.

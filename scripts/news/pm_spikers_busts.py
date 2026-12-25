@@ -22,7 +22,7 @@ def d(args):
     return r + [dict(ticker=t, day1=d1, n_bust=0, n_cancel=0, lo=None, hi=None) for t in tk if t not in got]
 if __name__ == '__main__':
     t0 = time.time()
-    L = pd.read_parquet('data/news/ah_spikers/pm_spikers_legs.parquet')[['ticker', 'day1']].drop_duplicates()
+    L = pd.read_parquet(os.environ.get('UNI', 'data/news/ah_spikers/pm_spikers_legs.parquet'))[['ticker', 'day1']].drop_duplicates()
     old = set(zip(book().ticker, book().day1)); N = L[[(t, x) not in old for t, x in zip(L.ticker, L.day1)]]
     print(f'{len(N):,} new ticker-days on {N.day1.nunique():,} days', flush=True)
     res = []
@@ -30,7 +30,7 @@ if __name__ == '__main__':
         for i, r in enumerate(p.imap_unordered(d, [(k, list(g.ticker)) for k, g in N.groupby('day1')], chunksize=4)):
             res.extend(r)
             if i % 200 == 0: print(f'{i} days, {time.time() - t0:.0f}s', flush=True)
-    P = pd.DataFrame(res); P.to_parquet('data/news/ah_spikers/busts_pm.parquet', index=False)
+    P = pd.DataFrame(res); P.to_parquet(os.environ.get('BUSTS_OUT', 'data/news/ah_spikers/busts_pm.parquet'), index=False)
     print(f'{len(P):,} scanned ({(P.n_bust < 0).sum()} without a trades file); with busted trades {(P.n_bust > 0).sum():,}, ≥ 100: {(P.n_bust >= 100).sum()}; '
           f'with cancel records {(P.n_cancel > 0).sum():,}, ≥ 100: {(P.n_cancel >= 100).sum()}; {time.time() - t0:.0f}s')
     print(P.sort_values('n_bust', ascending=False).head(15).to_string(index=False))

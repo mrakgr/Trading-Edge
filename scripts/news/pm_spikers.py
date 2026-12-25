@@ -15,6 +15,8 @@ _b11 = list(sys.argv); sys.argv = ['x']
 _c = open('scripts/news/ah_spikers_capcover.py').read(); exec(_c[_c.index('import os, sys'):_c.index("if __name__ == '__main__':")])
 sys.argv = _b11
 TAPE, OUTD = 'data/intraday_1s_slim', 'data/news/ah_spikers'
+PM_MIN = float(os.environ.get('PM_MIN', '0.5')); NODV = os.environ.get('NODV') == '1'
+SUF = ('' if PM_MIN == 0.5 else f'_{int(PM_MIN * 100)}') + ('_nodv' if NODV else '')   # NODV (§49ar): the control without the whole-premarket \$ / seconds filter (a lookahead for premarket entries)   # §49aq: a wider universe (PM_MIN=0.2)
 DAYS = sorted(os.path.basename(f)[:10] for f in glob.glob(f'{TAPE}/*.parquet')); NXT = dict(zip(DAYS[:-1], DAYS[1:]))
 def pass1(d):
     d1 = NXT[d]; con = duckdb.connect(); con.execute("SET memory_limit='1GB'"); con.execute("SET threads=2")
@@ -31,7 +33,7 @@ def pass1(d):
                           arg_max(vwap, bucket) FILTER (WHERE bucket >= 34200 AND bucket <= 57600) AS close1
                    FROM read_parquet('{TAPE}/{d1}.parquet') WHERE volume > 0 AND vwap > 0 GROUP BY ticker)
         SELECT b.*, a.ah_hi, a.ah_dv, a.ah_secs, a.rth_last, '{d}' AS day, '{d1}' AS day1 FROM b JOIN a USING (ticker)
-        WHERE b.pm_hi >= 1.4 * a.rth_last""").df()
+        WHERE b.pm_hi >= {min(1.4, 0.95 * (1 + PM_MIN))} * a.rth_last""").df()
 def pf(x):
     x = np.asarray(x); x = x[np.isfinite(x)]; g, l = x[x > 0].sum(), -x[x < 0].sum(); return g / l if l > 0 else float('inf')
 def legs_g(sec, px, vol, close1, close0, ups, SU, g=0.5):
@@ -73,19 +75,20 @@ if len(sys.argv) > 1 and sys.argv[1] == 'build':
     con = duckdb.connect(); con.execute("SET memory_limit='3GB'"); con.register('a', A[['ticker', 'day', 'day1']].drop_duplicates())
     C = con.execute("SELECT p.ticker, CAST(p.date AS VARCHAR) AS day, p.close FROM 'data/v2/daily_prices.parquet' p JOIN a ON a.ticker = p.ticker AND CAST(p.date AS VARCHAR) = a.day").df()
     A = A.merge(C, on=['ticker', 'day'], how='inner'); A['pm_ret'] = A.pm_hi / A.close - 1; A['ah_ret'] = A.ah_hi / A.close - 1
-    A = A[A.pm_ret >= 0.5].copy()
+    A = A[A.pm_ret >= PM_MIN].copy()
     S = con.execute("""WITH s AS (SELECT ticker, CAST(date AS VARCHAR) AS d, n FROM 'data/v2/daily_adjusted.parquet' WHERE ticker IN (SELECT DISTINCT ticker FROM a))
                        SELECT a.ticker, a.day, s0.n AS n0, s1.n AS n1 FROM a LEFT JOIN s s0 ON s0.ticker = a.ticker AND s0.d = a.day
                        LEFT JOIN s s1 ON s1.ticker = a.ticker AND s1.d = a.day1""").df()
     A = A.merge(S, on=['ticker', 'day'], how='left'); A['split'] = (A.n0 != A.n1) & A.n0.notna() & A.n1.notna()
     A = A.merge(pd.read_parquet('data/v2/ticker_reference.parquet')[['ticker', 'type']], on='ticker', how='left')
-    A = A[A.type.isin(['CS', 'ADRC']) & ~A.split & (A.pm_dv >= 50e3) & (A.pm_secs >= 60)].copy()
-    A.to_parquet(f'{OUTD}/pm_spikers.parquet', index=False)
+    A = A[A.type.isin(['CS', 'ADRC']) & ~A.split & (NODV | ((A.pm_dv >= 50e3) & (A.pm_secs >= 60)))].copy()
+    A.to_parquet(f'{OUTD}/pm_spikers{SUF}.parquet', index=False)
     print(f'pass 1 done: {len(A):,} premarket spikers ≥ +50 % (ah_ret ≥ 0.5: {(A.ah_ret >= 0.5).sum():,}), {time.time() - t0:.0f}s', flush=True)
+    if os.environ.get('SKIP2') == '1': sys.exit(0)                 # the universe only (§49aq)
     res = []
     with Pool(4) as p:
         for r in p.imap_unordered(pass2, [(d, g) for d, g in A.groupby('day1')], chunksize=8): res.extend(r)
-    pd.DataFrame(res).to_parquet(f'{OUTD}/pm_spikers_legs.parquet', index=False); print(f'wrote {len(res):,} legs, {time.time() - t0:.0f}s'); sys.exit(0)
+    pd.DataFrame(res).to_parquet(f'{OUTD}/pm_spikers_legs{SUF}.parquet', index=False); print(f'wrote {len(res):,} legs, {time.time() - t0:.0f}s'); sys.exit(0)
 # ---- the report ----
 A = pd.read_parquet(f'{OUTD}/pm_spikers.parquet').drop_duplicates(['ticker', 'day'])     # ticker_reference lists some tickers under two types (ADRC + CS)
 L = pd.read_parquet(f'{OUTD}/pm_spikers_legs.parquet').drop_duplicates(['ticker', 'day', 't_in'])   # …whose legs pass 2 simulated twice
