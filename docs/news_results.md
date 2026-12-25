@@ -5616,3 +5616,42 @@ No stop; out at the system's exit (the 1st up-halt from 11:00, or 15:00); the +5
   - Their tails: worst −1,780 % (at +100–150 %), −1,477 %, −1,086 %; CVaR 5 % −148 … −213 %.
   - The after-hours group's worst is −398 %.
 - → The stopped system's rule (§49ah) stands: size on the distance only after an after-hours spike; premarket-only flat. The unstopped tails rule out a no-stop version for premarket-only names.
+
+### §49an — by group (AH / PM only): re-entry caps, leg × window sizing, wider stops, the BJZZ retail share (2026-12-25)
+
+User: *"run all three tests. Also I'd like to test the BJZZ feature that the FlushFader has on these systems"* — §49ak's system (the +50 % gate, entries before 12:00, the 20 % cover cap), busted days out.
+AH = yesterday's after-hours spike ≥ +20 % (2,856 days); PM = premarket only (4,477 days). Script: `scripts/news/pm_spikers_study.py` (legs in `pm_study_legs.parquet`); output: `data/news/ah_spikers/pm_study.md`.
+
+1. **No re-entry cap.** Every cap costs Σ and PF in both groups: AH ≤ 1 / 2 / 3 / 5 / 9 legs → PF 1.72 / 1.93 / 2.12 / 2.38 / 2.57; PM 1.69 / 1.81 / 1.90 / 2.07 / 2.14.
+   - With the stop, the re-entries pay, even on PM names. The unstopped mc = 0 problem (§49am) was the unstopped squeeze, not the re-entry.
+2. **Leg × window.** The early-premarket legs are the best cells in both groups.
+   - PM's 04:00–07:00 legs: leg 1 2.04, leg 2 2.56, leg 3 3.04. After 07:00 they are 1.28–1.54.
+   - Fitted on 2016–23 (cells by leg 1 / 2 / 3+ × 04:00–07:00 / later, PF − 1, mean weight 1), PM's days go Σ 40,761 → 63,031, PF 2.14 → 2.48, and 2024–26 out of sample 2.11 → 2.35. The cost: the worst day −134 → −232, CVaR −88 → −148.
+   - AH sized that way (with its distance bands as well) is WORSE out of sample (2024–26 2.29 → 2.11): too many cells. For AH: the distance (§49af) and an early-window factor, not a grid.
+3. **Wider stops change nothing.** The stop's own cap S = 20 / 30 / 50 % leaves both groups within ±1 % (PM PF 2.14 / 2.13 / 2.13). exp(3 sd) − 1 is rarely above 20 %, so the cap seldom binds.
+4. **The BJZZ retail share is mostly a CLOCK in the premarket.** In extended hours the wholesalers rarely print sub-penny. The share is 0 on 100 % (2020–23) and 70 % (2024–26) of the 04:00–07:00 legs, about 30 % at 07:00–09:30, and never in RTH (median 0.29).
+   - So the raw quintiles (q1 = 0 best: AH 2.27 → q5 1.46; PM 1.99 → 1.44) re-measure the time of day.
+   - Within the windows (2020–26, PF per leg):
+     - **07:00–09:30: a LOW share is better** in both groups: AH 1.86 / 1.82 at 0 / < 0.05 vs 0.94–1.21 above; PM 1.65 / 1.72 → 1.41 → 1.36 → 1.25.
+     - **04:00–07:00 and RTH: no consistent pattern** (PM 04:00–07:00's > 0.30 is 3.08, on 97 legs).
+   - The opposite sign to FlushFader's long gate: on a fade short, retail buying into the 07:00–09:30 spike marks the squeezes that continue.
+   - ⏭ As a feature only for the 07:00–09:30 entries (a size-down above ~0.05–0.15). In the 2016–19 data the window has no zero shares at all, so check the trades files' TRF coding there before trusting the early years.
+
+### §49ao — the two-day change does not beat the one-day distance; D's own move and a release in D's after hours do carry information (2026-12-25)
+
+User: *"look into the 2 day change rather than just from the previous close. Maybe that will give better performance for the PM trades"* and *"Maybe those after-hours spikes happen due to shorts getting blown out rather than regular buying."*
+§49an's legs, 17,163 after dropping splits between D−1 and D. d2 = the entry vs D−1's close; dD = D's own move (its close vs D−1's).
+Script: `scripts/news/pm_spikers_2day.py`; output: `data/news/ah_spikers/pm_2day.md`.
+
+- **d2 adds nothing for either group.**
+  - PM by d2: PF 1.55 / 1.58 / 1.59 / 1.62 / 1.36 / 2.14 (bands < +50 … ≥ +300 %). As flat as d1.
+  - AH by d2: 1.58 → 2.02 over +50 … ≥ +300 %. Flatter than d1's 1.48 → 2.84 on the same gated legs.
+  - d1 stays the AH sizing feature.
+- **D's own move matters, in opposite ways for the two groups:**
+  - **PM: a stock that FELL on D and spikes in D+1's premarket fades best.** D ≤ −10 %: PF 1.85 (2024–26 1.82) vs 1.46–1.58 for D −10 … +25 %.
+  - **AH: the distance works only when D was UP.** By d1 tercile: D ≥ +25 %: 1.17 → 1.74 → 2.27; D 0–25 %: 1.42 → 1.66 → 2.14; D down: 1.67 / 1.64 / 1.84, nearly flat.
+- **The user's squeeze idea, as far as the data can check it.** There is no short interest here; the proxy is a press release in D's after hours, in the NewsWare / Benzinga eras, 2023-09 … 2026-11.
+  - The AH spikes WITHOUT a release fade much better: PF 1.69, +4.36 % a leg (3,587 legs), against 1.33, +1.77 % (1,110) with one.
+  - At d1 ≥ +100 % it is 2.02 vs 1.50.
+  - A spike with no news behind it is positioning (a squeeze, or chasers), and it gives back. A spike on news holds better.
+  - → A release flag is a candidate AH size-down; the OMS's news feed already knows it at 04:00.
