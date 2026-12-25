@@ -5822,3 +5822,68 @@ User: *"taking the FlushFader system rules and applying them the stocks that are
   - **z_since_high < −2.1 lifts both groups in both eras** for −6 % of the Σ: the up-names' premarket dip-buy goes to PF 1.68, the RTH book's grade (1.75). The +5…+30 % names reach 1.79 (2024–26 1.83).
   - The coil ceiling adds little on top. ⚠ Every cut here is chosen in sample.
   - (This book is the two up groups only: +5…+30 % here is 3,965 trades at 1.55, not §49av's 3,704 at 1.61, because the < +5 % trips no longer hold the slot.)
+
+### §49aw — the distance from D's AFTER-HOURS price unifies the two gates (2026-12-25)
+
+User: *"one of the gates we should be using is the distance from after hour price being 10% … For AH trades we gate for 20% after-hours spikes and 10% more in the premarket brings the distance to exactly 30%. Whereas the average PM stock would not have any action in the premarket and requires only a 10% gain … Maybe we could use the VWAP of the last 30m or even the entire AH session as an anchor."*
+- The data: §49at's whole-market trades before 07:00 (no gate, no stop, every setup its own trade, so the post-hoc gate is exact; busted days out): 14,507 trades.
+- The anchors on D's 1 s bars: the AH session VWAP [16:00, 20:00) and the AH last-30-minute VWAP [19:30, 20:00). Every trade here had after-hours prints. Script: `scripts/news/pm_ah_anchor.py` → `pm_ah_anchor.md`.
+
+**AH group (D's after hours ≥ +20 %), PF · mean % (trades):**
+
+| distance | from D's close | from the AH session VWAP | from the AH last 30 min |
+|---|---|---|---|
+| −10…0 % | 0.46 · −7.5 (63) | 1.48 · +4.3 (809) | 1.50 · +4.5 (937) |
+| +0…+5 % | 1.61 · +1.8 (60) | 1.61 · +4.8 (595) | 1.64 · +5.1 (669) |
+| +5…+10 % | 1.57 · +4.5 (47) | 2.25 · +8.4 (596) | 1.58 · +5.5 (656) |
+| +10…+15 % | 0.85 · −1.6 (91) | 2.18 · +8.9 (523) | 2.36 · +10.4 (567) |
+| +15…+20 % | 1.46 · +3.1 (185) | 2.05 · +9.5 (492) | 2.55 · +11.5 (460) |
+| +20…+30 % | 1.12 · +1.3 (597) | 2.30 · +10.9 (787) | 2.68 · +13.0 (701) |
+| +30…+50 % | 2.08 · +8.0 (1,434) | 2.34 · +13.0 (925) | 2.45 · +13.1 (803) |
+| +50…+100 % | 2.20 · +10.6 (2,238) | 4.21 · +21.5 (690) | 3.97 · +21.4 (650) |
+| ≥ +100 % | 4.31 · +23.3 (1,357) | 17.39 · +39.1 (315) | 26.08 · +40.1 (330) |
+
+**The gates, trades before 07:00 at or above the gate:**
+
+| group | gate | trades | PF | mean % | 2016–23 / 2024–26 PF |
+|---|---|---|---|---|---|
+| AH | D's close +30 % (≈ the current) | 5,029 | 2.67 | +13.29 | 5.33 / 2.50 |
+| AH | AH session VWAP +10 % | 3,732 | 2.95 | +15.29 | 4.94 / 2.78 |
+| AH | **AH last 30 min +10 %** | 3,511 | **3.26** | **+16.49** | 7.09 / 3.03 |
+| PM | D's close +10 % | 6,446 | 2.70 | +12.07 | 4.43 / 2.55 |
+| PM | AH last 30 min +10 % | 6,254 | 2.74 | +12.46 | 4.47 / 2.58 |
+
+- **The user's idea holds.** Measured from the after-hours price, the AH group's distance is monotone and much steeper than from D's close (+10…+30 %: 2.36–2.68 vs 0.85–1.46).
+- **The gate "entry ≥ the AH last-30-minute VWAP × 1.10"** gives AH PF 3.26 (2024–26 3.03, against 2.50 with the close +30 % gate) and the bigger mean, on fewer trades.
+- **For PM names the AH anchor is the close** (little after-hours action), so the same gate gives the same book (2.74 vs 2.70).
+- → **ONE gate for both variants: the entry ≥ +10 % over D's last-30-minute after-hours VWAP.** The anchor carries what the AH / PM split was approximating. AH names even fade from AT the AH price (−10…+5 %: PF 1.48–1.64).
+- ⏭ Re-run the stopped system with this gate (and the sizing) tomorrow. ⚠ Unstopped, mc = 0, before 07:00 only.
+- **The thin-anchor problem (user: "Using the last 30m as anchor might run into an issue when there isn't any volume in the after hours").** The last-30-minute anchor of the 04:00–07:00 trades, by its dollar volume:
+
+| group | the last 30 min of D's after hours | share of trades | PF of the trades ≥ +10 % over the anchor (n) |
+|---|---|---|---|
+| AH | ≥ \$50k | 87 % | 2.94 (2,857) |
+| AH | \$5–50k / < \$5k | 9 % / 3 % | 4.49 (470) / 8.29 (147) |
+| AH | no print 19:30–20:00 (→ the session VWAP) | 1 % | (37, no losses) |
+| PM | ≥ \$50k | 37 % | 3.38 (1,481) |
+| PM | \$5–50k | 20 % | 3.20 (1,498) |
+| PM | < \$5k | 30 % | 2.51 (2,234) |
+| PM | no print 19:30–20:00 (→ the session VWAP) | 13 % | 2.14 (1,001) |
+| PM | no after-hours print at all (→ the close) | 0.5 % | 5.55 (40) |
+
+  - The AH names nearly always have a solid anchor. **For the PM names it is thin or missing on 43 % of the trades**: a handful of prints, or the fallback. There the gate is weaker (2.14–2.51 vs 3.20–3.38).
+  - ⏭ A volume-anchored version that is never empty or noisy: the VWAP of the LAST \$X traded up to D's 20:00 (\$25k / \$50k), reaching back into RTH when the after hours is thinner than \$X. A thin after hours then anchors near D's close, which is the right price for a PM name.
+  - The OMS has D's tape to 20:00 (the session runs to 20:05), so the anchor is known at 04:00.
+- **The volume-weighted EWMA anchor** (user: *"What if we used a volume weighted EWMA with a halflife of 30m?"*): on D's 1 s bars 09:30–20:00, anchor = Σ w·v·p / Σ w·v with w = 2^(−(20:00 − t) / 30 min). It is never empty: a thin after hours leaves it near D's late-RTH price. Script: `scripts/news/pm_ah_ewma.py` → `pm_ah_ewma.md`.
+
+| gate (trades before 07:00) | AH: trades · PF · 2016–23 / 2024–26 | PM: trades · PF · 2016–23 / 2024–26 |
+|---|---|---|
+| D's close +10 % | 5,902 · 2.40 · 4.71 / 2.26 | 6,446 · 2.70 · 4.43 / 2.55 |
+| D's close +30 % | 5,029 · 2.67 · 5.33 / 2.50 | 3,882 · 2.82 · 4.49 / 2.66 |
+| the AH last 30 min +10 % | 3,511 · 3.26 · 7.09 / 3.03 | 6,254 · 2.74 · 4.47 / 2.58 |
+| **the EWMA +10 %** | 3,451 · **3.24** · 5.63 / **3.05** | 6,290 · **2.73** · 4.49 / 2.58 |
+| the EWMA +20 % | 2,447 · 3.56 · 6.60 / 3.33 | 4,943 · 2.83 · 4.42 / 2.68 |
+
+  - **The EWMA matches the last-30-minute anchor in both groups** (AH 3.24 vs 3.26, PM 2.73 vs 2.74) with no fallback rule. Its distance table is as monotone (AH +15…+30 %: 2.96–3.21; ≥ +50 %: 4.85–29.6).
+  - **The PM trades whose last 30 min was under \$5k score 2.41 under EVERY anchor**, the close included. So their weakness is the trades themselves (no after-hours interest), not a noisy anchor.
+  - → The gate: **entry ≥ the 30-min volume-weighted EWMA of D's tape (to 20:00) × 1.10, both variants.** The OMS computes it as D's tape streams (or from the backfill) and has it at 04:00.
