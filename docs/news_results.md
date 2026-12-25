@@ -5412,3 +5412,54 @@ past H seconds was ≥ its entry. Busted days out (legs · Σ % · PF · worst d
 - **Worse than both a price stop and no stop**: PF 1.82–1.84 (3600 s) vs 2.15 / 2.38, and a deep tail (worst leg −362 %, 23 days under −100 %). It lets a real squeeze run for the whole
   hour and then covers near its top, and it also cuts the winners that spend an hour underwater before fading. Shorter windows cut the tail (600 s: worst −148 %) but take the edge (1.79).
 - **It is immune to the busts** (BIYA / POM −15 / −1 % with busted days in): no fake spike lasts an hour. That is all it buys.
+
+## §49ac — A capped cover on the stop (2026-12-25)
+
+User: *"stop_level * (1 + cap * 2 ** ((current_sec - start_sec) / (20 * 60)))"*, the cap starting at about 40 % and doubling every 20 minutes, divided for longs, for all stops.
+The system is §49v's choice (z 3 sd ∧ entry + 20 % · 8). Once the stop triggers (second t0, taken as start_sec), the cover never pays more than stop × (1 + c × 2^((t − t0)/1200)).
+It's modelled as the \$5k VWAP of the 1 s seconds at or below the cap. Script: `scripts/news/ah_spikers_capcover.py`; output: `data/news/ah_spikers/capcover.md`.
+
+| cover | busted days in: Σ % · PF · worst day | out: Σ % · PF · worst day | BIYA / POM / AMC |
+|---|---|---|---|
+| uncapped (§49v) | 17,373 · 2.09 · −235 | 17,737 · 2.15 · −108 | −235 / −86 / −17 |
+| c = 20 % | 17,538 · 2.12 · −108 | 17,745 · 2.15 · −108 | −78 / −86 / −17 |
+| c = 40 % | 17,504 · 2.11 · −108 | 17,737 · 2.15 · −108 | −104 / −86 / −17 |
+| c = 80 % | = uncapped | = uncapped | −235 / −86 / −17 |
+
+- **On real days it costs nothing.** With the busted days out, c = 20 % and c = 40 % match the uncapped book (c = 20 % is +8 %). No real stop needed more than about +20–40 % over its level.
+- **BIYA 10-07:** two of its legs were hit, both by fake prints.
+  - Leg 5's stop (3.085, triggered 08:20:47) was set off by BUSTED prints (code 8). The real prints that minute topped at 3.049. Uncapped, it covered at 5.107 inside the bust. Capped at 20 %, it waited out the bust and covered at 3.659 at 08:23:58. Capped at 40 %, it covered at 4.425 at 08:23:37. Both of those are real prints: after the bust BIYA really traded 3.45–5.69 until 08:24.
+  - Leg 6's stop (4.140, triggered 11:00:50) was set off by CANCEL records (code 10, 3.05–29.69) while the real tape traded at 2.02–2.05. Uncapped, that's −99 %. Capped, it covers at 3.179 (+8 %).
+  - ⚠ So the research 1 s bars carry code-10 cancel records as well as code-8 busted prints. Neither `Bars.fs` nor the OMS feed filters on `correction`. Whether the live websocket sends cancels as trades is unchecked.
+- **POM 11-27:** the cap has no effect. No leg was open during its bust (leg 4 was stopped on real prints at 07:02:26, 11 s before it started). Its −86 % is real moves. Leg 5 was set up by the bust's fake high.
+- **AMC 01-27:** no effect.
+
+### §49ad The capped cover on the deep-discount offering short (2026-12-25)
+
+User: *"How would the 20 and 40% caps work on the deep discount news shorts which did have some squeezes in the past?"*
+The book is §36c's 89 borrowable fills (NewsWare 52 + Benzinga 37), with the production stop of §36f (a 1 s VWAP above min(1.10 × H2, 1.25 × ref10)).
+Uncapped, the stop covers at the next bar's VWAP × 1.01. Capped, it covers at the first second at or below the cap, paying min(VWAP × 1.01, cap).
+Script: `scripts/news/offering_short_capcover.py`; output: `data/news/pr_fill_nw/offering_capcover.md`.
+
+| cover | \$ · PF (w/o top 3) · worst | stopped |
+|---|---|---|
+| no stop | 39,915 · 3.79 (3.11) · −5,084 | 0 |
+| stop, uncapped | 40,852 · 4.19 (3.42) · −1,682 | 8 |
+| stop, cap 20 % / 40 % | identical | 8 |
+
+**The cap never binds here.** All 8 stops covered in the trade at or after the trigger second, 1–2 s later (ELOG 15 s: no trade in between), within 1–15 % of the stop level.
+SBET's squeeze ran to 34.13 against a 13.57 stop, but it climbed second by second, so the cover filled at 13.83 at 08:00:44, long before the top.
+A real squeeze moves through the stop continuously, and the cap only bites when the tape jumps more than 20 % within one second.
+On these 1 s VWAPs that happened only in busted prints, so it costs nothing on the real books.
+
+**§49ad (2) — the same with the real fill sim (the NewsStop 3 s maker ratchet on the NBBO, queue model; §36h's `pr_fill_sim`).**
+I reran §36h's 17 stop covers (deep-discount 9 + reverse split 8) and BIYA's two stopped legs, with the ratchet's ceiling at +20 %, +40 % and none.
+- Simplification: the ceiling is held CONSTANT, not doubling, and is measured from the NBBO mid at the stop second, not from the stop level.
+- Events: `data/news/stop_maker/cover_events_cap.parquet`; output: `sim_cap.parquet`; log: `logs/news_stop_maker_cap_sim.log`.
+- **The 17 news stops: identical under every ceiling.** The ratchet never climbed 20 % above the mid. The widest was ELOG: 0.940 against a 0.825 mid (+14 %), filled 1,494 s after the stop.
+- **BIYA leg 5** (entry 2.884, stop triggered 08:20:47 by busted prints, mid then 3.235):
+  - uncapped: 11.630 after 3 s, inside the bust. The quotes went up with the busted prints. That's −303 % before any bust reversal.
+  - +40 %: 4.500 after 161 s (08:23:28), −56 %.
+  - +20 %: 3.865 after 184 s (08:23:51), −34 %.
+  - Both capped fills come after the bust window (08:20:02–08:23:00); between 08:23 and 08:24 the busted prints were only at 5.33–5.69.
+- **BIYA leg 6** (entry 3.45, set off by cancel records at 11:00:50): the quotes were normal (mid 2.04), so every variant covers at 2.040 after 21 s (+41 %). Live, it only triggers if the feed passes cancels through as trades.
