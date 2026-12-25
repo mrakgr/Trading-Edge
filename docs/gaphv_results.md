@@ -1694,3 +1694,22 @@ Same-day covers: no IBKR fee, so availability alone. `known` = D's ~08:50 snapsh
 
 → Borrow costs the books about a quarter of their trades and none of their edge. In production the ETB names go to Alpaca and the
 rest to IBKR when it shows shares at 08:50; expect ~75 % of the signals traded.
+
+## GH-50 — the capped cover on the volatility stop: no real cover changes (2026-12-25, user)
+
+User: *"add the cap to VolatilityStop. We'll have to make sure that the cap doesn't break any of the existing triggers."* The cap of news_results.md §49ac: the cover never pays more than L × (1 + 20 % × 2^(min since the fire / 20)).
+The stop fires on volatility, not on a price level, so L = the 1 s VWAP of the second that fired (the OMS's `VolatilityStop` signal price).
+The model: capped = the \$5k VWAP of the seconds at or below the cap, to the close; uncapped = the studies' \$5k VWAP.
+Script: `scripts/equity/volstop_capcover.py`; output: `data/equity/gaphv/volstop_capcover.md`.
+
+| book (the ruled stop, GH-13g) | fires | covers changed | Σ % uncapped → capped |
+|---|---|---|---|
+| U0930 | 192 | 0 | −883.0 → −883.0 |
+| D0930 | 437 | 1 (an artifact) | +1,637.5 → +1,691.5 |
+| GF-107n gap-up short | 11 | 0 | +101.8 → +101.8 |
+
+- **No real cover is changed.** Across the 640 fires, the uncapped cover over the trigger price is p50 1.000, p90 1.015, p99 1.063. The largest real one is 1.074.
+- **The halts.** ZJYL 12-18/19/20 and PGHL 09-10/09-18/11-26 all covered within 1–129 s, under the cap. ZJYL 12-18 fired at 10:13:36, just after halt 4's reopen, and covered at 12.736 one second later, before halt 5.
+- **The one change, TBLT 2020-04-15 (D0930), is an artifact.** Its fire at 09:41:33 came from 250 correction-10 CANCEL records priced 0.57–0.74, with the real tape at 1.27. A second batch followed at 09:42:56. The stop should not have fired, and the capped "cover" at 0.508 is cancel prints too.
+- ⚠ This is the third case of cancel records in the 1 s bars (BIYA 11:00:50, POM). The cap has a failure mode here: a trigger price set by fake low prints puts the cap below the real market. TBLT's cap would not have reached 1.27 for about 45 min.
+  - → Drop `correction` ≠ 0 from the bars, both in research and in the OMS feed.
