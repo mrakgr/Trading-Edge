@@ -5493,3 +5493,43 @@ Script: `scripts/news/ah_spikers_dist.py` (legs in `dist_legs.parquet`); output:
   - The distance from the close separates at every level of d04.
   - d04 adds only in the close's top tercile: 1.50 → 1.77 → 1.98.
   - In the close's bottom tercile, a high d04 is the worst cell: 1.04 on 57 legs.
+
+### §49ah — premarket spikers WITHOUT yesterday's after-hours spike: twice the days, the same edge, a flatter distance curve (2026-12-25)
+
+User: *"if a stock only spikes in the premarket and reaches past our gate, but not yesterday's after hours would that perform worse or better given the same distance from yesterday's close?"*
+- The universe: every D+1 premarket high ≥ +50 % over D's official close (premarket ≥ \$50k and ≥ 60 traded seconds, CS / ADRC, no split): 14,830 ticker-days. Grouped by D's after-hours high:
+  - < +20 % (premarket only): 9,837
+  - +20–50 %: 2,058
+  - ≥ +50 %: 2,935, the §49 universe before its real-spike filter
+- The system: §49ag's (+50 % gate, 20 % cover cap). Script: `scripts/news/pm_spikers.py`; output: `data/news/ah_spikers/pm_spikers.md`.
+- ⚠ `ticker_reference` lists some tickers under two types (ADRC + CS): deduplicated by ticker-day.
+
+| group | days | Σ % | PF (days) | net PF 0.3 % / 1 % a leg | worst day | 2016–20 / 2021–23 / 2024–26 PF | 2024–26 Σ % |
+|---|---|---|---|---|---|---|---|
+| AH ≥ +50 % | 1,830 | 19,296 | 2.52 | 2.32 / 1.95 | −108 | 3.25 / 3.67 / 2.27 | 13,097 |
+| AH +20–50 % | 1,083 | 11,275 | 2.58 | 2.38 / 2.00 | −111 | 3.01 / 3.41 / 2.32 | 6,949 |
+| AH < +20 % (premarket only) | 4,570 | 40,556 | 2.10 | 1.96 / 1.67 | −134 | 2.10 / 2.15 / 2.08 | 27,027 |
+
+**At the same distance from yesterday's close (PF per leg, 2024–26):**
+
+| entry vs the close | AH ≥ +50 % | AH +20–50 % | premarket only |
+|---|---|---|---|
+| +50–100 % | 1.38 | 1.37 | 1.55 |
+| +100–150 % | 1.53 | 1.81 | 1.41 |
+| +150–200 % | 1.76 | 2.24 | 1.76 |
+| +200–300 % | 2.02 | 2.16 | 1.51 |
+| ≥ +300 % | 2.84 | 2.79 | 1.87 |
+
+- **Above +100 %, a stock that spiked in yesterday's after hours fades better than one that ran only in the premarket.** Below +100 %, premarket-only is the better one (1.55 vs 1.38).
+- **The distance is a sizing feature only after an after-hours spike.** On premarket-only stocks it is nearly flat (1.41–1.76) until ≥ +300 %. An after-hours spike of +20 % is enough: the +20–50 % group behaves like ≥ +50 %.
+- **The premarket-only book is real and steady:** PF 2.10 / 2.15 / 2.08 by era, while the after-hours group fell from 3.3–3.7 to 2.3. In 2024–26 it has twice the days and twice the Σ.
+- ⚠ Not yet cleaned for the new days: busted trades (busts.parquet covers only the §49 book) and a real-spike check on the premarket spike (§49c's was for the after-hours one). Do both before the premarket-only stocks are traded.
+- **The bust scan of the new days** (`scripts/news/pm_spikers_busts.py` → `busts_pm.parquet`; correction 8 / 10 from the bulk trades): 5,844 new traded ticker-days, 1,069 with a busted trade, 15 with ≥ 100.
+  - Among them ENSC 2026-05-11 (busted prints 0.59–24.71) and 2024-02-27 (IFBD, AULT, VKTX, plus the book's JANX: a market-wide bust).
+  - Through the system the 23 days with ≥ 100 busted trades, old and new, net slightly POSITIVE: the 20 % cover cap holds BIYA to −64 % and POM to −66 %.
+  - Without them, premarket-only is still PF 2.10 (4,561 days) and the distance table is unchanged.
+- ⚠ **ZCMD 2026-07-22 (premarket only, no bust) is the cap's cost case.** A short at 06:08 at 2.631, stop 3.024. Squeezed from the open through LULD halts; the stop fired at 09:46:31 at 3.542.
+  - Uncapped, the \$5k cover is 3.986 (−52 %).
+  - Capped at 20 %, it skipped the 17 s of prints (3.54–4.18) before the 09:46:48 halt. It also skipped the 10:16:49 reopen at 5.77 (the cap 4.74), and filled after the 10:27 reopen at about 5.0 (−91 %).
+  - Live, the halt rule (a market order) would have covered at the 10:16:49 reopen, about 5.77 (−119 %), unless the capped ratchet filled in those 17 s.
+  - A real squeeze that halts right after the stop is where neither the cap nor the halt order can help. The 5 %-of-account position cap is what bounds it.
