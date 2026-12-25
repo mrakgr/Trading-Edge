@@ -5463,3 +5463,33 @@ I reran §36h's 17 stop covers (deep-discount 9 + reverse split 8) and BIYA's tw
   - +20 %: 3.865 after 184 s (08:23:51), −34 %.
   - Both capped fills come after the bust window (08:20:02–08:23:00); between 08:23 and 08:24 the busted prints were only at 5.33–5.69.
 - **BIYA leg 6** (entry 3.45, set off by cancel records at 11:00:50): the quotes were normal (mid 2.04), so every variant covers at 2.040 after 21 s (+41 %). Live, it only triggers if the feed passes cancels through as trades.
+
+### §49af — the distance from yesterday's CLOSE beats the distance from 04:00 as a sizing feature (2026-12-25)
+
+User: *"suppose we used the closing price of yesterday's trading instead, so the after-hours spike is included as well. Would that work better than merely using the distance from the 4 ET price?"*
+The setup is the chosen system (§49v, with §49ac's 20 % cover cap), leg by leg: 5,294 legs on 2,095 days, busted days out.
+Script: `scripts/news/ah_spikers_dist.py` (legs in `dist_legs.parquet`); output: `data/news/ah_spikers/dist.md`.
+
+| entry vs yesterday's close | legs | PF | 2024–26 PF (legs) |
+|---|---|---|---|
+| < +50 % | 902 | 1.15 | 1.14 (815) |
+| +50–100 % | 2,066 | 1.45 | 1.34 (1,660) |
+| +100–150 % | 1,155 | 1.64 | 1.52 (879) |
+| +150–200 % | 536 | 1.67 | 1.63 (388) |
+| +200–300 % | 414 | 2.06 | 2.01 (303) |
+| ≥ +300 % | 221 | 2.88 | 2.81 (165) |
+
+- **Monotone in every era, and cleaner than d04.** d04 (the entry vs the 04:00 price) runs 1.26 → 2.29; the distance from the close runs 1.15 → 2.88. In 2024–26 alone it is 1.14 → 2.81.
+- **The spike size alone is not the feature.** ah_ret (the after-hours high over the close) is not monotone: 1.45 / 1.62 / 1.62 / 1.48 / 1.85. The signal is how far the ENTRY sits above the close.
+- **Sized by the bins' PF − 1**, fitted on 2016–23 and applied to 2024–26 out of sample (mean weight 1):
+
+  | weights | 2024–26 Σ · PF · worst day | equal weights for comparison |
+  |---|---|---|
+  | distance from the close | 14,942 · 2.25 · −170 | 12,274 · 1.93 · −108 |
+  | d04 | 13,834 · 2.15 · −162 | |
+
+  The heavy legs cluster on squeeze days, so the worst day grows with either feature.
+- **Together:** a 3 × 3 tercile table with edges at +68 / +120 % from the close and +9 / +33 % from 04:00, PF by cell.
+  - The distance from the close separates at every level of d04.
+  - d04 adds only in the close's top tercile: 1.50 → 1.77 → 1.98.
+  - In the close's bottom tercile, a high d04 is the worst cell: 1.04 on 57 legs.
