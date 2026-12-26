@@ -5963,3 +5963,52 @@ legs + 274 adds, 2023-09-08 … 2026-11-27); a setup OVERLAPS when a fade positi
   stock kept making highs — not a filter.
 - **No double exposure in the OMS by construction**: the Fader sends ONE want per ticker, the highest-priority live subsystem's, and News is on top
   (Fader.fs). While the fade holds, our setup is not traded; we lose the 8 % overlap of PM 07:00–09:30, the fade keeps its trades.
+
+## §49bc — 20-MINUTE-HIGH setups (below the session high) and the price slopes / acceleration (2026-12-26)
+
+User: "do the spike-short slopes … 15,20,25,30m … acceleration using a 5m OLS slope and a 3m slope of OLS slope … test the system using 3m since the last 20m high
+entries. In particular in SpikeFader entries below the session high that match the setup do a lot better than those at the session high".
+`scripts/news/pm_ewma_h20.py` (§49ay's build with the setup = a 20-min high that no higher bar beats for 3 min; `sess_hi` marks the ones that were also session
+highs — on 2025-06-16 exactly §49ay's 97 setups, identical results; the +10 % gate; 105,515 setups, 19 min) → `pm_ewma_h20_legs.parquet`; the new ticker-days
+bust-scanned (`busts_h20.parquet`, 5 more ≥ 100); `scripts/news/pm_ewma_h20_report.py` → [pm_ewma_h20.md](pm_ewma_h20.md).
+
+**Below the session high** (PF stopped, setups):
+
+| | AH 04:00–07:00 | AH 07:00–09:30 | AH 09:30–12:00 | PM 04:00–07:00 | PM 07:00–09:30 | PM 09:30–12:00 |
+|---|---|---|---|---|---|---|
+| at the session high | 1.96 (3,449) | 1.47 (2,304) | 1.48 (3,714) | 1.78 (6,296) | 1.53 (14,013) | 1.25 (37,971) |
+| below 0–10 % | 1.60 (783) | 1.40 (1,126) | 1.57 (1,780) | 1.99 (818) | 1.34 (2,736) | 1.12 (12,614) |
+| below ≥ 10 % | 2.23 (814) | 1.64 (1,480) | 1.63 (2,688) | 2.08 (941) | 1.47 (2,734) | 1.45 (8,956) |
+
+- **Depth matters, as in SpikeFader**: a stall ≥ 10 % below the session high (a failed second push) shorts better than the session high in 5 of 6 cells, and
+  ≥ 40 % below is the best row in most windows (PM 07:00–09:30 2.20, PM 09:30–12:00 1.78, AH 09:30–12:00 2.36). A stall just under the high (0–5 %) is WORSE.
+- ⭐ **PM 09:30–12:00 below the high by ≥ 10 %: PF 1.45 on 8,956 setups** — vs 1.25 at the session high, the weak slot of §49ay. With the deep-below rows the
+  after-open PM slot becomes tradable without the +50 % gate.
+- **It holds in 2024–26** (below ≥ 10 % vs at the high, stopped): AH 2.23 / 1.85, 1.61 / 1.44, 1.57 / 1.23; PM 2.03 / 1.67, 1.43 / 1.45, 1.40 / 1.16 — better in
+  5 of 6 cells, equal in PM 07:00–09:30.
+- The distance over the EWMA still grades the below-the-high setups (AH ≥ +100 % 2.30–2.72; PM 1.22 → 2.55 before 07:00).
+
+**The slopes** (s_W over 5–30 min, quintiles): no consistent PF shape in any window. The longer slopes (10–30 min) have a NEGATIVE Spearman with y (−0.06 to
+−0.20: a steep 30-min rise means more stop-outs) while their top quintile's PF is often the highest (bigger wins) — they move the variance, not the PF.
+**The acceleration a_300** (> 0 = the rise still accelerating; at a 3-min-standing high it is mostly negative): Spearman +0.12 … +0.22 everywhere; PM 04:00–07:00
+stopped PF by quintile 1.56 / 1.76 / 1.78 / 2.06 / 2.33 (a slope that has NOT collapsed after the high — a sideways stall — shorts best), but the unstopped PF
+runs the other way (2.41 … 1.77): the effect is on the stop-outs, not the fade. Elsewhere flat. a_600: weaker. Not a feature yet.
+
+## §49bd — the STALL's volume: the last 3 minutes vs the 30 / 60-minute median (2026-12-26)
+
+User: "I'd like to compare the volume in the past 3m from the 30-60m median and see if that makes a difference." `scripts/news/pm_ewma_vol3.py` (77 s) → per
+setup of §49bc's book: v3 = the shares traded in the 3 min before the decision — which ARE the stall, the high standing 3 min — against the median 3-min block over
+the previous 30 / 60 min (empty blocks = 0); r = ln((v3 + 1) / (median + 1)). `scripts/news/pm_ewma_vol3_report.py` → [pm_ewma_vol3.md](pm_ewma_vol3.md).
+
+- ⭐ **Before 07:00 a QUIET stall shorts best** (r30 quintiles within each slot, stopped PF): PM 04:00–07:00 **2.46** / 2.14 / 1.60 / 1.58 / 1.65 — in both eras
+  (2016–23 4.07 → 2.08; 2024–26 2.38 / 1.97 / 1.47 / 1.46 / 1.61); AH 04:00–07:00 2.40 / 2.08 / 1.57 / 1.80 / 2.08 (q1 best in both eras, a U). At the session
+  high alone: PM 04:00–07:00 quiet tercile 2.50 vs 1.62 / 1.64. The q1 edge ≈ ≤ 1.7× the 30-min median: the volume has dried up at the high — exhaustion.
+  ⚠ Before 07:00 the 30-min median is often 0, so the top quintiles (v3 / median up to 10⁵×) are trading resuming after silence, not a busy stall.
+- **From 07:00 it is weak or inconsistent**: PM 07:00–09:30 the busiest quintile is best (1.70; 2024–26 1.62 vs 1.29–1.47); PM 09:30–12:00 rises in 2016–23
+  (1.19 → 1.58) and falls in 2024–26 (1.21 → 1.12); AH after 07:00 no order. r60 tells the same story.
+- Candidate feature: a quiet-stall size-up for entries before 07:00 (r30 in its bottom two quintiles), not a gate; to fit alongside the distance and the setup number.
+- **Partly a proxy for the setup number** (user: "I wonder if this is just a proxy for the setup number?"). Before 07:00 Spearman r30 vs the setup number −0.74
+  (PM) / −0.69 (AH): 84–90 % of the two busiest quintiles are the day's FIRST setup (no history in the 30 min before it, the median often 0), the quietest are
+  mostly 3rd+ setups. **Within the setup number the quiet stall still wins for PM**: 1st setups q2 2.31 (192) vs q3–q5 1.55–1.66; 2nd 2.03 / 2.31 vs
+  1.51–1.74; 3rd–4th 2.74 / 2.12 vs 1.50; and within each hour (04–05 / 05–06 / 06–07) q1–q2 ≥ 2.00 vs q3–q5 1.22–1.90. **For AH it is mostly the proxy**
+  (within the setup number no consistent order). To be settled by fitting the two together.
