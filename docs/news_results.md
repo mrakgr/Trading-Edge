@@ -5950,3 +5950,16 @@ stamped on D+1 at or before its decision second. The +10 % gate, the news era on
 - **Before 07:00 without a release** the distance grades cleanly: 1.14 → 1.36 → 1.47 → 1.66 → 1.98 → 2.37 (PM, 4,743 setups).
 - **PM 09:30–12:00 without a release** is flat at 1.0–1.1 up to +50 %, then 1.44 / 1.71 — supports requiring +50 % after the open.
 - An offering before the setup: PM 07:00–09:30 1.26 stopped, 0.87 unstopped (668) — no reason to prefer these.
+
+## §49bb — the session-high short vs the news spike fade (2026-12-26)
+
+User: "run the overlap check". `scripts/news/pm_ewma_overlap.py` → [pm_ewma_overlap.md](pm_ewma_overlap.md). The fade = news_portfolio_sim.py's book (871 first
+legs + 274 adds, 2023-09-08 … 2026-11-27); a setup OVERLAPS when a fade position is open on its ticker at its entry second.
+
+- **From our side the overlap is small**: a fade position is open at 8.0 % of the PM 07:00–09:30 setups (806), ≤ 0.7 % everywhere else. Those overlapping
+  setups do well (PM 07:00–09:30 PF 1.79 stopped vs 1.46 without a fade that day).
+- **From the fade's side it is large**: 620 of its 871 first legs (71 %) have one of our setups while they are held (the fade's PF 1.79 there; 3.20 on the 165
+  with no setup of ours that day). ⚠ "our setup that day, not while held" (86 first legs, PF 0.27) is outcome-correlated — setups after the fade's stop mean the
+  stock kept making highs — not a filter.
+- **No double exposure in the OMS by construction**: the Fader sends ONE want per ticker, the highest-priority live subsystem's, and News is on top
+  (Fader.fs). While the fade holds, our setup is not traded; we lose the 8 % overlap of PM 07:00–09:30, the fade keeps its trades.
