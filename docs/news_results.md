@@ -6036,3 +6036,28 @@ pushes most sizes to the cap of 2, so this test compresses the differences). Siz
 - **The setup number adds little on top of the distance** (dist + setup vs dist: PM −0.010 odd/even, +0.013 forward; AH −0.004 / −0.014): later setups lose
   less (L × 0.76 per sd) but win less often (p × 0.85) — it overlaps the distance (Spearman +0.43). §49an's setup-number size-up is mostly the distance.
 - **Sizing before 07:00 = the distance alone** (optionally + the setup number, a wash).
+
+## §49bf — DAWNFADER (the 04:00–07:00 system, named 2026-12-26), ONE POSITION PER TICKER
+
+User: "I like DawnFader. Let's go for it then … Run the one-position-per-ticker sim first." The production Fader holds one want per ticker, so mc = 0 becomes a
+sequence per ticker-day: the first eligible setup; a stop frees the ticker at the cover's fill, the next setup after it may enter; a time exit ends the day;
+≤ 9 legs. Exact from §49bc's setups (each setup's result depends only on its own entry). `scripts/news/dawnfader_seq.py` → [dawnfader_seq.md](dawnfader_seq.md),
+the book `data/news/ah_spikers/dawnfader_seq_book.parquet`. Entries 04:00–07:00, the +10 % EWMA gate, busted days out.
+
+| group | setup rule | mc = 0 PF | seq legs · ticker-days | seq PF | net PF 1 % | 2016–23 / 2024–26 | worst ticker-day | distance-sized seq PF |
+|---|---|---|---|---|---|---|---|---|
+| AH | (A) session highs | 1.96 | 3,247 · 1,840 | 1.97 | 1.73 | 2.99 / 1.85 | −93 % | 2.12 |
+| AH | (B) every 20-min high | 1.95 | 3,426 · 1,873 | 1.95 | 1.71 | 2.98 / 1.83 | −93 % | 2.12 |
+| AH | (C) session highs + ≥ 10 % below | 2.00 | 3,301 · 1,848 | 1.97 | 1.73 | 3.00 / 1.85 | −93 % | 2.14 |
+| PM | (A) | 1.78 | 5,929 · 3,773 | 1.77 | 1.56 | 2.94 / 1.65 | −137 % | 1.95 |
+| PM | (B) | 1.82 | 6,240 · 3,833 | 1.77 | 1.56 | 2.99 / 1.65 | −170 % | 1.95 |
+| PM | (C) | 1.81 | 6,066 · 3,790 | 1.76 | 1.55 | 2.94 / 1.64 | −165 % | 1.93 |
+
+- **One position per ticker costs nothing**: the sequence's PF equals mc = 0's (most setups of a ticker-day come after its first leg's exit).
+- **The setup rule does not matter before 07:00**: (A) / (B) / (C) within 0.02 — §49bc's below-the-high edge lives after 07:00. (B) adds 5 % more legs at the
+  same PF; (A) is the simplest.
+- **The distance still grades the sequence** (C): PM 1.22 → 1.35 → 1.52 → 1.61 → 2.09 → 2.51, AH 1.57 → 3.55; distance-sized PF 2.02 vs flat 1.83 (both groups).
+- ⚠ **The history is 2021+**: the 1 s tape has almost no bars before 07:00 until 2020 (2018–19 ~1/10 of 2021's), so "2016–23" here is 2021–23
+  (1,089 legs, PF 2.7–3.1); 2024–26 PF 1.66–1.76 on 8,278 legs.
+- **Concurrency**: 8–13 legs a day in 2024–26 (2026: 13.3), up to 19 positions open at once — at the 5 % position cap that is up to 95 % of the account short, so
+  L2's unit cap will bind on busy mornings. The worst day (both groups): −166 % of a leg (2026).
