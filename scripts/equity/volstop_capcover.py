@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-r"""§49ae / GF-107o / GH-50 — the CAPPED COVER (news_results.md §49ac) on the VOLATILITY STOP (2026-12-25, user: "add the cap to
+r"""§49ae / GF-107o / GH-50 — the CAPPED COVER (dawnfader_results.md §49ac) on the VOLATILITY STOP (2026-12-25, user: "add the cap to
 VolatilityStop. We'll have to make sure that the cap doesn't break any of the existing triggers").
 The stop fires on volatility, not a level: the cap's level = the 1 s VWAP of the slot-completing second that fired (the Oms's
 VolatilityStop signal price, GapV4.OnBar). The cover from the next second: uncapped = the $5k VWAP (the studies' fill); capped =

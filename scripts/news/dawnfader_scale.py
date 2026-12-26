@@ -4,7 +4,7 @@ should be important once our account starts getting bigger.") §49bh's fill sim 
 legs) rerun at \$5k / \$25k / \$50k / \$100k a leg: the OMS's rules — entry = the 3 s ratchet (floor −500 bp, live 300 s; the unfilled rest is not traded), cover
 = the never-cross ratchet ('patient', 840 s before anything is taken), a stop's under the OMS's 20 % cover cap ('capped', dawnfader_fill.py's exit_cover_cap). Each leg joined to the reference book's dv20 (the \$ traded in the ~20 min before the
 anchor, the 20-min-half-life EWMA × ln 2). Real % = on the shares filled; \$ P&L = real % × the \$ filled; the model = the research's \$5k VWAP result.
-    cd research && python3 scripts/news/dawnfader_scale.py > docs/dawnfader_scale.md 2> logs/news_dawnfader_scale.log"""
+    cd research && python3 scripts/news/dawnfader_scale.py > data/news/ah_spikers/dawnfader_scale.md 2> logs/news_dawnfader_scale.log"""
 import numpy as np, pandas as pd
 def pf(x):
     x = np.asarray(x, float); x = x[np.isfinite(x)]; l = -x[x < 0].sum(); return x[x > 0].sum() / l if l > 0 else np.nan

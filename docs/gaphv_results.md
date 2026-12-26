@@ -1697,7 +1697,7 @@ rest to IBKR when it shows shares at 08:50; expect ~75 % of the signals traded.
 
 ## GH-50 — the capped cover on the volatility stop: no real cover changes (2026-12-25, user)
 
-User: *"add the cap to VolatilityStop. We'll have to make sure that the cap doesn't break any of the existing triggers."* The cap of news_results.md §49ac: the cover never pays more than L × (1 + 20 % × 2^(min since the fire / 20)).
+User: *"add the cap to VolatilityStop. We'll have to make sure that the cap doesn't break any of the existing triggers."* The cap of dawnfader_results.md §49ac: the cover never pays more than L × (1 + 20 % × 2^(min since the fire / 20)).
 The stop fires on volatility, not on a price level, so L = the 1 s VWAP of the second that fired (the OMS's `VolatilityStop` signal price).
 The model: capped = the \$5k VWAP of the seconds at or below the cap, to the close; uncapped = the studies' \$5k VWAP.
 Script: `scripts/equity/volstop_capcover.py`; output: `data/equity/gaphv/volstop_capcover.md`.

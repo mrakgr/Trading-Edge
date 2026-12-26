@@ -2,7 +2,7 @@
 r"""§49bk (2) — do the new highs between the anchor and the 3-min mark matter? (2026-12-26, user: "Does the number of new highs between the anchor and the
 3m mark really not matter? That is very weird.") Four checks on the reference book: equal weight per ticker-day, within the distance at entry, the same
 ticker-days, and one-position-per-ticker books per count.
-    cd research && python3 scripts/news/dawnfader_ref_nn.py > docs/dawnfader_ref_nn.md 2> logs/news_dawnfader_ref_nn.log"""
+    cd research && python3 scripts/news/dawnfader_ref_nn.py > data/news/ah_spikers/dawnfader_ref_nn.md 2> logs/news_dawnfader_ref_nn.log"""
 import numpy as np, pandas as pd
 src = open('scripts/news/dawnfader_ref_report.py').read(); exec(src[:src.index("for c in range(0, 181, 60)")])
 for c in range(0, 181, 60): X[f'tin{c}'] = X.t + c + 1

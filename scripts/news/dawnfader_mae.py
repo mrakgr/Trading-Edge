@@ -7,7 +7,7 @@ liquidate on prints that are cancelled later. Per leg, the window = the entry se
   mae_raw = the max TRADE PRINT in the window ÷ the entry − 1 (the bulk trades, correction 0), for the legs with mae_1s > 15 % — what a last-trade mark sees;
   t_mae   = the seconds from the entry to that max; loss = the leg's stopped result (the capped cover), %.
     cd research && python3 scripts/news/dawnfader_mae.py build > logs/news_dawnfader_mae.log 2>&1
-    cd research && python3 scripts/news/dawnfader_mae.py report > docs/dawnfader_mae.md 2> logs/news_dawnfader_mae_report.log"""
+    cd research && python3 scripts/news/dawnfader_mae.py report > data/news/ah_spikers/dawnfader_mae.md 2> logs/news_dawnfader_mae_report.log"""
 import glob, os, sys, time
 from multiprocessing import Pool
 import duckdb, numpy as np, pandas as pd

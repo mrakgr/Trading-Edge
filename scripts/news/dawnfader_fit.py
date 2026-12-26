@@ -6,7 +6,7 @@ separately; y = the stopped result, %. §49be's harness (FlushFader's): p = logi
 last ~20 min); volat = ln(FlushFader's volat_20m at the anchor); r = the volume ratio at the anchor; acc = a_300 at the anchor (< 0 = decelerating).
 Out of sample: (1) odd vs even years cross-fit; (2) fit 2016–23 → apply 2024–26. Δ vs flat and vs dist alone, paired day bootstrap (2,000). Then the
 one-position-per-ticker book (§49bf's sequence) with each model's out-of-sample sizes.
-    cd research && python3 scripts/news/dawnfader_fit.py > docs/dawnfader_fit.md 2> logs/news_dawnfader_fit.log"""
+    cd research && python3 scripts/news/dawnfader_fit.py > data/news/ah_spikers/dawnfader_fit.md 2> logs/news_dawnfader_fit.log"""
 import itertools
 import numpy as np, pandas as pd
 src = open('scripts/news/dawnfader_ref_report.py').read(); exec(src[:src.index("for c in range(0, 181, 60)")])

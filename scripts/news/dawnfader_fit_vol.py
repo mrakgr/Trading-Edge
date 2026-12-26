@@ -3,7 +3,7 @@ r"""§49bm — WHICH VOLATILITY for DawnFader's sizing (2026-12-26, user: "Would
 calculated using the same EWMA? Let's also try calculating the volume weighted standard deviation and compare it to the other 2"). §49bl's harness and setups
 (dawnfader_fit.py) with three volatility terms at the anchor: volat = FlushFader's volat_20m (the EWMA, half-life 40 slots, of |30-bar slot log returns|);
 sd = the EWMA (half-life 20 min) standard deviation of ln price, per 1 s bar; vsd = the same, volume-weighted. All three as logs.
-    cd research && python3 scripts/news/dawnfader_fit_vol.py > docs/dawnfader_fit_vol.md 2> logs/news_dawnfader_fit_vol.log"""
+    cd research && python3 scripts/news/dawnfader_fit_vol.py > data/news/ah_spikers/dawnfader_fit_vol.md 2> logs/news_dawnfader_fit_vol.log"""
 import itertools
 import numpy as np, pandas as pd
 src = open('scripts/news/dawnfader_ref_report.py').read(); exec(src[:src.index("for c in range(0, 181, 60)")])

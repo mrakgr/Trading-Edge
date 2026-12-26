@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 r"""§49bk report — the DawnFader reference book (dawnfader_ref.parquet). Busted days out (every busts*.parquet, n_bust ≥ 100). Group AH = D's after-hours high
 ≥ +20 % over D's close. Books = one position per ticker (§49bf's sequence: the stop's cover frees the ticker, a time exit ends its day, ≤ 9 legs).
-    cd research && python3 scripts/news/dawnfader_ref_report.py > docs/dawnfader_ref.md 2> logs/news_dawnfader_ref_report.log"""
+    cd research && python3 scripts/news/dawnfader_ref_report.py > data/news/ah_spikers/dawnfader_ref.md 2> logs/news_dawnfader_ref_report.log"""
 import glob, numpy as np, pandas as pd
 bad = set()
 for f in glob.glob('data/news/ah_spikers/busts*.parquet'):

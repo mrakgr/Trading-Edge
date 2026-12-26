@@ -3,7 +3,7 @@ r"""§49bn — THE EFFICIENCY RATIO as a DawnFader sizing feature (2026-12-26, u
 anchor for it since that worked much better for SpringFlyer, but let's also test the regular 20-60m variants of it"). §49bl's harness and setups on top of the
 decided model (§49bm: dist + dv + volat + r, volat for both groups). er_W = ln(P / the slot VWAP W min ago) / Σ |Δ ln slot VWAP| (signed); erl_W = the same
 from the window's lowest slot VWAP (SpringFlyer's erlow); 30 s slot VWAPs, at the anchor; W = 20 / 30 / 45 / 60 min.
-    cd research && python3 scripts/news/dawnfader_fit_er.py > docs/dawnfader_fit_er.md 2> logs/news_dawnfader_fit_er.log"""
+    cd research && python3 scripts/news/dawnfader_fit_er.py > data/news/ah_spikers/dawnfader_fit_er.md 2> logs/news_dawnfader_fit_er.log"""
 import itertools
 import numpy as np, pandas as pd
 src = open('scripts/news/dawnfader_ref_report.py').read(); exec(src[:src.index("for c in range(0, 181, 60)")])
