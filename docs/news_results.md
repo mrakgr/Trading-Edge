@@ -6278,3 +6278,66 @@ test the regular 20-60m variants of it."* The reference book now carries, at eve
 
   ⇒ **PM: nothing** (≤ +0.01 anywhere). **AH: a small gain from the 45–60 min windows**, but the odd / even interval crosses 0 and the forward gain is fitted
   on 2016–23's 406 AH setups. Not enough to add a feature: **left out.** (A candidate to re-check for AH once 2027 adds out-of-sample data.)
+
+## §49bo — How scalable is DawnFader? (2026-12-26, branch `dawnfader`)
+
+User: *"how scalable are the trades we're taking here based on the ~20m dollar volume feature? … Scalability should be important once our account starts getting
+bigger."* §49bh's fill sim rerun at \$5k / \$25k / \$50k / \$100k a leg (2024–26, 8,278 legs; the OMS's rules: the 3 s ratchet entry, the never-cross cover), each leg
+joined to dv20. `scripts/news/dawnfader_scale.py` → `docs/dawnfader_scale.md`.
+
+⚠ **A sim fix first:** the cover had no 20 % cover cap, so on a runaway it chased: PLYX 2026-02-17 (a real \$2.39 → \$76.29 move, 502k trades, no corrections)
+covered at \$25–39 on a \$3.48 short, −1,028 % at \$25k. New cover `capped` (`dawnfader_fill.py` exit_cover_cap): a stop's never-cross ratchet with its ceiling =
+the OMS's cap, the rest after the quote window on the 1 s tape under the cap. PLYX → −33 % (the model −34 %). 4–8 legs were affected; the all-legs PF rises
+0.03 at every size (\$5k 1.67 → 1.70).
+
+| dv20 (the \$ in the ~20 min before the anchor) | legs | model PF | real PF \$5k | \$25k | \$50k | \$100k | mean % \$5k → \$100k |
+|---|---|---|---|---|---|---|---|
+| < \$200k | 1,280 | 1.55 | 1.47 | 1.29 | 1.23 | 1.19 | +3.30 → +1.57 |
+| \$200k–1M | 2,360 | 1.54 | 1.51 | 1.32 | 1.25 | 1.20 | +3.64 → +1.65 |
+| \$1–5M | 3,034 | 1.79 | 1.80 | 1.64 | 1.57 | 1.51 | +4.83 → +3.51 |
+| \$5–20M | 1,444 | 1.93 | 1.93 | 1.83 | 1.78 | 1.73 | +5.48 → +4.69 |
+| ≥ \$20M | 160 | 3.11 | 3.14 | 3.00 | 2.91 | 2.84 | +10.71 → +10.10 |
+| all | 8,278 | 1.72 | 1.70 | 1.53 | 1.46 | 1.41 | +4.48 → +3.01 |
+
+- **The high-PF trades are also the scalable ones.** Above \$5M of dv20 a \$100k leg keeps PF 1.73–2.84 and gives up < 1 pp a leg; below \$1M it falls to ~1.2 by
+  \$100k (half the edge gone at \$25k already). The entries still fill (≥ 91 % even at \$100k); the cost is in the price and the covers (43 % of the cover
+  shares taken at \$100k vs 18 % at \$5k).
+- **The cost by participation (leg ÷ dv20, pooled):** < 0.25 % −0.03 pp median (−0.31 mean); 0.5–1 % −0.22 (−0.61); 1–2.5 % −0.40 (−0.86); 2.5–5 % −0.61 (−1.13);
+  > 10 % −0.80 (−1.63). ⇒ **size a leg at ≤ ~1 % of its dv20** to keep the extra cost to ~0.5 pp: a median leg (\$1.3M) takes ~\$13k, the p75 (\$3.8M) ~\$38k,
+  ≥ \$5M names \$50k+.
+- **Money:** \$/day mean \$2.5k at \$5k a leg, \$9.6k at \$25k, \$16.8k at \$50k, \$29.3k at \$100k (2024–26; no account limits).
+- **The worst days are correlated squeezes:** 2026-08-03 = 23 legs, 19 stopped, mostly sub-\$1 names (RITR \$0.10: a tick = 10 %); −\$104k at \$50k a leg,
+  −\$233k at \$100k. That day is \$2.3M of shorts at \$100k a leg: the 5 % per-position cap and the OMS's total margin bind long before this.
+- ⏭ For production: a per-leg ceiling ∝ dv20 (≈ 1 %) on top of the sizing model and the 5 % cap; and the sub-\$1 floor question (§49aj) gets sharper with size.
+- **PLYX 2026-02-17, the anatomy** (user: *"Please tell me the exchange busted those trades"*): NOT busted — all 502,033 of its trades that day (and the next two days')
+  carry correction 0. An air pocket in a thin premarket book: \$3.96 at 06:35:39 → \$76.29 at 06:35:49 (ten seconds of odd-lot sweeps, a few thousand shares a
+  second), \$16 by 06:35:57, \$7–8 for minutes, ~\$4 by 06:53; the official daily bar shows a high of \$5.05 only because extended-hours (Form T) trades don't set
+  the official high/low. The stock: 60-session median \$1.05M a day, the leg's dv20 \$578k, the day \$217M. DawnFader's legs: short 06:04:59 @ \$3.48, stop
+  \$3.90 triggered 06:35:39, covered UNDER THE CAP at ~\$4.56–4.66 (−33 %); re-entered 06:38:50 @ \$7.96 → +42 % by 15:00. **The cover cap is what protects
+  here, not the 5 % cap:** a 5 % position covered at \$25–76 (a stop-market or a chasing ratchet) = −30 % to −100 % of the WHOLE account; capped = −1.7 %.
+
+## §49bp — DawnFader's maximum adverse excursion (2026-12-26)
+
+User: *"look into what the maximum adverse excursion is for this system. Depending on the answer we might have to restrict the positions to 1 or 2% of the
+account instead of the intended 5%."* `scripts/news/dawnfader_mae.py` → `docs/dawnfader_mae.md`. The reference book's DawnFader, one position per ticker,
+**busted days KEPT** (a broker can liquidate on prints cancelled later): 9,439 legs, 2020-09 → 2026-12. MAE = the max price while the leg is open (entry → the
+cover's fill, or 15:00 for the time exits — a little longer than the real exit) over the entry; on the 1 s tape, and on the raw trade prints for the 1,529 legs
+whose 1 s MAE passed +15 %.
+
+- **The body is small:** median +6.9 %, p90 +19.9 %, p99 +28.5 % (raw prints; the stop sits at ≤ +20 % and the capped cover fills soon after).
+- **The tail is a handful of events:** p99.9 +94 %; 22 legs above +50 %, 9 above +100 %, **4 above +200 % in 6 years**: ENSC 2026-05-11 +2,656 % (busted
+  prints; the capped cover waited and filled at \$0.34 after the collapse — the leg made +41 %), PLYX 2026-02-17 +2,094 % (REAL), BIYA 2026-10-07 +957 % (busted),
+  GLE 2025-09-10 +323 % (real). The realized losses stay bounded by the cap: worst −90.7 % (ZCMD), p1 −23.7 %.
+- **The tail does not live in the thin names:** p99 MAE 26–31 % in every dv20 band; the four > +200 % legs had dv20 \$0.6M–12M. The §49bo per-leg ceiling (∝ dv20)
+  limits the cost of size, not this risk.
+- **On paper, at a position fraction f of the WHOLE account (a last-trade mark):**
+
+  | f | the worst leg | PLYX (real) | legs > 10 % of the account | > 25 % | > 50 % |
+  |---|---|---|---|---|---|
+  | 5 % | −133 % | −105 % | 4 (0.7 / yr) | 3 (0.5 / yr) | 2 (0.3 / yr) |
+  | 2 % | −53 % | −42 % | 3 | 2 | 1 |
+  | 1 % | −27 % | −21 % | 2 | 1 | 0 |
+
+  ⇒ If the broker marks the short at the last print and liquidates in the premarket (the open IBKR question, ticket sent 12-26), a 5 % position meets an
+  account-ending mark about once in six years (PLYX alone); at 2 % the worst real event is −42 % on paper, at 1 % −21 %. Not a realized loss — the cover cap
+  keeps those at −33 % of the POSITION — but the broker's liquidation would override the cap.

@@ -8,7 +8,8 @@ model, the latency per re-price, the live OMS's NBBO step.
         take (hit the bid; forbidden under SSR); the floor = the signal mid − 100 bp / − 500 bp.
   EXIT  the model's exit second: the stop's TRIGGER second (t_stop) when stopped, else the time exit (t_end: the 1st up-halt from 11:00, or 15:00) — a cover:
         joining the bid, the NBBO step up every 3 s, the rest TAKEN at the ask after 60 s (stops) / 300 s (time exits); `ask` = take the ask at once.
-        The 20 % cover cap is not modelled (it binds only on runaways: §49ac).
+        `patient` = the 3 s ratchet for 840 s before anything is taken (the OMS's never-cross cover). The 20 % cover cap is modelled only in `capped`
+        (§49bo: a stop's patient cover whose ceiling is the cap; the rest after the quote window on the 1 s tape under the cap) — the others chase a runaway.
 Fees a share: maker +0.20c, taker −0.30c. Per leg: the entry fill (shares, price), the exit cash; y_real = the short's % on the filled shares, net of fees.
     cd research && python3 -u scripts/news/dawnfader_fill.py > logs/news_dawnfader_fill.log 2>&1; echo "exit $?" >> logs/news_dawnfader_fill.log"""
 import argparse, datetime, json, math, os, time, types, zoneinfo
@@ -39,6 +40,36 @@ QUEUE = 1
 _p = open('scripts/news/pr_fill_sim.py').read()
 exec(_p[_p.index('@njit(cache=True)\ndef take('):_p.index('EXITS = [')].replace('@njit(cache=True)', '@njit'), globals())     # take, take_sell, peg_inside
 exec(_p[_p.index('def exit_cover('):_p.index('def exit_fill(')], globals())                                                    # the cover (uses a.lat)
+
+def exit_cover_cap(B, tx, n, tk, lvl, tend, ticker, day, chunk=300.0):
+    """§49bo (2026-12-26): a STOP's cover under the OMS's cover cap (user 12-25: the buy limit ≤ stop × (1 + 0.2 · 2^((t − trigger) / 1200 s))): the 3 s never-cross
+    ratchet in `chunk`-s pieces up to the quote window's end − 60 s, each piece's ceiling = the cap at its start (each restarts from the bid: a little slow);
+    the shares left then fill on the 1 s tape from the bars UNDER the cap (all their volume, the research model's cfill rule), else at the time exit's 1 s
+    VWAP. (cash PAID, maker shares, taker shares, nan)."""
+    et, ets, eb, ebs, ea, eas, ep, es, elit, mb, mbs, ma, mas, mp, K = B
+    cash = mk = tkn = 0.0; rem = n; t = tx; t_win = tx + a.win - 60.0
+    while t < t_win and rem > 1e-9:
+        cap = lvl * (1 + 0.2 * 2.0 ** ((t - tx) / 1200.0)); t2 = min(t + chunk, t_win)
+        qj = np.flatnonzero((et == 0) & (ets <= t))
+        if len(qj) == 0: break
+        j = qj[-1]; i0 = int(np.searchsorted(ets, t, side='right'))
+        got, cost, tf, tk2 = run(et, ets, eb, ebs, ea, eas, ep, es, elit, i0, t + a.lat, t2, cap, cap, 3.0, NBBO_STEP,
+                                 False, False, 3.0, 10 ** 6, True, tk, rem, QUEUE, a.lat, eb[j], ebs[j], ea[j], eas[j])
+        cash += cost; mk += got - tk2; tkn += tk2; rem -= got; t = t2
+    if rem > 1e-9:
+        T = duckdb.sql(f"SELECT bucket, vwap, volume FROM read_parquet('data/intraday_1s_slim/{day}.parquet') WHERE ticker = '{ticker}' AND volume > 0 AND vwap > 0 "
+                       f"AND bucket >= {int(t)} AND bucket < 57600 ORDER BY bucket").df()
+        s_, p_, v_ = T.bucket.to_numpy(), T.vwap.to_numpy(float), T.volume.to_numpy(float)
+        ok_ = (s_ < tend) & (p_ <= lvl * (1 + 0.2 * np.power(2.0, (s_ - tx) / 1200.0)))
+        cv = np.cumsum(np.where(ok_, v_, 0.0)); k_ = int(np.searchsorted(cv, rem))
+        if k_ < len(cv):
+            vv = np.where(ok_[:k_ + 1], v_[:k_ + 1], 0.0); vv[-1] -= cv[k_] - rem
+            cash += (vv * p_[:k_ + 1]).sum(); mk += rem; rem = 0.0
+        else:
+            took = np.where(ok_, v_, 0.0); cash += (took * p_).sum(); mk += took.sum(); rem -= took.sum()
+            a_ = int(np.searchsorted(s_, tend)); px_end = p_[a_] if a_ < len(p_) else (p_[-1] if len(p_) else lvl)
+            cash += rem * px_end; mk += rem; rem = 0.0
+    return cash, mk, tkn, math.nan
 
 def windows():
     C = pd.read_parquet(a.book); C = C[C.day1 >= a.since].reset_index(drop=True)
@@ -136,8 +167,11 @@ def sim_day(job):
                     fb = 60.0 if r.x_kind == 'stop' else 300.0
                     # 'patient' (user 12-26: "the actual ratchet orders we're using in the OMS don't cross the spread except by accident"): the 3 s ratchet for
                     # up to the quote window's end − 60 s before anything is taken (≈ the OMS's never-cross cover)
-                    for xn, st_x, f2 in (('ratchet', 3.0, fb), ('ask', 0.0, 0.0), ('patient', 3.0, a.win - 60.0)):
-                        cash, xm, xt, _ = exit_cover(Bx, float(r.t_x), st_x, f2, got, tk)
+                    for xn, st_x, f2 in (('ratchet', 3.0, fb), ('ask', 0.0, 0.0), ('patient', 3.0, a.win - 60.0), ('capped', 3.0, a.win - 60.0)):
+                        if xn == 'capped' and r.x_kind == 'stop':
+                            cash, xm, xt, _ = exit_cover_cap(Bx, float(r.t_x), got, tk, float(r.stop), float(r.t_end), r.ticker, r.day1)
+                        else:
+                            cash, xm, xt, _ = exit_cover(Bx, float(r.t_x), st_x, f2, got, tk)
                         px_in = K - cost / got
                         fee = (got - tkn) * 0.002 - tkn * 0.003 + xm * 0.002 - xt * 0.003      # $: maker rebates − taker fees
                         rec[f'y_{k}|{xn}'] = 100 * ((px_in * got - cash) + fee) / (px_in * got)
