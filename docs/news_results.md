@@ -6061,3 +6061,27 @@ the book `data/news/ah_spikers/dawnfader_seq_book.parquet`. Entries 04:00–07:0
   (1,089 legs, PF 2.7–3.1); 2024–26 PF 1.66–1.76 on 8,278 legs.
 - **Concurrency**: 8–13 legs a day in 2024–26 (2026: 13.3), up to 19 positions open at once — at the 5 % position cap that is up to 95 % of the account short, so
   L2's unit cap will bind on busy mornings. The worst day (both groups): −166 % of a leg (2026).
+
+## §49bg — DAWNFADER's BORROW (2026-12-26)
+
+User: "run the borrow check". `borrow_check.py --system file` on §49bf's 5,638 ticker-days (iBorrowDesk account 3: 622 units, 2,375 left) →
+`data/borrow_ibkr/signals_file_dawnfader_signals.parquet`; `scripts/news/dawnfader_borrow.py` → [dawnfader_borrow.md](dawnfader_borrow.md). The causal state for a
+04:00–07:00 entry = `avail_prev` (the previous day's last snapshot, ~16:39); the 08:50 snapshot is a lookahead (shown, not used).
+
+| the evening before | legs | PF (all) | PF 2024–26 |
+|---|---|---|---|
+| ≥ $25k available (at the entry price) | 5,813 (62 %) | 1.74 | 1.63 |
+| $5k–25k | 777 (8 %) | 1.80 | 1.65 |
+| < $5k | 527 (6 %) | 1.94 | 1.88 |
+| none | 1,042 (11 %) | 1.96 | 1.85 |
+| no IBKR data (no line, not requestable) | 1,179 (13 %) | 2.11 | 1.89 |
+
+- **76 % of the legs had IBKR shares the evening before; 62 % ≥ $25k.** The borrowable book is a little WORSE than the rest (PF 1.76 vs 2.08; the book 1.83):
+  the hardest-to-borrow names fade best — the usual adverse selection. The tradable IBKR book ≈ PF 1.74–1.76.
+- **The fee** (a same-day cover pays none at IBKR) does not sort the PF (1.66–1.96 across < 5 % … ≥ 100 % a year).
+- **Does the evening's inventory survive to 04:00–07:00?** te-borrow's archive, IBKR's whole usa.txt (20,087 USD symbols), 12-23 16:28 vs 12-24:
+  unchanged 78 % at 04:10, 76 % at 04:58, 67–69 % at 06:00–06:48; only ~200 symbols (1 %) go to 0 by 04:00–07:00. **IBKR's morning reshuffle is at ~07:30–07:50**
+  (07:51: 58 % changed, 1,086 to 0). So for entries before 07:00 the evening snapshot is a fair proxy — ⚠ one night (the eve of a half day), all symbols, not the
+  spikers; the 08:50 lookahead table shows the spikers DO get borrowed out by 08:50 (4,528 legs available → 0, PF 1.51 vs 2.35 still available) — whether that
+  happens before or after our entry is unknown. The te-borrow archive answers it once it holds a few weeks of DawnFader's own names.
+- Alpaca (easy-to-borrow names): no history; te-borrow archives its lists and locates since 12-23.
