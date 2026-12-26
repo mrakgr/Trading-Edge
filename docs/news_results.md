@@ -6012,3 +6012,27 @@ the previous 30 / 60 min (empty blocks = 0); r = ln((v3 + 1) / (median + 1)). `s
   mostly 3rd+ setups. **Within the setup number the quiet stall still wins for PM**: 1st setups q2 2.31 (192) vs q3–q5 1.55–1.66; 2nd 2.03 / 2.31 vs
   1.51–1.74; 3rd–4th 2.74 / 2.12 vs 1.50; and within each hour (04–05 / 05–06 / 06–07) q1–q2 ≥ 2.00 vs q3–q5 1.22–1.90. **For AH it is mostly the proxy**
   (within the setup number no consistent order). To be settled by fitting the two together.
+
+## §49be — the distance, the setup number and the stall's volume FITTED TOGETHER, entries before 07:00 (2026-12-26)
+
+User: "fit the three together". `scripts/news/pm_ewma_fit.py` → [pm_ewma_fit.md](pm_ewma_fit.md). FlushFader's harness (logistic P(win) + log-link mean win / loss →
+predicted PF−1, size = clip(·, 0.125, 2)) on §49bc's book before 07:00 (PM 8,055 setups, AH 5,046), terms z-scored: dist = ln(price / EWMA), setup =
+ln(min(n, 8)), stall = r30. Out of sample: (1) odd vs even years cross-fit; (2) fit 2016–23 → 2024–26 (⚠ 2016–23 has only 785 / 425 setups and its higher PF
+pushes most sizes to the cap of 2, so this test compresses the differences). Sized PF, Δ vs flat [90 % day bootstrap]:
+
+| sizing | PM (1) | PM (2) | AH (1) | AH (2) |
+|---|---|---|---|---|
+| flat | 1.816 | 1.722 | 1.901 | 1.855 |
+| dist | 2.005 (+0.189 [+0.14, +0.24]) | 1.775 (+0.053) | 2.124 (+0.223 [+0.16, +0.29]) | 1.924 (+0.069) |
+| setup | 1.880 (+0.064) | 1.743 (+0.021) | 1.931 (+0.030) | 1.870 (+0.015) |
+| stall | 1.854 (+0.038) | 1.736 (+0.015) | 1.896 (−0.005) | 1.840 (−0.015) |
+| dist + setup | 1.995 | 1.788 | 2.120 | 1.910 |
+| dist + setup + stall | 1.995 (vs dist + setup −0.000, 49 %) | 1.788 (+0.000, 53 %) | 2.143 (+0.023, 97 %) | 1.898 (−0.012, 0 %) |
+
+- **The distance carries the sizing** (+0.19 / +0.22 PF odd/even, +0.05 / +0.07 forward; every bootstrap > 0). Per sd it scales the WINS more than the losses
+  (PM W × 1.28, L × 1.22).
+- **The stall's volume adds nothing once the distance and the setup number are in** (PM ±0.000 both tests; AH +0.023 odd/even but −0.012 forward): §49bd's
+  effect is the setup number and the distance (Spearman setup/stall −0.74, dist/stall −0.35). Dropped.
+- **The setup number adds little on top of the distance** (dist + setup vs dist: PM −0.010 odd/even, +0.013 forward; AH −0.004 / −0.014): later setups lose
+  less (L × 0.76 per sd) but win less often (p × 0.85) — it overlaps the distance (Spearman +0.43). §49an's setup-number size-up is mostly the distance.
+- **Sizing before 07:00 = the distance alone** (optionally + the setup number, a wash).
