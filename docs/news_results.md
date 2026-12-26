@@ -6198,3 +6198,33 @@ anchor). `dawnfader_ref_report.py` → `docs/dawnfader_ref.md`. DawnFader = rule
   - **The same ticker-days** (5,607 with both a DawnFader setup and 6+ new-high setups): 3.34 vs 3.49 — on a given day the exact entry minute matters little.
   - Why the effect is small: the entry 3 min after a later anchor is the same run a few minutes and a few % on, and the result is dominated by the day's fade
     to the time exit. The standing high mostly decides WHICH leg is entered first — worth ~0.25 PF in AH, ~0.05 in PM.
+
+## §49bl — DawnFader's sizing features fitted together (2026-12-26)
+
+User: *"fit the sizing features together"*. `scripts/news/dawnfader_fit.py` → `docs/dawnfader_fit.md`. The reference book's DawnFader setups (mc = 0, AH 4,279 /
+PM 7,261), §49be's harness (logistic P(win), log-link mean win / loss → predicted PF−1, size = clip(·, 0.125, 2)), out of sample by odd / even years and
+forward (2016–23 → 2024–26), paired day bootstrap. Terms: dist = ln(decision price / EWMA), dv = ln(1 + dv20), volat = ln volat_20m, r = the anchor's
+volume ratio, acc = a_300.
+
+| sized PF, Δ vs dist alone [90 %] | AH odd / even | AH forward | PM odd / even | PM forward |
+|---|---|---|---|---|
+| dist (the planned sizing) | 2.176 | 1.989 | 2.013 | 1.759 |
+| + r | **+0.023** [+0.003, +0.042] | **+0.030** [+0.008, +0.053] | +0.038 [+0.018, +0.058] | +0.010 [+0.007, +0.013] |
+| + volat | +0.005 [−0.007, +0.016] | −0.004 | +0.042 [+0.017, +0.066] | **+0.042** [+0.030, +0.054] |
+| + dv | −0.008 | −0.002 | +0.011 | +0.003 |
+| + acc | −0.039 | −0.000 | +0.001 | −0.003 |
+| + dv + volat | −0.009 | +0.003 | **+0.101** [+0.057, +0.143] | **+0.058** [+0.040, +0.076] |
+| + dv + volat + r | +0.004 [−0.024, +0.031] | +0.028 [−0.012, +0.069] | **+0.131** [+0.085, +0.177] | +0.055 [+0.037, +0.073] |
+| + all four | −0.020 | +0.029 | +0.130 | +0.052 |
+| the four without dist | −0.182 | −0.080 | −0.144 | −0.050 |
+
+- **The distance stays the backbone** (without it every combination loses 0.05–0.18 PF).
+- **PM: \$ volume and volatility work TOGETHER** (ρ −0.42 with each other): alone dv adds ~0, volat +0.04; jointly +0.10 / +0.06 — high volatility raises the
+  mean loss (× 1.40 per sd), more \$ volume lowers the win odds (× 0.73) at the same loss. r adds a little more odd / even.
+- **AH: only r adds** (+0.02 / +0.03, 97 % / 99 % of the bootstrap); dv / volat are noise there.
+- **acc (deceleration) adds nothing** in either group — drop it.
+- **The book (one position per ticker, out-of-sample sizes):** PM dist 1.941 → dist + dv + volat + r **2.078** (2024–26 forward 1.693 → 1.750); AH dist 2.141 →
+  dist + r 2.160 (forward 1.927 → 1.946); the four-term model in AH 2.135 / 1.935 (≈ dist). Sizing raises the worst ticker-day (flat −123 / −150 % of a unit →
+  sized −154 / −176 %).
+- ⏭ The candidate for production: **one model, dist + dv + volat + r, fitted per group** (AH ≈ dist, PM +0.06–0.13). AH 2016–23 has only 406 setups, so its
+  forward fit leans on little data.
