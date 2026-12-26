@@ -6252,3 +6252,29 @@ standard deviation of ln price, per 1 s bar / volume-weighted; checked by brute 
   vsd ≥ sd everywhere (volume weighting helps a little).
 - ⏭ Production choice: either per group (AH dist + dv + vsd + r, PM dist + dv + volat + r), or **volat in both** for one feature set. AH would give up ~0.02 PF,
   inside AH's own noise (its Δ CIs overlap). volat already exists in the engines (Intraday.fs's volat_20m), and sd/vsd would be new code.
+
+## §49bn — The efficiency ratio as a DawnFader sizing feature (2026-12-26)
+
+User: *"test the efficiency ratio as a feature. I'd like to use the 20-60m low as the anchor for it since that worked much better for SpringFlyer, but let's also
+test the regular 20-60m variants of it."* The reference book now carries, at every anchor, er_W = ln(P / the 30 s slot VWAP W min ago) / Σ |Δ ln slot VWAP|
+(signed) and erl_W = the same from the window's LOWEST slot VWAP (SpringFlyer's erlow), W = 20 / 30 / 45 / 60 min, plus the low's age and the run from it
+(checked by brute force; DawnFader still reproduces exactly). `scripts/news/dawnfader_fit_er.py` → `docs/dawnfader_fit_er.md`, on top of the decided base model
+(dist + dv + volat + r).
+
+- **Alone, a CHOPPY run fades better** (ρ with y −0.05 to −0.09): the lowest-efficiency fifth is the best (er20: AH 2.18, PM 2.05; 2024–26 2.05 vs 1.66 for the
+  most efficient fifth) — SpringFlyer's T6 in the same direction. But ER is mostly volatility and liquidity in disguise (ρ with volat +0.42 to +0.68, with dv
+  −0.41 to −0.49), and inside the model its sign flips (a higher ER raises the win odds, × 1.03–1.24 per sd).
+- **The low anchor doesn't help here.** The anchor is already a 20-min high, so the window's low IS the start of the run (median age 16–32 min, run +26 to +32 %);
+  erl ≈ er, and er is slightly stronger in every window.
+- **On top of the base model (Δ sized PF):**
+
+  | | AH odd/even | AH forward | PM odd/even | PM forward | book AH (fwd) | book PM (fwd) |
+  |---|---|---|---|---|---|---|
+  | base: dist + dv + volat + r | 2.180 | 2.017 | 2.144 | 1.814 | 2.135 (1.935) | 2.078 (1.750) |
+  | + er60 (the best) | +0.025 [−0.003, +0.052] | +0.066 | +0.007 | +0.010 | 2.166 (2.005) | 2.083 (1.761) |
+  | + er45 | +0.012 | +0.051 | +0.004 | +0.000 | 2.150 (1.989) | 2.081 (1.750) |
+  | + erl45 / erl60 | +0.018 / +0.011 | +0.040 / +0.043 | −0.001 / +0.002 | +0.007 / −0.001 | 2.153 / 2.146 | 2.078 / 2.081 |
+  | + er20 / erl20 | −0.007 / −0.002 | +0.013 / −0.007 | −0.000 / +0.005 | +0.004 / −0.002 | 2.136 / 2.129 | 2.077 / 2.081 |
+
+  ⇒ **PM: nothing** (≤ +0.01 anywhere). **AH: a small gain from the 45–60 min windows**, but the odd / even interval crosses 0 and the forward gain is fitted
+  on 2016–23's 406 AH setups. Not enough to add a feature: **left out.** (A candidate to re-check for AH once 2027 adds out-of-sample data.)

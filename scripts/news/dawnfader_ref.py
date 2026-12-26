@@ -11,7 +11,8 @@ anchor). Kept when some mark has ≥ 162 bars in its 180 s window.
     (§49bj's 5-min slope and its 3-min slope), rv20 = the 20-min-half-life volume EWMA × ln 2 (≈ the last 20 min's shares) ÷ the median daily volume of the 60
     sessions through D (on D's share basis: × n_D / n_t), dv20 = the same in \$ (the \$ traded ≈ in the last 20 min), volat = FlushFader's volat_20m (30-bar
     slot VWAPs from 04:00, |ln V_k / V_k−1|, the bias-corrected EWMA with a 40-slot half-life; bp), sd20 / vsd20 = the EWMA (half-life 20 min) standard deviation of ln price
-    at the anchor, per bar / volume-weighted (%; §49bm), cont_hi (bars in the 180 s up to the anchor), med60_sh, med60_dv (the median daily \$ volume).
+    at the anchor, per bar / volume-weighted (%; §49bm), er / erl / lage / run {20, 30, 45, 60} = the efficiency ratio over the window
+    and from the window's low, the low's age, the run from it (30 s slot VWAPs; §49bn), cont_hi (bars in the 180 s up to the anchor), med60_sh, med60_dv (the median daily \$ volume).
   PER MARK m = 0 / 60 / 120 / 180 s (the decision bar = the last bar at or before anchor + m; the entry at anchor + m + 1 s, the \$5k VWAP):
     nn{m} = new highs above the anchor in (anchor, anchor + m] (bars above the running max), up{m} / ret{m} = the max / the decision price over the anchor (%),
     r{m}, s{m}, a{m} at the decision bar, cont{m} (bars in its 180 s), gate{m} (the decision price ≥ the gate), y_ns{m} (no stop, to the time exit),
@@ -59,6 +60,24 @@ def tday(sec, px, vol, c1, ups, gate_px, med_sh, med_dv):
         s0, s1, s2 = dsum(sec, w, 1200.0), dsum(sec, w * lx, 1200.0), dsum(sec, w * lx * lx, 1200.0); m = s1 / s0
         return 100 * np.sqrt(np.maximum(s2 / s0 - m * m, 0.0))
     sd20 = esd(one); vsd20 = esd(vol)
+    # §49bn (user: "test the efficiency ratio as a feature … use the 20-60m low as the anchor for it since that worked much better for SpringFlyer, but let's also
+    # test the regular 20-60m variants"): on 30 s wall-clock slot VWAPs from 04:00 (an empty slot carries the last VWAP: |r| = 0), the series = the slots
+    # completed before the anchor + the anchor's own price. er_W = ln(P / V at t − W) / Σ |Δ ln| since then (signed); erl_W = the same from the window's LOWEST
+    # slot VWAP (SpringFlyer's erlow); lage_W = the low's age (min); run_W = ln(P / that low), %. The window is cut at 04:00 (the first slot).
+    kb = ((sec - PM0) // 30).astype(int); K = int(kb.max()) + 1
+    spv = np.bincount(kb, weights=px * vol, minlength=K); sv = np.bincount(kb, weights=vol, minlength=K)
+    lV = pd.Series(np.where(sv > 0, np.log(np.where(sv > 0, spv, 1.0) / np.where(sv > 0, sv, 1.0)), np.nan)).ffill().to_numpy()
+    k_first = int(np.argmax(np.isfinite(lV))); dl = np.abs(np.diff(np.nan_to_num(lV, nan=lV[k_first])))
+    csl = np.concatenate([[0.0], np.cumsum(dl)])            # csl[k] = Σ |Δ ln V| over slots 1..k
+    def ers(t, p):
+        kt = (t - PM0) // 30; lp = np.log(p); out = []
+        for W in (1200, 1800, 2700, 3600):
+            k0 = max(kt - W // 30, k_first)
+            if kt - 1 < k0: out += [np.nan] * 4; continue
+            tail = abs(lp - lV[kt - 1]); den = csl[kt - 1] - csl[k0] + tail
+            seg = lV[k0:kt]; kl = k0 + int(np.argmin(seg)); dl_ = csl[kt - 1] - csl[kl] + tail
+            out += [(lp - lV[k0]) / den if den > 0 else np.nan, (lp - lV[kl]) / dl_ if dl_ > 0 else np.nan, (t - (PM0 + 30 * kl)) / 60, 100 * (lp - lV[kl])]
+        return out
     back = pd.Series(px, index=t).rolling('1200s', closed='left').max().to_numpy()
     smax = np.concatenate([[-np.inf], np.maximum.accumulate(px)[:-1]])
     rv = pd.Series(px[::-1], index=pd.to_datetime(-sec[::-1] + 10 ** 6, unit='s')); f3 = rv.rolling('180s', closed='left').max().to_numpy()[::-1]
@@ -85,7 +104,7 @@ def tday(sec, px, vol, c1, ups, gate_px, med_sh, med_dv):
         t0 = int(sec[i]); p0 = float(px[i]); js = [int(np.searchsorted(sec, t0 + m, side='right')) - 1 for m in MARKS]
         if max(cnt[j] for j in js) < 162: continue
         rec = [t0, p0, bool(p0 > smax[i]), 0.0 if p0 > smax[i] else 100 * (1 - p0 / smax[i]), not (np.nan_to_num(f3[i], nan=-np.inf) > p0),
-               r[i], s3[i], a3[i], v20[i] / med_sh if med_sh > 0 else np.nan, d20[i], vt[i], sd20[i], vsd20[i], int(cnt[i])]
+               r[i], s3[i], a3[i], v20[i] / med_sh if med_sh > 0 else np.nan, d20[i], vt[i], sd20[i], vsd20[i], int(cnt[i])] + ers(t0, p0)
         # the arm-3-min stop's sd window: the bars in (t0, t0 + 180] — the anchor's 180 s after
         j_a0 = i + 1; j_a1 = js[3]
         for m, j in zip(MARKS, js):
@@ -102,7 +121,7 @@ def tday(sec, px, vol, c1, ups, gate_px, med_sh, med_dv):
         rows.append(rec)
     return rows
 PER = ['nn', 'up', 'ret', 'r', 's', 'a', 'cont', 'gate', 'e', 'y_ns', 'y', 'tx', 'ya', 'txa']
-COLS = ['t', 'px', 'sess_hi', 'below', 'conf', 'r', 's_300', 'a_300', 'rv20', 'dv20', 'volat', 'sd20', 'vsd20', 'cont_hi'] + [f'{c}{m}' for m in MARKS for c in PER]
+COLS = ['t', 'px', 'sess_hi', 'below', 'conf', 'r', 's_300', 'a_300', 'rv20', 'dv20', 'volat', 'sd20', 'vsd20', 'cont_hi'] + [f'{c}{w}' for w in (20, 30, 45, 60) for c in ('er', 'erl', 'lage', 'run')] + [f'{c}{m}' for m in MARKS for c in PER]
 def job(d1):
     d0 = PRV.get(d1)
     if d0 is None: return None
