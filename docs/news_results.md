@@ -5934,3 +5934,19 @@ $ volume, traded seconds, the 07:00 price, the high) → `pm_ewma_pre7.parquet`;
 - **The quiet names' first 07:00+ setup is the best cell: PF 1.75 stopped (3,948).**
 - Untested explanation: 07:00–09:30 is when releases drop (07:00, 08:00), so a move that starts then is a news repricing rather than an over-extension; the next
   test is a release on D+1 04:00–09:30 before the setup.
+
+## §49ba — the setups split by a release on D+1 before the setup (2026-12-26)
+
+User: "run the release split" (§49az's open question). `scripts/news/pm_ewma_release.py` → [pm_ewma_release.md](pm_ewma_release.md). Every release of every ticker
+(pr_llm, NewsWare 2023-09-08 … Benzinga 2026-11-27; overnight ones stamped 04:00 of D+1) with its Haiku labels; a setup has "a release before it" when one is
+stamped on D+1 at or before its decision second. The +10 % gate, the news era only (41,420 setups). ⚠ Benzinga's PRN stamps can be early (§23).
+
+- **07:00–09:30 IS the news window**: a release precedes 55 % of the PM setups there (14 % before 07:00, 24 % after the open; AH 1 / 12 / 9 %).
+- **With a release, the distance grades BACKWARDS** (PM 07:00–09:30: 1.72 / 2.07 / 1.73 / 1.42 / 1.54 / 1.30 from +10 % to ≥ +100 %): the bigger the move on news,
+  the worse the fade — a repricing, not an over-extension. Fading right after a release is fine (≤ 30 min: PF 1.68, 3,454 setups) — ⚠ the territory of the
+  news spike fade, so these setups overlap that system.
+- **Without a release the 07:00–09:30 distance is still flat** stopped (1.43 / 1.04 / 1.46 / 1.31 / 1.44 / 1.52; PF 1.38 overall); unstopped it rises to +50 %
+  (1.77 → 2.50) then drops (1.15 at ≥ +100 %). So the news explains the backwards half, not the whole flatness: **07:00–09:30 stays flat-sized**.
+- **Before 07:00 without a release** the distance grades cleanly: 1.14 → 1.36 → 1.47 → 1.66 → 1.98 → 2.37 (PM, 4,743 setups).
+- **PM 09:30–12:00 without a release** is flat at 1.0–1.1 up to +50 %, then 1.44 / 1.71 — supports requiring +50 % after the open.
+- An offering before the setup: PM 07:00–09:30 1.26 stopped, 0.87 unstopped (668) — no reason to prefer these.
