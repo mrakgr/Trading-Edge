@@ -6085,3 +6085,116 @@ User: "run the borrow check". `borrow_check.py --system file` on §49bf's 5,638 
   spikers; the 08:50 lookahead table shows the spikers DO get borrowed out by 08:50 (4,528 legs available → 0, PF 1.51 vs 2.35 still available) — whether that
   happens before or after our entry is unknown. The te-borrow archive answers it once it holds a few weeks of DawnFader's own names.
 - Alpaca (easy-to-borrow names): no history; te-borrow archives its lists and locates since 12-23.
+
+## §49bh — DawnFader's real premarket fills (2026-12-26)
+
+User: *"Commit the research and run the premarket fill sim."* `scripts/news/dawnfader_fill.py` + `dawnfader_fill_report.py` → `docs/dawnfader_fill.md`.
+§49bf's book (one position per ticker), 2024–26: 8,278 legs, the real NBBO and prints (the queue model of `flushfader_entry_sim.py`, the short on the mirrored
+book), the \$5k notional, fees (maker +0.20c, taker −0.30c a share).
+
+- **The premarket is tradeable with makers.** The spread at the signal is a median 55 bp (p90 168 bp); the OMS's ratchet (3 s steps, floor −500 bp) fills 100 %
+  of the legs (99 % of the shares) in a median 7.9 s, 17 % of them as a taker at the end.
+- **Real vs the model on the same legs:** the ratchet **1.66 vs 1.70** (mean +4.30 vs +4.54 % a leg — about 0.25 % a leg of slippage). The entry is a median
+  3 bp worse than the model's \$5k VWAP; the stop covers a median 1 bp worse (p90 126 bp).
+- **The entry rules:** peg inside 1.68 (fills in 2.8 s, never a taker), step 3s|100bp 1.70 (98 % filled), join the ask 1.73 but only 90 % filled (and the
+  filled legs are the weaker ones: the model gives them 1.49) — none is clearly better than the ratchet. **Taking the bid costs the most: 1.48.**
+- **Where the slippage is:** PM 1.55 / 1.63 (AH 1.88 / 1.85), \$1–5 names 1.37 / 1.49, 06:00–07:00 1.45 / 1.57. Sub-\$1 names fill BETTER than the model
+  (1.87 / 1.79; 43 bp spreads). 2026: 1.58 / 1.65.
+- Covering at the ask instead of the ratchet: 1.57 (−0.09 PF) — the ratchet cover earns its keep.
+- **The cover that never crosses** (user: *"the actual ratchet orders we're using in the OMS don't cross the spread except by accident"*): the sim's cover took the
+  ask after 60 s (stops) / 300 s (time exits). Rerun with the 3 s ratchet working 840 s before anything is taken (`sim2.parquet`, cover 'patient'): **PF 1.67
+  both ways**, mean +4.40 vs +4.35 %; the stop covers fill inside the first 60 s on nearly every leg (the median, p10 and p90 price differences are 0 bp).
+  The ~18 % 'taker' share that remains is the sim's conservative accounting — the quote moving ONTO our resting price (or a re-price landing after it moved),
+  booked at the quote with the taker fee — not a deliberate cross.
+
+## §49bi — Volume taper at the highs: short the fading high instead of waiting 3 min? (2026-12-26)
+
+User: *"how often the market continues making new highs after the volume starts to taper off … how often is the preceding 1m a peak in volume compared to say
+the last 20m? … entries when the stock is still making new highs, but the volume starts to decline off its peak would be better than waiting 3m"*; *"an EWMA of
+volume with a half life of 1m at the anchor and compare it to the max of that EWMA over the last 20m"*.
+`scripts/news/dawnfader_taper.py` (whole market, DawnFader's rules: 04:00–07:00, the +10 % EWMA gate, rule C) + `dawnfader_taper_report.py` → `docs/dawnfader_taper.md`.
+r = the volume EWMA (half-life 60 s) at the high ÷ its max over the previous 20 min.
+
+- **The anchor is usually the volume climax.** 55 % of DawnFader's anchors print with r ≥ 0.95 (the 20-min volume peak right at the high), 88 % with r ≥ 0.7;
+  only 2 % below 0.5. A stock rarely makes its standing high on fading volume.
+- **Fading volume does not predict the top.** Of every 20-min high, ~5 % stand 3 min, whatever r is (AH 5 % at r 0.3–0.5, 6 % at 0.95–1; PM 4 % / 6 %).
+  The next 3 min go a median +3.0 % further at low r and +4.1 % at r ≥ 0.95 — slightly less, not a stop.
+- **The books (one position per ticker, stopped):** waiting 3 min wins.
+
+  | | 3m (DawnFader) | short AT every 20-min high | at a high with r ≤ 0.7 | r ≤ 0.5 |
+  |---|---|---|---|---|
+  | AH PF (legs) | **2.08** (2,548) | 1.61 (3,693) | 1.78 (1,362) | 1.64 (380) |
+  | PM PF (legs) | **1.90** (3,831) | 1.68 (5,343) | 1.77 (1,559) | 1.75 (439) |
+  | 2024–26 AH / PM | **1.96 / 1.76** | 1.55 / 1.59 | 1.75 / 1.68 | 1.68 / 1.71 |
+  | stopped | 65 % / 60 % | 64 % / 61 % | 74 % / 72 % | 77 % / 74 % |
+
+  The taper entries are stopped more often (72–77 %), and they don't even come earlier: the first r ≤ 0.7 entry is a median 2.4 (AH) / 5.0 (PM) min AFTER
+  DawnFader's first entry on the same ticker-day, because fading-volume highs come late in the run.
+- **As a feature of the 3-min entry, r may help.** DawnFader setups whose anchor printed at r 0.5–0.7: PF 2.83 AH / 2.67 PM (382 / 395) against 2.07 / 1.74 at
+  r ≥ 0.95 (1,631 / 2,590); 2024–26: 2.53 vs 1.75. A high that stands on already-fading volume fades better. ⏭ Not yet tested against the distance (§49be's
+  sizing model) — a candidate term, not a rule.
+- Caveat: 2016–23 PFs rest on 2021–23 (the 1 s tape barely covers the premarket before 2020).
+
+## §49bj — Deceleration at the highs: short a decelerating breakout? (2026-12-26)
+
+User: *"What when the 5-minute price slope is decelerating based on the 3m OLS slope of it? Would shorting into a big breakout be viable if the price slope is
+decelerating and the volume is starting to come off the peak even if the stock itself is making new highs?"* §49bi's build with s_300 (the OLS slope of ln VWAP
+over 5 min) and a_300 (the OLS slope of s_300 over 3 min) at every bar (vectorized; identical to §49bc's feats()); dec = a_300 < 0. `docs/dawnfader_taper.md`.
+
+- 35 % of the 20-min highs are decelerating. **Deceleration does not predict the top either:** 4–7 % of the highs stand 3 min in every slope × volume cell,
+  and the next 3 min run as far (median +3.6 % decelerating vs +3.2 % accelerating at r 0.7–0.95, AH).
+- **The books (one position per ticker, stopped):**
+
+  | | 3m (DawnFader) | dec | dec · r ≤ 0.7 | dec · r ≤ 0.5 |
+  |---|---|---|---|---|
+  | AH PF (legs) · Σ % | **2.08** (2,548) · 16,227 | 1.70 (2,217) · 10,269 | 1.82 (855) · 3,494 | 1.72 (192) · 631 |
+  | PM PF (legs) · Σ % | 1.90 (3,831) · **20,991** | 1.73 (3,069) · 14,318 | **1.94** (979) · 4,350 | 1.70 (234) · 712 |
+  | 2024–26 AH / PM | 1.96 / 1.76 | 1.64 / 1.64 | 1.76 / 1.84 | 1.75 / 1.61 |
+  | stopped AH / PM | 65 % / 60 % | 69 % / 65 % | 75 % / 71 % | 77 % / 74 % |
+
+  Deceleration + fading volume is the best of the at-the-high entries and matches DawnFader's PF in PM, but on a quarter of the legs and a fifth of the
+  profit, stopped more often — and its first entry comes a median 2.5 (AH) / 6.4 (PM) min AFTER DawnFader's, not before. Not a replacement.
+- **As features of the 3-min entry, both point the same way:** setups whose anchor was decelerating: PF 2.15 AH / 2.09 PM vs 2.10 / 1.89 accelerating
+  (2024–26 2.07 vs 1.82); and §49bi's fading-volume anchors (r 0.5–0.7) 2.83 / 2.67. ⏭ Test a_300 and r at the anchor in §49be's sizing model next to the
+  distance.
+
+## §49bk — THE DAWNFADER REFERENCE BOOK (2026-12-26)
+
+User: *"make a new reference book for this type of research. Every 20m high from 4-7ET, and how the stock behaved 1,2 and 3m after that … The current
+DawnFader system would be a subset of that"*; plus the stop armed 3 min after the high, earlier DawnFader entries on fading volume, the 20-min volume vs the
+60-session median, the 20-min \$ volume and FlushFader's volat_20m. `scripts/news/dawnfader_ref.py` → `data/news/ah_spikers/dawnfader_ref.parquet` (395,033
+anchors: every 20-min high 04:00–07:00 at the +10 % gate; per anchor its features and, at marks 0 / 60 / 120 / 180 s, the new-high count since the anchor, the
+slopes, the volume ratio, continuity, the gate, and the short entered there: unstopped, stopped with the stop armed at the entry, and armed 3 min after the
+anchor). `dawnfader_ref_report.py` → `docs/dawnfader_ref.md`. DawnFader = rule C, no new high in the 3 min, the gate and continuity at +3 min: **it reproduces
+§49bc / §49bf exactly** (2025-06-16: 32 / 32 setups, Δy = 0; the books AH 1.97, PM 1.76).
+
+⚠ **Correction to §49bi / §49bj:** their candidate highs also required ≥ 162 bars in the 180 s BEFORE the high, so their '3m' book was a subset of DawnFader
+(6,379 of 9,398 legs; PF 2.08 / 1.90 instead of 1.97 / 1.76). Against the full DawnFader the at-the-high entries still trail in AH (dec · r ≤ 0.7 1.82 vs
+1.97); in PM dec · r ≤ 0.7 is 1.94 vs 1.76, but on 979 legs vs 6,088 (Σ 4,350 % vs 29,329 %).
+
+- **The stop armed 3 min after the high, for the at-the-high entries: no help.** Every high AH 1.62 → 1.63, PM 1.68 → 1.69; dec AH 1.70 → 1.70, PM 1.73 →
+  1.72; dec · r ≤ 0.7 gets WORSE (AH 1.82 → 1.69, PM 1.94 → 1.83), and the PM worst ticker-day goes from −146 % to −279 %.
+- **Entering DawnFader earlier on a fading anchor: no gain as timing.** The fading anchors (r ≤ 0.7) are better at every mark (mc = 0, AH 2.57 / 2.68 / 2.78 at
+  +1 / +2 / +3 min, PM 2.37 / 2.32 / 2.50, vs ≈ 1.8 for r > 0.7) — but best at the full 3 min. The hybrid book (r ≤ 0.7 → enter at +1 or +2 min, else wait)
+  = DawnFader: AH 1.95–1.98 vs 1.97, PM 1.75–1.76 vs 1.76. ⇒ r is a SIZING feature, not a timing one.
+- **The new highs in between don't matter much (mc = 0):** entering 3 min after ANY gated 20-min high, PF by the new highs printed in those 3 min — 0: 2.00 /
+  1.81, 1: 1.97 / 1.79, 2: 1.96 / 1.77, 3–5: 1.94 / 1.81, 6–20: 1.96 / 1.86, > 20: 1.90 / 1.96 (AH / PM). The standing high is not where the edge comes from;
+  the gate (+10 % over D's EWMA, before 07:00) is. (Overlapping setups — a ranking, not a book.)
+- **The new features on DawnFader's setups (mc = 0, stopped PF AH / PM):**
+  - **dv20** (the \$ traded in the last ~20 min, EWMA): monotone UP — \$50–200k 1.59 / 1.42, \$0.2–1M 1.88 / 1.69, \$1–5M 1.99 / 1.89, ≥ \$5M **2.34 / 2.09**;
+    2024–26 1.39 → 2.16. ρ with the distance +0.26.
+  - **volat** (FlushFader's volat_20m): DOWN in PM — the lowest quintile 2.16, the highest 1.59 (AH flat, 2.00 → 1.95); ρ with y −0.16 / −0.13, with the
+    distance +0.37 (opposite signs: not the distance in disguise).
+  - **rv20** (the 20-min volume ÷ the 60-session median day): no shape (ρ +0.02 / −0.03; the top quintile 2.08 / 2.13).
+  - **cont_hi** (continuity BEFORE the anchor): ≥ 162 bars 2.12 / 1.96, 60–161 1.36–1.67, < 60 2.07 / 1.81 — mostly dv20 (ρ +0.69).
+  - ⏭ The sizing candidates for §49be's model next to the distance: dv20 (+), volat (−), r at the anchor (−), a_300 < 0 (+).
+- **⚠ The new highs DO matter — the flat table above was mostly overlap** (user: *"Does the number of new highs between the anchor and the 3m mark really not
+  matter? That is very weird."*; `scripts/news/dawnfader_ref_nn.py` → `docs/dawnfader_ref_nn.md`). Every second of a run is its own anchor, so the 6–20 / > 20
+  rows are a median 14–15 rows per ticker-day (p90 ~50), dominated by the big runners. Four checks:
+  - **Books, one position per ticker** (enter 3 min after any anchor with that many new highs): AH falls steadily — 0 (DawnFader) **1.97**, 1–2 1.90, 3–5 1.88,
+    6–20 1.83, > 20 1.76, any 1.71 (2024–26: 1.85 → 1.72); PM is nearly flat — 1.76 / 1.73 / 1.73 / 1.76 / 1.83 (worst day −200 %) / any 1.70.
+  - **At the same distance at entry** (equal weight per ticker-day): 0–20 new highs are flat in every band; **> 20 is clearly worse where the stock is most
+    extended** — +50–100 %: 3.24 → 2.53, ≥ +100 %: 6.31 → 3.62 (PF of the ticker-day means). A stock still ripping (> 20 new highs in 3 min) fades less.
+  - **The same ticker-days** (5,607 with both a DawnFader setup and 6+ new-high setups): 3.34 vs 3.49 — on a given day the exact entry minute matters little.
+  - Why the effect is small: the entry 3 min after a later anchor is the same run a few minutes and a few % on, and the result is dominated by the day's fade
+    to the time exit. The standing high mostly decides WHICH leg is entered first — worth ~0.25 PF in AH, ~0.05 in PM.
