@@ -2506,3 +2506,29 @@ Controls among the trades open at the check: RANDOM (the same n exited, 500 draw
 - **Verdict: no exit rule.** The production exit (the 5m high break) stays. V2-55 (a/b/c/d) closes the short volume slope
   for FlushFader: at the signal (no information beyond the model), as an entry delay (worse than random waiting), as an
   exit (worse than holding).
+
+## V2-56 — the price SLOPE and its ACCELERATION at the signal (2026-12-26, user)
+
+**User:** "introduce the 5m OLS slope of price and the 3m slope of slope to measure its acceleration … I'd be very interested in doing a breakdown on the
+acceleration feature on FlushFader first. Let's also try measuring the acceleration of a 10m OLS slope as well."
+
+`scripts/equity/flushfaderv2_accel.py` (→ `data/flushfaderv2/accel/accel_trips.parquet`, 2.3 min): on the production book (rshare153_apply, 28,953 trades),
+from the 1 s bars since 09:30 (present bars, wall-clock windows): s_W = the OLS slope of ln(VWAP) over (t − W, t] in % per minute (W = 300 / 600); a_W = the OLS
+slope over (t − 180, t] of s_W evaluated at every present bar there, in (% per min) per min — **< 0 = the fall accelerating, > 0 = decelerating**.
+`scripts/equity/flushfaderv2_accel_eval.py` → [flushfaderv2_accel.md](flushfaderv2_accel.md) (V2-55b's harness).
+
+- **Alone the acceleration is U-shaped, mostly what the model already predicts**: a_300 quintiles PF−1 0.888 / 0.824 / 0.567 / 0.622 / 0.783 against
+  predicted 0.825 / 0.705 / 0.654 / 0.674 / 0.787. Spearman with s_300 +0.69 (the fastest falls are the ones still accelerating). Time control: no
+  consistent order. Linear sizing terms: a_300 −0.0065, a_600 +0.0043 (74 %), s_300 +0.0040 — nothing.
+- ⭐ **With the slope it separates** (s_300 × a_300 terciles, realized / predicted):
+
+  | cell | 2020–23 | 2024–26 |
+  |---|---|---|
+  | steep fall × still ACCELERATING | 0.966 / 0.773 (3,795) | 0.879 / 0.823 (3,153) |
+  | steep fall × already DECELERATING | 0.478 / 0.757 (468) | 0.585 / 0.827 (541) |
+  | flat × steady | 0.539 / 0.634 (2,142) | 0.428 / 0.626 (1,190) |
+
+  The capitulation — a steep fall still accelerating at the signal — beats the model in both eras; a steep fall that has already started to slow is worse than
+  the model in both. The "wait for the turn" intuition is backwards here (as V2-55c's volume-turn delay).
+- **Sizing (out of sample)**: + the steep × accelerating flag Δ PF−1 **+0.0088** [−0.0001, +0.0175], 95 % > 0, both eras up (1.095 vs 1.086; 0.876 vs 0.868);
+  + both flags +0.0086 (91 %); the z product +0.0035 (84 %). A real but SMALL gain (~1 % of PF−1).
