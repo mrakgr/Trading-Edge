@@ -10,7 +10,8 @@ anchor). Kept when some mark has ≥ 162 bars in its 180 s window.
   ANCHOR: sess_hi, below (% under the session max), conf (no higher bar in the next 3 min), r (the 60 s-half-life volume EWMA ÷ its 20-min max), s_300 / a_300
     (§49bj's 5-min slope and its 3-min slope), rv20 = the 20-min-half-life volume EWMA × ln 2 (≈ the last 20 min's shares) ÷ the median daily volume of the 60
     sessions through D (on D's share basis: × n_D / n_t), dv20 = the same in \$ (the \$ traded ≈ in the last 20 min), volat = FlushFader's volat_20m (30-bar
-    slot VWAPs from 04:00, |ln V_k / V_k−1|, the bias-corrected EWMA with a 40-slot half-life; bp), cont_hi (bars in the 180 s up to the anchor), med60_sh, med60_dv (the median daily \$ volume).
+    slot VWAPs from 04:00, |ln V_k / V_k−1|, the bias-corrected EWMA with a 40-slot half-life; bp), sd20 / vsd20 = the EWMA (half-life 20 min) standard deviation of ln price
+    at the anchor, per bar / volume-weighted (%; §49bm), cont_hi (bars in the 180 s up to the anchor), med60_sh, med60_dv (the median daily \$ volume).
   PER MARK m = 0 / 60 / 120 / 180 s (the decision bar = the last bar at or before anchor + m; the entry at anchor + m + 1 s, the \$5k VWAP):
     nn{m} = new highs above the anchor in (anchor, anchor + m] (bars above the running max), up{m} / ret{m} = the max / the decision price over the anchor (%),
     r{m}, s{m}, a{m} at the decision bar, cont{m} (bars in its 180 s), gate{m} (the decision price ≥ the gate), y_ns{m} (no stop, to the time exit),
@@ -51,6 +52,13 @@ def tday(sec, px, vol, c1, ups, gate_px, med_sh, med_dv):
     r = E / pd.Series(E, index=t).rolling('1200s').max().to_numpy()
     s3, a3 = slopes(sec, px)
     v20 = dsum(sec, vol, 1200.0) * LN2; d20 = dsum(sec, px * vol, 1200.0) * LN2; vt = volat20(px, vol)
+    # §49bm (user: "Would 20m volatility the FlushFader way be better than using the 20m standard deviation calculated using the same EWMA? … the volume weighted
+    # standard deviation"): the EWMA (half-life 20 min) standard deviation of ln price, per bar (sd20) and volume-weighted (vsd20), in %
+    lx = np.log(px) - np.log(px[0]); one = np.ones(n)
+    def esd(w):
+        s0, s1, s2 = dsum(sec, w, 1200.0), dsum(sec, w * lx, 1200.0), dsum(sec, w * lx * lx, 1200.0); m = s1 / s0
+        return 100 * np.sqrt(np.maximum(s2 / s0 - m * m, 0.0))
+    sd20 = esd(one); vsd20 = esd(vol)
     back = pd.Series(px, index=t).rolling('1200s', closed='left').max().to_numpy()
     smax = np.concatenate([[-np.inf], np.maximum.accumulate(px)[:-1]])
     rv = pd.Series(px[::-1], index=pd.to_datetime(-sec[::-1] + 10 ** 6, unit='s')); f3 = rv.rolling('180s', closed='left').max().to_numpy()[::-1]
@@ -77,7 +85,7 @@ def tday(sec, px, vol, c1, ups, gate_px, med_sh, med_dv):
         t0 = int(sec[i]); p0 = float(px[i]); js = [int(np.searchsorted(sec, t0 + m, side='right')) - 1 for m in MARKS]
         if max(cnt[j] for j in js) < 162: continue
         rec = [t0, p0, bool(p0 > smax[i]), 0.0 if p0 > smax[i] else 100 * (1 - p0 / smax[i]), not (np.nan_to_num(f3[i], nan=-np.inf) > p0),
-               r[i], s3[i], a3[i], v20[i] / med_sh if med_sh > 0 else np.nan, d20[i], vt[i], int(cnt[i])]
+               r[i], s3[i], a3[i], v20[i] / med_sh if med_sh > 0 else np.nan, d20[i], vt[i], sd20[i], vsd20[i], int(cnt[i])]
         # the arm-3-min stop's sd window: the bars in (t0, t0 + 180] — the anchor's 180 s after
         j_a0 = i + 1; j_a1 = js[3]
         for m, j in zip(MARKS, js):
@@ -94,7 +102,7 @@ def tday(sec, px, vol, c1, ups, gate_px, med_sh, med_dv):
         rows.append(rec)
     return rows
 PER = ['nn', 'up', 'ret', 'r', 's', 'a', 'cont', 'gate', 'e', 'y_ns', 'y', 'tx', 'ya', 'txa']
-COLS = ['t', 'px', 'sess_hi', 'below', 'conf', 'r', 's_300', 'a_300', 'rv20', 'dv20', 'volat', 'cont_hi'] + [f'{c}{m}' for m in MARKS for c in PER]
+COLS = ['t', 'px', 'sess_hi', 'below', 'conf', 'r', 's_300', 'a_300', 'rv20', 'dv20', 'volat', 'sd20', 'vsd20', 'cont_hi'] + [f'{c}{m}' for m in MARKS for c in PER]
 def job(d1):
     d0 = PRV.get(d1)
     if d0 is None: return None

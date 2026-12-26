@@ -6228,3 +6228,27 @@ volume ratio, acc = a_300.
   sized −154 / −176 %).
 - ⏭ The candidate for production: **one model, dist + dv + volat + r, fitted per group** (AH ≈ dist, PM +0.06–0.13). AH 2016–23 has only 406 setups, so its
   forward fit leans on little data.
+
+## §49bm — Which volatility for DawnFader's sizing (2026-12-26)
+
+User: *"Would 20m volatility the FlushFader way be better than using the 20m standard deviation calculated using the same EWMA? Let's also try calculating the
+volume weighted standard deviation and compare it to the other 2."* The reference book now carries sd20 / vsd20 at every anchor (the EWMA, half-life 20 min,
+standard deviation of ln price, per 1 s bar / volume-weighted; checked by brute force); `scripts/news/dawnfader_fit_vol.py` → `docs/dawnfader_fit_vol.md`.
+
+- **They measure different things.** volat (FlushFader's: the EWMA of |30-bar slot returns|) is the tape's NOISE: ρ with the distance only +0.18. sd / vsd are the
+  price's DISPERSION over ~20 min, i.e. largely how far it just ran: ρ with the distance +0.62 / +0.65. sd and vsd are nearly the same (ρ +0.92).
+- **Alone (stopped PF by quintile):** volat falls in PM (2.16 → 1.59, monotone; AH flat); sd / vsd RISE at the top (the top quintile AH 2.30 / 2.16, PM 2.13 /
+  2.13) because they ride the distance.
+- **In the fit (dist + dv + X + r), Δ vs dist alone:**
+
+  | X | AH odd/even | AH forward | PM odd/even | PM forward | book PF AH (fwd) | book PF PM (fwd) |
+  |---|---|---|---|---|---|---|
+  | volat | +0.004 | +0.028 | **+0.131** | **+0.055** | 2.135 (1.935) | **2.078 (1.750)** |
+  | sd | +0.038 | +0.038 | +0.075 | +0.018 | 2.157 (1.941) | 2.010 (1.710) |
+  | vsd | **+0.045** | **+0.056** | +0.079 | +0.021 | **2.156 (1.955)** | 2.016 (1.714) |
+  | volat + vsd | +0.016 | +0.045 | +0.136 | +0.052 | 2.130 (1.947) | 2.082 (1.747) |
+
+  ⇒ **PM wants FlushFader's volat** (+0.05 PF over vsd in both folds and the book). **AH prefers vsd**, by +0.02 in the book. Both together = the better one alone.
+  vsd ≥ sd everywhere (volume weighting helps a little).
+- ⏭ Production choice: either per group (AH dist + dv + vsd + r, PM dist + dv + volat + r), or **volat in both** for one feature set. AH would give up ~0.02 PF,
+  inside AH's own noise (its Δ CIs overlap). volat already exists in the engines (Intraday.fs's volat_20m), and sd/vsd would be new code.
