@@ -6049,3 +6049,177 @@ Out of sample (sized PF; flat in brackets):
 wrote models/dawnfader/dawnfader_coefficients.json
 
 </details>
+
+## §49bt — DawnFader at the account level: does IBKR's maintenance margin liquidate us? (2026-12-27)
+
+User: "Run the account-level simulation on the DawnFader book." The question: whether a spike's loss, plus IBKR's maintenance on the open shorts, can
+exceed the whole account and trigger a liquidation. Script `scripts/news/dawnfader_account.py`.
+
+**Method.**
+- The book: §49bp's legs (one position per ticker, ≤ 9 legs, entries 04:00–07:00, busted days kept) with the \$1 floor. That's 6,016 legs on 1,071 days,
+  2020-09 → 2026-12.
+- Sizing: every leg at the same fraction f of the whole account. This is the worst case, since at f = 2 % every leg sits at the short cap.
+- Each second, C = (realized loss + open loss + maintenance of the open legs) ÷ the day's starting account. The mark is the 1 s VWAP carried forward.
+- Maintenance comes from IBKR's Reg T short table: 30 % above \$16.67, \$5 a share from \$5 to \$16.67, 100 % from \$2.50 to \$5, and \$2.50 a share
+  at \$2.50 and below. House scenarios use max(table, h × price) for h = 100–500 %.
+- Exits: the stopped cover, else the 13:00 time exit.
+- **C > 100 % = a maintenance deficit, counting DawnFader's positions alone.**
+
+**f = 2 % per leg:**
+
+| house rate | p50 day's peak C | p99 | worst day | days > 100 % | of which peak premarket | > 100 % at 09:30 |
+|---|---|---|---|---|---|---|
+| table | 5.1 % | 23.1 % | 50 % | 0 | — | 0 |
+| ≥ 100 % | 6.0 % | 24.3 % | 78 % | 0 | — | 0 |
+| ≥ 200 % | 10.0 % | 40.7 % | 122 % | 1 (0.14/yr) | 1 | 0 |
+| ≥ 300 % | 14.4 % | 59.5 % | 166 % | 2 (0.29/yr) | 2 | 0 |
+| ≥ 500 % | 24.4 % | 99.3 % | 253 % | 11 (1.6/yr) | 11 | 2 |
+
+**The largest f with no deficit on any day:**
+
+| house rate | table | 100 % | 200 % | 300 % | 500 % |
+|---|---|---|---|---|---|
+| largest f | 3.97 % | 2.55 % | 1.64 % | 1.21 % | 0.79 % |
+
+The busted days change nothing here: the binding days are real moves. The worst is PLYX's run on 2026-02-17: C 50 % at 06:35, of which 35 % is loss and
+16 % maintenance.
+
+**Reading.**
+- At 2 % on IBKR's published table, DawnFader alone never comes near a deficit in 7 years.
+- On a typical bad day, the busy mornings (10–15 legs open at once) are driven by maintenance, not loss. At \$2.50 a share on \$1–2.50 names, the
+  maintenance is 2.5 × notional.
+- The risk depends on the **house rate** IBKR actually charges on these names. Every deficit day peaks in the premarket, where IBKR's stated practice is
+  to liquidate near the open. At 09:30, deficits appear only at house rates of 500 %.
+
+**Caveats.**
+- The 1 s VWAP mark misses single prints, though IBKR's mark clips prints into the quote.
+- The other systems' margin is not included. Little of it is open at 04:00–07:00, but it is from 09:30.
+- Real legs are sized by the model and are often below the cap.
+
+**⏭ Next:** measure the house rates with TWS what-if orders on DawnFader-like names.
+
+<details>
+<summary>The full run report — click to expand</summary>
+
+### §49bt DawnFader at the account level
+
+1,071 trading days with a leg, 2020-09-24 → 2026-12-23 (7 years); 6,016 legs ≥ \$1; 15 busted days kept. Every leg at the same fraction f of the whole account. C = (realized loss + open loss + maintenance of the open legs) ÷ the account at the day's start: **C > 100 % = a maintenance deficit (DawnFader alone)**. Mark = the 1 s VWAP.
+
+Concurrency: open legs at once, p50 3, p90 6, max 15.
+
+## f = 2% a leg
+
+| house rate | p50 peak C | p99 | worst day | days C > 50 % | > 75 % | > 100 % (liquidation) | of which the peak is premarket | C at 09:30 > 100 % |
+|---|---|---|---|---|---|---|---|---|
+| table | 5.1 % | 23.1 % | 50 % | 1 | 0 | **0** (0.00/yr) | 0 | 0 |
+| ≥ 100% | 6.0 % | 24.3 % | 78 % | 2 | 1 | **0** (0.00/yr) | 0 | 0 |
+| ≥ 200% | 10.0 % | 40.7 % | 122 % | 3 | 2 | **1** (0.14/yr) | 1 | 0 |
+| ≥ 300% | 14.4 % | 59.5 % | 166 % | 26 | 2 | **2** (0.29/yr) | 2 | 0 |
+| ≥ 500% | 24.4 % | 99.3 % | 253 % | 156 | 39 | **11** (1.57/yr) | 11 | 2 |
+
+## f = 5% a leg
+
+| house rate | p50 peak C | p99 | worst day | days C > 50 % | > 75 % | > 100 % (liquidation) | of which the peak is premarket | C at 09:30 > 100 % |
+|---|---|---|---|---|---|---|---|---|
+| table | 12.7 % | 57.7 % | 126 % | 23 | 6 | **1** (0.14/yr) | 1 | 0 |
+| ≥ 100% | 15.1 % | 60.7 % | 196 % | 34 | 6 | **2** (0.29/yr) | 2 | 0 |
+| ≥ 200% | 25.1 % | 101.7 % | 305 % | 162 | 42 | **12** (1.71/yr) | 12 | 2 |
+| ≥ 300% | 36.0 % | 148.8 % | 414 % | 382 | 157 | **64** (9.14/yr) | 64 | 19 |
+| ≥ 500% | 61.0 % | 248.2 % | 632 % | 642 | 420 | **263** (37.57/yr) | 261 | 114 |
+
+## The 20 worst days (plain table, f = 2 %)
+
+| day1       | busted   |   legs |   open | at    |   peak C % |   pre-09:30 % |   RTH % |   at 09:30 % |   max loss % |   max maint % |   day P&L % |
+|:-----------|:---------|-------:|-------:|:------|-----------:|--------------:|--------:|-------------:|-------------:|--------------:|------------:|
+| 2026-02-17 | False    |     11 |      5 | 06:35 |       50.4 |          50.4 |     5   |          4.7 |         34.9 |          15.5 |         0.7 |
+| 2026-10-07 | True     |     14 |      5 | 08:21 |       36.1 |          36.1 |     6.5 |          6.4 |         19.7 |          16.4 |        -2.1 |
+| 2026-06-11 | False    |     25 |     15 | 06:56 |       34.7 |          34.7 |    30.3 |         28.7 |          1.3 |          39.5 |         3.3 |
+| 2026-06-10 | False    |     27 |     15 | 06:41 |       34.6 |          34.6 |    31.6 |         29.5 |          0.6 |          36.7 |         4   |
+| 2024-12-27 | False    |     24 |     13 | 06:57 |       34.4 |          34.4 |    31.5 |         31.3 |          1.9 |          33.8 |         1.9 |
+| 2025-09-10 | False    |     27 |     10 | 06:33 |       31.9 |          31.9 |    17.2 |         16.8 |          5   |          26.9 |        -0.4 |
+| 2026-06-15 | False    |     21 |     13 | 06:45 |       28.4 |          28.4 |    27.6 |         26.9 |          0.8 |          29.5 |         1.5 |
+| 2025-01-06 | False    |     30 |     10 | 05:33 |       25.2 |          25.2 |    18.8 |         18.5 |          2.2 |          23.7 |         0.1 |
+| 2025-06-20 | False    |     14 |     10 | 06:44 |       23.9 |          23.9 |    22.8 |         22.4 |          0.4 |          25.3 |         2.7 |
+| 2026-12-02 | False    |     20 |     12 | 06:52 |       23.9 |          23.9 |    18.3 |         17.5 |          0.4 |          25.4 |         2.2 |
+| 2025-09-16 | False    |     22 |     13 | 06:59 |       23.2 |          23.2 |    19.7 |         19.6 |          0.2 |          24.5 |         2.5 |
+| 2026-06-17 | False    |     19 |     11 | 06:55 |       23   |          23   |    18.1 |         17.8 |          0.4 |          25.1 |         3.2 |
+| 2024-12-31 | False    |     13 |      8 | 05:56 |       22.8 |          22.8 |    18   |         17.7 |          0   |          23.6 |         2.3 |
+| 2025-06-09 | False    |     13 |      9 | 06:35 |       22.6 |          22.6 |    19   |         18.6 |          1   |          23.6 |        -0.7 |
+| 2025-01-02 | False    |     18 |     10 | 07:00 |       22.6 |          22.6 |    13.9 |         13.7 |          1.2 |          22.6 |         0.3 |
+| 2026-08-17 | False    |     20 |     12 | 10:11 |       22.3 |          22.3 |    22.3 |         21   |          1.2 |          25.4 |         2.4 |
+| 2024-12-30 | False    |     13 |     10 | 06:43 |       22   |          22   |    17   |         16.6 |          0.9 |          22.2 |        -0.5 |
+| 2026-10-06 | False    |     11 |      8 | 06:57 |       21.9 |          21.9 |    16.2 |         15.9 |          0.3 |          23.6 |         3.8 |
+| 2026-01-20 | False    |     18 |      8 | 06:55 |       21.8 |          21.8 |    20.1 |         18.8 |          1.9 |          21.7 |         0.6 |
+| 2024-12-26 | False    |     19 |     11 | 06:35 |       21.8 |          21.8 |    20.2 |         19.5 |          0.9 |          25   |         4.9 |
+
+## Headroom: the largest f with no deficit on any day (DawnFader alone), and without the busted days
+
+| house rate | all days | busted days removed |
+|---|---|---|
+| table | 3.97 % | 3.97 % |
+| ≥ 100% | 2.55 % | 2.55 % |
+| ≥ 200% | 1.64 % | 1.64 % |
+| ≥ 300% | 1.21 % | 1.21 % |
+| ≥ 500% | 0.79 % | 0.79 % |
+
+</details>
+
+## §49bu — IBKR's real short margin on DawnFader names, by what-if orders (2026-12-27)
+
+User: "Run the what-if probe on DawnFader-like names." The probe script is `deploy/vps/ibkr/margin_probe.py`, in the private repo.
+
+**Method.**
+- The names: the 146 tickers DawnFader traded from 2026-10-01 (entry ≥ \$1), plus 5 controls (AAPL, F, SOFI, PLUG, NIO).
+- For each, a **what-if** short sale of about \$2,000 on the **paper** account (€1M). IBKR computes the margin and never sends the order.
+- The margins (reported in EUR) are converted at EUR/USD 1.0729. Value = quantity × Massive's 12-24 close. Names whose price moved more than 50 %
+  between our 12-23 tape and 12-24 are dropped.
+- **Measured on 12-27, weeks after the spikes, not at the signal.**
+
+**Controls: IBKR's real rule for liquid names is 30 %, not the published low-price table.**
+
+| | AAPL | F | SOFI | NIO | PLUG |
+|---|---|---|---|---|---|
+| maintenance | 30 % | 30 % | 30 % | 50 % | 75 % |
+| published table | 30 % | 39 % | 37 % | 100 % | 225 % |
+
+**Eligibility (146 DawnFader names):**
+
+| result | names |
+|---|---|
+| answered | 115 |
+| refused, closing-only for risk management | 16 |
+| refused, "No Opening Trades: Small Cap, Subject to Compliance" | 11 |
+| refused, micro-cap | 1 |
+| no contract | 3 |
+
+That's **28 names (19 %) IBKR won't let us open a short in at all** (today). Another 16 answered with "insufficient shares available for short sale".
+
+**Maintenance as a % of the short's value** (112 answered names with a consistent price):
+
+| price | names | table | p25 | median | p75 | p90 |
+|---|---|---|---|---|---|---|
+| < \$1 | 47 | 409 % | 561 % | 985 % | 4,431 % | 58,961 % |
+| \$1–2.50 | 45 | 161 % | 359 % | 920 % | 2,158 % | 6,352 % |
+| \$2.50–5 | 7 | 100 % | 205 % | 209 % | 696 % | 1,241 % |
+| \$5–16.67 | 7 | 62 % | 205 % | 210 % | 454 % | 568 % |
+| > \$16.67 | 6 | 30 % | 85 % | 150 % | 201 % | 239 % |
+
+Relative to the table: under 1.5× for 18 names, 1.5–3× for 33, 3–10× for 36, over 10× for 25. The initial margin runs about 10 % above the maintenance.
+
+**Reading.**
+- On these names IBKR's house margin is not the table. The median \$1–5 name needs about 2–9× its value in maintenance, beyond §49bt's 500 % scenario.
+- The tail needs 10–1,000×, which makes a short effectively impossible in a small account. The order would be refused at entry for insufficient funds, not
+  liquidated later.
+- So in a Reg T account of our size, the binding constraint is the **initial margin at entry**. §49bt's table-rate account simulation is far too
+  optimistic about how many legs fit.
+- What happens to the house rate during a spike is unmeasured.
+
+**Caveats.**
+- Measured weeks after the spikes, when most names had collapsed (many are now under \$1).
+- The paper account's margin model is presumably the live one's (the controls match Reg T's 30 %), but this is not confirmed.
+- Concentration add-ons would be larger in our smaller live account.
+
+**⏭ Next:**
+- A pre-trade what-if check in the OMS: skip an entry whose maintenance is more than k × notional, and journal the margin of every DawnFader signal (the
+  shadow day). That measures the rates at signal time.
+- Re-run §49bt with the measured per-name rates once we have them.
