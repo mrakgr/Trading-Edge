@@ -5778,3 +5778,274 @@ whose 1 s MAE passed +15 %.
 | ≥ \$5M | 1,736 | 26 % | 957 % | 1 |
 
 </details>
+
+## §49bq — three checks before the production build (2026-12-27)
+
+User: *"Ah so you're looking at the after-hours high rather than the EWMA level. We should compare that with using the final EWMA level instead. Apart from that
+let's run the two checks you've mentioned."* `scripts/news/dawnfader_checks.py` → the full tables below. The decided model (dist + dv + volat + r) and §49bl's
+harness; the price check on the 2024–26 legs with REAL fills (`dawnfader_fill` sim3, the OMS's 3 s ratchet, the 20 % capped cover).
+
+- **(1) The group split: the after-hours high and the final EWMA are interchangeable** (Spearman +0.90). The whole book's sized PF moves by ≤ 0.01 with any
+  split: EWMA ≥ +20 % over D's close +0.005 odd / even (71 %), +0.008 forward (96 %); EWMA ≥ +10 % ±0.005; no split with ln(1 + the AH high's gain) as a feature
+  = the split exactly. Either is fine; the EWMA is computed for the gate anyway, so **"AH = the final EWMA ≥ +20 % over D's close"** needs no extra number.
+- **(2) The release flags and D's move:**
+  - **AH: nothing** (rel_ah +0.000, rel_pre +0.005 at 72 %, dD −0.013 / −0.004). §49ao's AH release effect (on the close-anchored distance) is absorbed by the
+    EWMA distance.
+  - **PM: small but consistent** (news era, odd / even years only): rel_ah +0.023 [+0.007, +0.041] (99 %) — a release in D's after hours on a stock whose
+    after hours stayed under +20 % fades BETTER (flat PF 2.91 vs 1.69, only 2 % of the setups); rel_pre +0.006 (92 %) — a release on D+1 before the setup
+    fades worse (1.51 vs 1.74, 13 %); dD +0.014 (90 %; all years +0.004 / +0.006 at 79 / 82 %) — a stock that fell on D fades best (2.00 vs 1.61). All three
+    together +0.042 [+0.017, +0.068] (100 %). ⚠ rel_ah rests on ~130 setups, rel_pre on Benzinga's PRN stamps (§23: can be early), and no forward fold exists
+    in the news era.
+- **(3) A \$1 floor is NOT justified by fees, but by MARGIN.** Net of IBKR's tiered costs at \$1k a leg (2.3 % round trip under \$0.25 — the 1 % of value
+  commission cap, no rebate below \$1), the bands are: < \$0.25 1.66 · \$0.25–0.5 1.39 · \$0.5–1 1.36 · \$1–2 1.48 · \$2–5 1.34 · \$5–10 1.86 · ≥ \$10 2.12 —
+  the sub-\$1 legs net as well as \$1–5; a \$1 floor moves net PF 1.53 → 1.56 and drops 37 % of the legs (35 % of the net Σ). **But IBKR's short margin is
+  \$2.50 a share under \$2.50** (Margin.fs, Reg T): a \$1k short at \$0.20 holds \$12.5k of margin. Over 2024–26 at \$1k a leg the day's PEAK margin (the
+  legs open at once): median \$25.9k · p90 \$78.7k · max \$645k, over \$50k on 22 % of the days; with a \$1 floor median \$4.4k · p90 \$8.6k · max \$20.7k.
+  So with IBKR's ~\$50k account the sub-\$1 legs would crowd out the rest of the book (L2's margin budget refuses them in arrival order) — a \$1 floor, or a
+  margin ceiling on DawnFader's signals (`Signal.MarginCeiling`, as the reverse split's), is needed before it trades at IBKR.
+- ⭐ **DECIDED (user 2026-12-27):** (1) **AH = the final EWMA ≥ +20 % over D's close** ("Yes"); (2) the release flags and D's move **left out** for now;
+  (3) **a \$1 floor** on the entry price — *"While we are using a 70% ceiling for the reverse split news shorts, those also last only 30m. We might as well save
+  the buying power for the other systems. At some point we'll figure out how to defend against the bust spikes without requiring the 2% cap."*
+
+<details>
+<summary>The full tables — `scripts/news/dawnfader_checks.py` — click to expand</summary>
+
+DawnFader's setups (mc = 0, the reference book, busted days out): 11,540; D−1's close found for 98.9% (a split D−1 → D: 82); news era 10,300 setups.
+
+**(1) The AH / PM split: the after-hours HIGH vs the FINAL EWMA**
+
+How the two measures relate: Spearman(ah_high, ewma gap) = +0.90; the final EWMA over D's close: p10 -2.2% · p50 +3.9% · p90 +47.4%.
+
+| AH high ≥ +20 % → | EWMA < +5 % | +5–10 % | +10–20 % | ≥ +20 % |
+|---|---|---|---|---|
+| yes (AH) | 2.10 (153) | 1.51 (252) | 2.01 (890) | 2.04 (2,984) |
+| no (PM) | 1.83 (6,057) | 1.75 (895) | 1.47 (309) | nan (0) |
+
+(flat PF of the setups, mc = 0)
+
+The whole book's sized PF (each split's two groups fitted on their own: dist + dv + volat + r). Δ vs the decided split [90 %] · share > 0 (paired day bootstrap).
+
+| split | AH setups (flat PF) | PM setups (flat PF) | sized PF odd / even | Δ | sized PF 2024–26 (fit 2016–23) | Δ |
+|---|---|---|---|---|---|---|
+| AH high ≥ +20 % (decided) | 4,279 (2.00) | 7,261 (1.81) | 2.159 | +0.000 [+0.000, +0.000] · 0 % | 1.882 | +0.000 [+0.000, +0.000] · 0 % |
+| EWMA ≥ +5 % | 5,330 (1.92) | 6,210 (1.84) | 2.148 | -0.011 [-0.027, +0.005] · 13 % | 1.876 | -0.006 [-0.016, +0.004] · 15 % |
+| EWMA ≥ +10 % | 4,183 (1.99) | 7,357 (1.82) | 2.164 | +0.005 [-0.007, +0.017] · 74 % | 1.880 | -0.001 [-0.009, +0.006] · 39 % |
+| EWMA ≥ +20 % | 2,984 (2.04) | 8,556 (1.82) | 2.164 | +0.005 [-0.011, +0.022] · 71 % | 1.889 | +0.008 [+0.001, +0.015] · 96 % |
+| AH high ≥ +20 % OR EWMA ≥ +10 % | 4,588 (1.96) | 6,952 (1.82) | 2.155 | -0.003 [-0.010, +0.004] · 22 % | 1.874 | -0.007 [-0.014, -0.000] · 5 % |
+
+No split at all (one model on every setup), the group as a FEATURE instead:
+
+| model (all setups together) | sized PF odd / even | Δ vs the decided split | sized PF 2024–26 | Δ |
+|---|---|---|---|---|
+| dist + dv + volat + r | 2.142 | -0.016 [-0.039, +0.005] · 10 % | 1.885 | +0.003 [-0.006, +0.013] · 72 % |
+| dist + dv + volat + r + ahr | 2.159 | +0.000 [-0.017, +0.017] · 50 % | 1.880 | -0.002 [-0.011, +0.008] · 37 % |
+| dist + dv + volat + r + egap | 2.156 | -0.002 [-0.021, +0.017] · 41 % | 1.883 | +0.001 [-0.008, +0.011] · 62 % |
+| dist + dv + volat + r + ahr + egap | 2.159 | -0.000 [-0.017, +0.017] · 49 % | 1.879 | -0.003 [-0.012, +0.006] · 30 % |
+
+(ahr = ln(1 + the after-hours high's gain over the close), egap = ln(the final EWMA / the close).)
+
+**(2) The release flags and D's move on top of the decided model (dist + dv + volat + r), per group (AH = the after-hours high ≥ +20 %)**
+
+**AH, all years: 4,183 setups**
+
+D's move: [-10.0, -0.1): 1.84 (849) · [-0.1, 0.0): 2.19 (1,019) · [0.0, 0.25): 2.03 (1,509) · [0.25, 1000000000.0): 1.69 (806)
+
+| model | odd / even years: sized PF · Δ vs base [90 %] · > 0 | 2016–23 → 2024–26: sized PF · Δ vs base [90 %] · > 0 |
+|---|---|---|
+| dist + dv + volat + r | 2.136 · +0.000 [+0.000, +0.000] · 0 % | 1.973 · +0.000 [+0.000, +0.000] · 0 % |
+| dist + dv + volat + r + dD | 2.123 · -0.013 [-0.037, +0.009] · 18 % | 1.969 · -0.004 [-0.020, +0.010] · 29 % |
+
+**AH, news era: 3,896 setups** — a release in D's after hours 13% (flat PF 1.75 vs 1.98); a release on D+1 before the setup 1% (1.28 vs 1.97)
+
+D's move: [-10.0, -0.1): 1.82 (779) · [-0.1, 0.0): 2.11 (952) · [0.0, 0.25): 1.94 (1,399) · [0.25, 1000000000.0): 1.74 (679)
+
+| model | odd / even years: sized PF · Δ vs base [90 %] · > 0 |
+|---|---|
+| dist + dv + volat + r | 2.146 · +0.000 [+0.000, +0.000] · 0 % |
+| dist + dv + volat + r + rel_ah | 2.147 · +0.000 [-0.003, +0.004] · 59 % |
+| dist + dv + volat + r + rel_pre | 2.151 · +0.005 [-0.006, +0.017] · 72 % |
+| dist + dv + volat + r + rel_ah + rel_pre | 2.151 · +0.005 [-0.007, +0.018] · 71 % |
+| dist + dv + volat + r + dD | 2.138 · -0.008 [-0.027, +0.013] · 29 % |
+| dist + dv + volat + r + rel_ah + rel_pre + dD | 2.143 · -0.003 [-0.025, +0.021] · 43 % |
+
+**PM, all years: 7,143 setups**
+
+D's move: [-10.0, -0.1): 2.00 (1,646) · [-0.1, 0.0): 1.81 (2,110) · [0.0, 0.25): 1.61 (2,538) · [0.25, 1000000000.0): 1.79 (849)
+
+| model | odd / even years: sized PF · Δ vs base [90 %] · > 0 | 2016–23 → 2024–26: sized PF · Δ vs base [90 %] · > 0 |
+|---|---|---|
+| dist + dv + volat + r | 2.090 · +0.000 [+0.000, +0.000] · 0 % | 1.774 · +0.000 [+0.000, +0.000] · 0 % |
+| dist + dv + volat + r + dD | 2.094 · +0.004 [-0.004, +0.011] · 79 % | 1.780 · +0.006 [-0.006, +0.019] · 82 % |
+
+**PM, news era: 6,404 setups** — a release in D's after hours 2% (flat PF 2.91 vs 1.69); a release on D+1 before the setup 13% (1.51 vs 1.74)
+
+D's move: [-10.0, -0.1): 1.88 (1,461) · [-0.1, 0.0): 1.73 (1,885) · [0.0, 0.25): 1.53 (2,270) · [0.25, 1000000000.0): 1.59 (678)
+
+| model | odd / even years: sized PF · Δ vs base [90 %] · > 0 |
+|---|---|
+| dist + dv + volat + r | 2.026 · +0.000 [+0.000, +0.000] · 0 % |
+| dist + dv + volat + r + rel_ah | 2.049 · +0.023 [+0.007, +0.041] · 99 % |
+| dist + dv + volat + r + rel_pre | 2.032 · +0.006 [-0.001, +0.014] · 92 % |
+| dist + dv + volat + r + rel_ah + rel_pre | 2.055 · +0.029 [+0.012, +0.048] · 100 % |
+| dist + dv + volat + r + dD | 2.040 · +0.014 [-0.004, +0.033] · 90 % |
+| dist + dv + volat + r + rel_ah + rel_pre + dD | 2.068 · +0.042 [+0.017, +0.068] · 100 % |
+
+**(3) A price floor: the 2024–26 legs with REAL fills by entry price, net of IBKR's costs**
+
+Real fills: the OMS's 3 s ratchet entry (floor −500 bp), the 20 % capped cover; \$5k a leg. Net = gross − the round-trip cost (% of the notional).
+
+| entry price | legs | share of legs | tick / price (median) | gross PF | mean % | net PF at \$1k a leg (cost %) | net PF at \$5k (cost %) | Σ net % at \$1k | 2024 / 2025 / 2026 gross PF |
+|---|---|---|---|---|---|---|---|---|---|
+| 0…0.25 | 1,201 | 15% | 7 bp | 2.27 | +6.92 | 1.66 (2.27) | 1.66 (2.27) | 5,387 | 1.67 / 2.71 / 2.33 |
+| 0.25…0.5 | 1,007 | 12% | 3 bp | 1.78 | +4.78 | 1.39 (2.05) | 1.39 (2.05) | 2,870 | 1.95 / 2.00 / 1.51 |
+| 0.5…1 | 883 | 11% | 1 bp | 1.56 | +3.78 | 1.36 (1.06) | 1.36 (1.06) | 2,379 | 1.71 / 1.58 / 1.46 |
+| 1…2 | 1,228 | 15% | 67 bp | 1.52 | +3.58 | 1.48 (0.23) | 1.48 (0.23) | 4,108 | 1.50 / 1.45 / 1.61 |
+| 2…5 | 2,188 | 27% | 32 bp | 1.36 | +2.51 | 1.34 (0.11) | 1.34 (0.11) | 5,246 | 1.37 / 1.43 / 1.28 |
+| 5…10 | 1,004 | 12% | 15 bp | 1.87 | +5.53 | 1.86 (0.05) | 1.86 (0.05) | 5,499 | 2.19 / 1.85 / 1.71 |
+| 10… | 741 | 9% | 6 bp | 2.14 | +6.40 | 2.12 (0.05) | 2.13 (0.02) | 4,704 | 3.42 / 1.89 / 2.05 |
+| **all** | 8,252 | 100% | | 1.69 | +4.44 | 1.53 | 1.53 | 30,193 | |
+| **≥ \$1** | 5,161 | 63% | | 1.59 | +3.91 | 1.56 | 1.56 | 19,557 | |
+| **≥ \$0.50** | 6,044 | 73% | | 1.58 | +3.89 | 1.53 | 1.53 | 21,936 | |
+
+By group, net at \$1k a leg: AH < \$1 1.53 (1,112) / ≥ \$1 1.82 (1,815) · PM < \$1 1.45 (1,979) / ≥ \$1 1.43 (3,346)
+
+The worst days (Σ net % of a leg, \$1k): all -181 (2026-08-03) · ≥ \$1 only -131 (2026-08-12).
+
+</details>
+
+## §49br — the GapFader HV regular-hours stops on top of DawnFader's own stop (2026-12-27)
+
+User: *"Oh yeah, we need to think about our exits more. What happened to volatility based stops during the RTH? … Yes, run the stop comparison on the reference
+book."* §49d tested them on the UNSTOPPED 04:00 short; this is DawnFader's one-position book (§49bf). `scripts/news/dawnfader_rth_stops.py` → the full tables
+below. Every leg enters before 07:00 and a ticker holds one position, so a stop armed from 09:30 changes only how the legs OPEN AT THE OPEN end.
+
+- **46 % of the legs are still open at 09:30, and they are the winners** (PF 16.5, Σ +101,915 %; the rest −52,613 %): DawnFader's own stop has already taken
+  the losers out before the open. So a regular-hours stop mostly works on profitable positions.
+- **The \$1-floor book (ΔPF vs as built, 90 % day bootstrap · share > 0):**
+  - HV vol from 09:30: **−0.013** [−0.024, −0.002] · 3 % — it fires on 7 % of the open legs, 72 % of them in 09:30–10:00, and gives back 3 points of a +38 %
+    gain (the §49d lesson again: the open's volatility is the trade's normal state).
+  - V30 · BAR from 11:00 +0.020 [+0.003, +0.037] · 98 % · H30 · BRK from 11:00 +0.016 · 96 % · M2 · BRK from 13:00 +0.008 · 89 %.
+  - out 13:00 +0.016 · 97 % · out 14:00 +0.018 [+0.009, +0.028] · 100 %.
+  - **V30 · BAR 11:00 + out 13:00 +0.026 [+0.007, +0.044] · 99 %** (PF 1.786 → 1.812; the worst day −124 → −111 %); U0930's production set +0.012 (83 %).
+- **None of them touches the tail**: the ten worst legs (ZCMD −91 %, SGMA −77 %, GLE −42 % …) are all DawnFader's OWN stop's covers — the gap through the stop and
+  the capped cover — before any regular-hours stop fires. The worst leg stays −91 % and CVaR 1 % −29.4 % in every variant.
+- ⇒ No volatility stop (it costs). The level stops and an earlier time exit add ~+0.02 PF by banking afternoon profit a little earlier — small, consistent;
+  the user's call.
+- ⭐ **DECIDED (user 2026-12-27):** *"Yes, build it with V30·BAR from 11:00 and out at 13:00"* — DawnFader's exits: its own stop (all day), V30 · BAR from 11:00, the
+  first up-halt from 11:00, out at 13:00. No volatility stop.
+
+<details>
+<summary>The full tables — `scripts/news/dawnfader_rth_stops.py` — click to expand</summary>
+
+DawnFader's one-position book (§49bf, 9,367 legs, 2020-09 … 2026-12, busted days out): 46% of the legs are still open at 09:30 (PF 16.52 · Σ 101,915 % on those, vs the rest 0.00 · Σ -52,613 %). Gross, per leg (% of the leg). The added stop covers at the \$5k VWAP from its trigger; DawnFader's own stop keeps its result when it fires first.
+
+**all legs — 9,367 legs**
+
+| exits | Σ % | PF | AH / PM (EWMA ≥ +20 %) | 2021–23 / 2024–26 | worst leg | worst day Σ | CVaR 1 % | fired (of the open legs) | the fired legs: held → stopped (mean %) |
+|---|---|---|---|---|---|---|---|---|---|
+| DawnFader as built (its own stop, the up-halt from 11:00 / 15:00) | 49,303 | 1.833 | 2.03 / 1.77 | 2.96 / 1.72 | -91 | -166 | -28.4 |  |  |
+| + HV vol from 09:30 (off · 700 · 500 · 350) | 48,796 | 1.827 | 2.02 / 1.77 | 2.93 / 1.71 | -91 | -166 | -28.4 | 5% | +36.5 → +34.3 |
+| + V30 · BAR from 11:00 | 50,553 | 1.876 | 2.03 / 1.83 | 2.97 / 1.76 | -91 | -129 | -28.4 | 49% | +20.8 → +21.4 |
+| + H30 · BRK from 11:00 | 50,303 | 1.872 | 2.03 / 1.82 | 3.00 / 1.75 | -91 | -136 | -28.4 | 34% | +17.5 → +18.2 |
+| + M2 · BRK from 13:00 | 49,802 | 1.848 | 2.04 / 1.79 | 2.96 / 1.73 | -91 | -165 | -28.4 | 42% | +21.1 → +21.4 |
+| + out 13:00 | 49,941 | 1.851 | 2.05 / 1.79 | 2.89 / 1.74 | -91 | -164 | -28.4 | 86% | +28.2 → +28.4 |
+| + out 14:00 | 49,837 | 1.845 | 2.05 / 1.78 | 2.94 / 1.73 | -91 | -164 | -28.4 | 85% | +28.6 → +28.8 |
+| + HV vol + V30 · BAR 11:00 | 50,006 | 1.869 | 2.02 / 1.82 | 2.93 / 1.76 | -91 | -127 | -28.4 | 52% | +22.0 → +22.4 |
+| + V30 · BAR 11:00 + out 13:00 | 50,667 | 1.879 | 2.04 / 1.83 | 2.93 / 1.77 | -91 | -132 | -28.4 | 89% | +27.3 → +27.7 |
+| + HV vol + V30 · BAR 11:00 + out 13:00 (≈ U0930 prod) | 50,094 | 1.871 | 2.03 / 1.82 | 2.89 / 1.76 | -91 | -131 | -28.4 | 90% | +27.3 → +27.5 |
+
+**the \$1 floor (the decided book) — 5,957 legs**
+
+| exits | Σ % | PF | AH / PM (EWMA ≥ +20 %) | 2021–23 / 2024–26 | worst leg | worst day Σ | CVaR 1 % | fired (of the open legs) | the fired legs: held → stopped (mean %) |
+|---|---|---|---|---|---|---|---|---|---|
+| DawnFader as built (its own stop, the up-halt from 11:00 / 15:00) | 29,737 | 1.786 | 2.11 / 1.68 | 2.77 / 1.67 | -91 | -124 | -29.4 |  |  |
+| + HV vol from 09:30 (off · 700 · 500 · 350) | 29,105 | 1.772 | 2.09 / 1.67 | 2.72 / 1.66 | -91 | -124 | -29.4 | 7% | +38.1 → +34.8 |
+| + V30 · BAR from 11:00 | 29,901 | 1.806 | 2.12 / 1.71 | 2.78 / 1.69 | -91 | -121 | -29.4 | 46% | +21.0 → +21.1 |
+| + H30 · BRK from 11:00 | 29,747 | 1.801 | 2.11 / 1.70 | 2.80 / 1.68 | -91 | -117 | -29.4 | 31% | +18.1 → +18.1 |
+| + M2 · BRK from 13:00 | 29,875 | 1.794 | 2.12 / 1.69 | 2.77 / 1.68 | -91 | -109 | -29.4 | 39% | +21.3 → +21.4 |
+| + out 13:00 | 30,151 | 1.801 | 2.14 / 1.70 | 2.71 / 1.69 | -91 | -107 | -29.4 | 85% | +28.7 → +28.9 |
+| + out 14:00 | 30,313 | 1.804 | 2.14 / 1.70 | 2.75 / 1.69 | -91 | -107 | -29.4 | 84% | +29.0 → +29.2 |
+| + HV vol + V30 · BAR 11:00 | 29,278 | 1.792 | 2.10 / 1.70 | 2.73 / 1.68 | -91 | -121 | -29.4 | 50% | +22.9 → +22.5 |
+| + V30 · BAR 11:00 + out 13:00 | 30,095 | 1.812 | 2.13 / 1.71 | 2.74 / 1.70 | -91 | -111 | -29.4 | 88% | +27.8 → +28.0 |
+| + HV vol + V30 · BAR 11:00 + out 13:00 (≈ U0930 prod) | 29,471 | 1.798 | 2.11 / 1.70 | 2.70 / 1.69 | -91 | -111 | -29.4 | 89% | +27.8 → +27.7 |
+
+**HV vol from 09:30 (off · 700 · 500 · 350) — the firings by time (the \$1-floor book): n · held → stopped mean %**
+
+| slot | n | held | stopped |
+|---|---|---|---|
+| 09:30–10:00 | 137.0 | +40.2 | +35.7 |
+| 10:00–10:30 | 28.0 | +30.8 | +29.5 |
+| 10:30–11:00 | 13.0 | +22.2 | +25.0 |
+| 11:00–13:00 | 11.0 | +41.8 | +42.0 |
+| 13:00–15:30 | 2.0 | +76.6 | +69.8 |
+
+**V30 · BAR from 11:00 — the firings by time (the \$1-floor book): n · held → stopped mean %**
+
+| slot | n | held | stopped |
+|---|---|---|---|
+| 09:30–10:00 | 0.0 | +nan | +nan |
+| 10:00–10:30 | 0.0 | +nan | +nan |
+| 10:30–11:00 | 0.0 | +nan | +nan |
+| 11:00–13:00 | 1097.0 | +21.1 | +21.1 |
+| 13:00–15:30 | 131.0 | +20.4 | +21.4 |
+
+**The ten worst legs (the \$1-floor book), as built and with each added stop (%)**
+
+| ticker | day | entry | as built | hvvol | barV30_1100 | brkH30_1100 | brkM2_1300 | time1300 | time1400 |
+|---|---|---|---|---|---|---|---|---|---|
+| ZCMD | 2026-07-22 | 2.63 | -91 | — | — | — | — | — | — |
+| SGMA | 2025-05-21 | 1.65 | -77 | — | — | — | — | — | — |
+| GLE | 2025-09-10 | 1.50 | -42 | — | — | — | — | — | — |
+| KDLY | 2025-05-12 | 5.03 | -41 | — | — | — | — | — | — |
+| SAFX | 2025-06-17 | 3.07 | -38 | — | — | — | — | — | — |
+| DRMA | 2024-09-16 | 2.19 | -36 | — | — | — | — | — | — |
+| CISS | 2026-01-30 | 1.78 | -34 | — | — | — | — | — | — |
+| PLYX | 2026-02-17 | 3.48 | -34 | — | — | — | — | — | — |
+| BTOG | 2025-03-03 | 1.24 | -33 | — | — | — | — | — | — |
+| SCAG | 2025-07-09 | 6.59 | -33 | — | — | — | — | — | — |
+
+</details>
+
+## §49bs — DawnFader's production sizing model (2026-12-27)
+
+`scripts/news/dawnfader_model.py` → `models/dawnfader/dawnfader_coefficients.json` (the terms' clip / standardisation, the three betas per group, 200 pins a group
+for the Oms's tests) and the tables below. The decided rules: the decision price ≥ \$1, AH = the final EWMA ≥ +20 % over D's close, dist + dv20 + volat_20m + r
+per group, fitted on all the reference book's DawnFader setups (mc = 0). Out of sample the sizing adds ~+0.10 PF in both groups (forward: AH 2.055 → 2.158,
+PM 1.605 → 1.701). ⚠ y = the exits before §49br (out at the up-halt from 11:00 / 15:00); not refitted for the 13:00 exit and V30 · BAR.
+
+<details>
+<summary>The full tables — `scripts/news/dawnfader_model.py` — click to expand</summary>
+
+7,345 setups (the \$1 floor; mc = 0, busted days out), AH = the final EWMA ≥ +20 % over the close: AH 2,032 · PM 5,313.
+
+Out of sample (sized PF; flat in brackets):
+
+| group | odd / even years | 2016–23 → 2024–26 |
+|---|---|---|
+| AH | 2.304 (2.134) | 2.158 (2.055) |
+| PM | 2.075 (1.717) | 1.701 (1.605) |
+
+**AH, the full fit** (2,032 setups, flat PF 2.134, mean +6.38 %): in-sample sized PF 2.350; the size p10 / p50 / p90 0.67 / 0.95 / 1.80; at the cap 2: 8%, at the floor 0.125: 0%
+
+| term | lo | hi | mean | sd | β p | β W | β L |
+|---|---|---|---|---|---|---|---|
+| intercept | | | | | -0.7238 | +3.5541 | +2.0994 |
+| dist | 0.0979 | 1.3253 | 0.3492 | 0.2570 | +0.1398 | +0.1333 | +0.0215 |
+| dv | 11.1718 | 17.6134 | 14.9693 | 1.2374 | -0.0770 | +0.0036 | +0.0073 |
+| volat | 3.9584 | 7.5114 | 5.2624 | 0.7615 | +0.2584 | +0.0580 | +0.3560 |
+| r | 0.4422 | 1.0000 | 0.8970 | 0.1482 | +0.0713 | -0.0490 | +0.0810 |
+
+
+**PM, the full fit** (5,313 setups, flat PF 1.717, mean +4.43 %): in-sample sized PF 2.106; the size p10 / p50 / p90 0.29 / 0.56 / 1.36; at the cap 2: 4%, at the floor 0.125: 1%
+
+| term | lo | hi | mean | sd | β p | β W | β L |
+|---|---|---|---|---|---|---|---|
+| intercept | | | | | -0.4994 | +3.2655 | +2.2561 |
+| dist | 0.1006 | 1.5058 | 0.4163 | 0.2887 | +0.0787 | +0.2396 | +0.0458 |
+| dv | 9.5834 | 17.3563 | 14.2039 | 1.6543 | -0.1871 | +0.0332 | -0.0237 |
+| volat | 3.7017 | 7.7247 | 5.4768 | 0.8138 | +0.1712 | +0.0885 | +0.3600 |
+| r | 0.4723 | 1.0000 | 0.9274 | 0.1246 | -0.0241 | -0.0041 | +0.0835 |
+
+wrote models/dawnfader/dawnfader_coefficients.json
+
+</details>
