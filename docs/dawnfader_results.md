@@ -6223,3 +6223,93 @@ Relative to the table: under 1.5× for 18 names, 1.5–3× for 33, 3–10× for 
 - A pre-trade what-if check in the OMS: skip an entry whose maintenance is more than k × notional, and journal the margin of every DawnFader signal (the
   shadow day). That measures the rates at signal time.
 - Re-run §49bt with the measured per-name rates once we have them.
+
+## §49bv — D's EWMA from Massive's REST minute bars vs our 1 s bars (2026-12-27)
+
+The question: can the backfill compute D's EWMA from Massive's REST minute bars when the OMS has no 1 s bars of D? Script
+`scripts/news/dawnfader_ewma_minute.py`.
+
+**Method.** 600 DawnFader (ticker, D) pairs from 2023. The production formula, applied to Massive's `vw` and `v` per minute (at the minute's middle),
+against our 1 s corpus. Our 1 s EWMA reproduces the reference book's `ewma` exactly.
+
+**Result.**
+- Median |difference| 0.02 %, p90 0.38 %, p99 4.7 %. 96 % of pairs are within 1 %.
+- **The +10 % gate flips on 2 of 600 legs (0.3 %).**
+- The two outliers (SLGB 2025-10-20 +21 %, OCTO 2025-09-08 −16 %) look like price-scale events, not noise.
+- REST speed: 12,613 tickers traded on 2026-12-23, at about 69 calls/s with 32 threads, so **about 3 minutes for the whole market**.
+
+⇒ The minute bars are an adequate source for D's EWMA.
+
+<details>
+<summary>The run report — click to expand</summary>
+
+### §49bv D's EWMA: Massive REST minute bars vs our 1 s bars
+
+600 DawnFader (ticker, D) pairs, entries from 2023; both EWMAs for 600 (1 s missing 0, minute missing 0, REST errors 0).
+
+| | p50 | p90 | p99 | max | share within 0.5 % | within 1 % | within 2 % |
+|---|---|---|---|---|---|---|---|
+| minute, t = the middle | 0.02 % | 0.38 % | 4.74 % | 21.1 % | 91% | 96% | 97% |
+| minute, t = the start | 0.02 % | 0.38 % | 4.74 % | 21.1 % | 91% | 96% | 97% |
+
+Signed bias (middle): median +0.002 %. Our 1 s EWMA vs the reference book's `ewma` column (a check of the formula): median |diff| 0.000 %, p99 0.000 %.
+
+**The gate** (entry ≥ 1.10 × EWMA, on the sampled leg): it passes on the 1 s EWMA for 597 and on the minute EWMA for 595; 2 flip (0.3%).
+
+**The 10 largest differences:**
+
+| ticker   | D          |    ew_s |    ew_m |   err_pct |   nbars |
+|:---------|:-----------|--------:|--------:|----------:|--------:|
+| SLGB     | 2025-10-20 |  2.4974 |  3.0252 |   21.1327 |     516 |
+| OCTO     | 2025-09-08 | 44.2622 | 37.0046 |  -16.3967 |     923 |
+| CRE      | 2026-05-01 |  2.2297 |  2.4066 |    7.9347 |      10 |
+| IOR      | 2026-02-18 | 19.4664 | 17.943  |   -7.8262 |       3 |
+| MLEC     | 2024-01-10 |  2.3667 |  2.1816 |   -7.8218 |      26 |
+| PSNYW    | 2026-11-13 |  2.9459 |  2.7628 |   -6.2144 |       6 |
+| VOGX     | 2026-08-17 | 17.7726 | 16.9337 |   -4.7206 |      57 |
+| ANPA     | 2026-09-03 |  3.9859 |  3.8177 |   -4.2206 |       1 |
+| SLXN     | 2024-12-18 |  2.4435 |  2.3541 |   -3.6575 |     189 |
+| TGE      | 2026-09-29 |  0.8565 |  0.8294 |   -3.1641 |      11 |
+
+</details>
+
+## §49bw — REST v3 trades rebuild the research 1 s bars (2026-12-27)
+
+User: "The problem with using 1m bars is that our trading systems would diverge from research … I'd rather you just get the
+trades data from REST and build the 1s bars from that." The 2026-08-21 note (REST truncates `size` to an integer, 19 %
+size 0) is out of date: the endpoint now also returns **`decimal_size`** (a string; `size` is still truncated). Built
+with `decimal_size`, ns `sip_timestamp` / `participant_timestamp` and the bar rule of `Bars.keepByMask`, 40 tickers'
+09:30–20:00 bars on 2026-12-23 (20 with ≥ 2,000 bars, 20 with 20–2,000) against `data/intraday_1s_slim/2026-12-23`
+(`scripts/news/dawnfader_rest_bars.py`):
+
+| | corpus | REST |
+|---|---|---|
+| bars | 113,820 | 113,808 (12 only in the corpus, 0 only in REST) |
+| in-bar trades | 364,345 | 364,295 (−0.014 %) |
+| bars with a volume difference > 0.1 % | | 35 |
+| max per-bar VWAP difference | | 8.6e-5 |
+| max |D's EWMA difference| | | **1.4e-5** |
+
+The 50 missing trades are presumably prints the flat file keeps that REST no longer serves (corrections). Better than
+the live WebSocket (ms clock, 99.973 % filter agreement, §live sources).
+
+Cost: the whole market on 12-23 is 12,926 tickers and 80.0M in-bar trades 09:30–20:00, about 13,400 pages of 50,000;
+a page takes ~1.7 s (NVDA: 35 pages in 59 s, serial by `next_url`; TSLA 10 in 16 s). At 32 threads that is roughly
+10–15 minutes and ~3 GB.
+
+⇒ D's EWMA can be built from REST with the research bar rule, matching the corpus to 1e-5.
+
+**The production build** (`TradingEdge.Oms --dawn-evening-build -d 2026-12-23`, DawnEvening.fs, the CS / ADRC tickers only —
+the system's universe): 5,651 tickers, **6,157 pages in 45 s** at 32 requests in flight (the estimate above counted every
+ticker type: ETFs such as SOXL are the heavy ones), peak RSS 2.2 GB. Against the corpus over all 5,635 common tickers: D's
+EWMA |difference| median 5e-10, p99 1.3e-5, p99.9 8e-5, max 2.6e-3 (HCAT), one ticker above 1e-3; 16,689,970 bars against
+16,691,611 (−0.01 %).
+
+**The capture fallback** (DawnEvening.fromCapture on 12-23's last capture, `capture.2.ndjson.zst`, 2.4 GB: the restart at 09:52
+ET, its REST backfill from 09:30 then the socket to 20:00:01): 76.1M trades, 5,597 tickers, **1 min 57 s, 266 MB**. Against the
+corpus over the 5,591 tickers it shares with REST's list: **16,680,439 bars against 16,680,439, D's EWMA within 3.2e-9** — the
+capture is MORE exact than REST (REST rounds prices to 4 decimals: its p99 1.3e-5). ⚠ Only since 2026-12-09 (8ece876, the
+whole universe's trades all day): the 12-04 capture held 55 % of the bars (a rejected ticker's trades stopped after the gate).
+
+⇒ **The capture first, REST as the fallback** (user 2026-12-27): `--dawn-evening-build` uses D's last capture when it
+reaches 19:55 ET, otherwise REST (a day the OMS did not run, an early close, a crash).
