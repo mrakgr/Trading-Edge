@@ -1713,3 +1713,299 @@ Script: `scripts/equity/volstop_capcover.py`; output: `data/equity/gaphv/volstop
 - **The one change, TBLT 2020-04-15 (D0930), is an artifact.** Its fire at 09:41:33 came from 250 correction-10 CANCEL records priced 0.57–0.74, with the real tape at 1.27. A second batch followed at 09:42:56. The stop should not have fired, and the capped "cover" at 0.508 is cancel prints too.
 - ⚠ This is the third case of cancel records in the 1 s bars (BIYA 11:00:50, POM). The cap has a failure mode here: a trigger price set by fake low prints puts the cap below the real market. TBLT's cap would not have reached 1.27 for about 45 min.
   - → Drop `correction` ≠ 0 from the bars, both in research and in the OMS feed.
+
+## GH-51 — U1000's trade selection on the production exits (2026-12-29, user: "the gap up system hasn't been worked on recently … we were using loose gates at the time and could probably do better with stricter trade selection")
+
+`scripts/equity/gaphv_u1000_feats.py` → `data/equity/gaphv/u1000_feats.md`, the book `u1000_book.parquet`. U1000 (gap ≥ +4 %, rvol30 ≥ 1),
+eligible when z > −2 and the 09:30 volatility EWMA has not fired before 10:00; short the 10:00 \$5k VWAP; GH-24's exits (that EWMA after
+10:00 · V30 · BAR from 11:00 · out at 15:30; V30 = `stops.bv1000`). `entry10.parquet` rebuilt to 12-23 (39,955 rows). PF − 1, 2016–20 /
+2021 … 09-04 / held out 09-05 … 12-23:
+
+- **The book is weak**: 8,213 / 13,776 / 473 trades, PF − 1 **+0.16 / +0.21 / +0.00**. Exits: the level stop 62 %, 15:30 38 %, the
+  volatility stop < 1 % (the eligibility already removes the days it would catch).
+- **What separates it** (the top quintile, cut on 2016–20): rvol30 ≥ 4.2 +0.53 / +0.46 / +0.31; pm rate +0.54 / +0.45 / +0.19; traded
+  seconds 09:30–10:00 +0.39 / +0.44 / +0.24; pm rvol +0.68 / +0.38 / +0.08; falling from the open into 10:00 (≤ −4.3 %) +0.59 / +0.44 / +0.11;
+  volat30 / range30 Q5 +0.37…0.46 in the first two eras, ~0 held out. Low quintiles of the volume measures are ≤ 0. The gap, z, er30,
+  inten30, the high's minute: flat.
+- rvol30 × the open → 10:00 move: high rvol and falling +0.67 / +0.46 / −0.08 (64 held out); low rvol ≈ 0 whatever the move.
+- ⭐ **The edge lives on U0930's days**: U1000 on the stock-days GH-45's U0930 rule trades PF − 1 **+0.81 / +0.51 / −0.04** (983 / 3,567 / 147);
+  on the other days **+0.01 / +0.04 / +0.04** (7,230 / 10,209 / 326). The volume features above are largely U0930's score (rvol, pm rate)
+  again: U1000 as a separate book adds little beyond a second entry into the names U0930 already shorts.
+
+## GH-52 — U1000 outside U0930's days: volume after the open is WORSE; only the fade from the open works (2026-12-29, user: "Is there a class of trades on U1000 that doesn't pass the U0930 gates, but does well regardless. Maybe those trade in which the volume comes in after 9:30?")
+
+`scripts/equity/gaphv_u1000_late.py` → `data/equity/gaphv/u1000_late.md`; GH-51's book without U0930's days (7,230 / 10,209 / 326 trades, PF − 1
++0.01 / +0.04 / +0.04). `late` = ln(rvol30 / pm rvol). PF − 1, 2016–20 / 2021 … 09-04 / held out:
+
+- **Volume arriving after the open hurts**: `late` Q1 (the volume came in the premarket) +0.23 / +0.07 / +0.49 … Q5 −0.11 / −0.04 / −0.57.
+  rvol30 alone is flat (Q5 +0.16 / +0.04 / +0.28); a high pm rvol is mildly positive (T3 +0.05 … +0.15). A stock that wakes up only at
+  09:30 is momentum, not a fade.
+- **The one class that works: the fade from the open** — the open → 10:00 move ≤ −3.5 % (the bottom quintile): **+0.23 / +0.26 / +0.99**
+  (1,446 / 1,940 / 61 trades, ~350 a year); every other quintile ≤ 0. With the volume in the premarket too (`late` T1 × run10 T1):
+  +0.27 / +0.17 / +0.98 (1,112 / 2,048 / 68).
+- Below the 0.5 PF − 1 bar either way.
+
+## GH-53 — D1000 and D0930: a mostly SEPARATE book, PF − 1 ≈ 0.2, best on deep gaps that fell into the open (2026-12-29, user: "What about D1000. How does it relate to D0930?")
+
+`scripts/equity/gaphv_d1000_feats.py` → `data/equity/gaphv/d1000_feats.md`, the book `d1000_book.parquet` (`d1000.parquet` rebuilt to 12-23).
+D1000 (gap ≤ −4 %, rvol30 ≥ 1), eligible when z > −2 and the 09:30 volatility EWMA has not fired before 10:00; short the 10:00 \$5k VWAP;
+GH-24's exits (that EWMA · the M2 1s break from 13:00 · out at 15:30). PF − 1 (n), 2016–20 / 2021 … 09-04 / held out:
+
+| book | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| D1000, all | +0.22 (6,024) | +0.23 (9,449) | +0.09 (351) |
+| on D0930's days (GH-45's rule) | +0.97 (285) | +0.30 (905) | +0.56 (61) |
+| **the rest** | +0.17 (5,739) | +0.21 (8,544) | −0.02 (290) |
+| … gap ≤ −11.2 % | +0.28 (2,291) | +0.35 (3,913) | −0.02 (150) |
+| … pm trend ≤ −1.95 % (falling into the open) | +0.26 (1,105) | +0.34 (2,153) | +0.41 (64) |
+| … dv60 ≥ \$14.7M | +0.16 (2,264) | +0.38 (3,026) | +0.52 (99) |
+| … deep × falling | +0.29 (644) | +0.37 (1,377) | +1.01 (42) |
+| … none of the three | +0.02 (1,794) | −0.02 (2,682) | −0.09 (87) |
+
+- **Unlike U1000 (GH-51), D1000 is mostly its own book**: only 7.9 % of its trades fall on D0930's days, and the rest still earn ≈ +0.2.
+- The rest's features: the deep gap and a falling premarket (D0930's own feature, GH-43/44) carry it; liquidity helps after 2021; the
+  volume measures (rvol30, pm rvol, `late`, traded seconds) are flat. "None of the three" is zero.
+- On D0930's days D1000 is the same name a second time (as GH-51 found for U1000).
+- Still below the 0.5 PF − 1 bar except in small held-out cells.
+
+## GH-54 — the distance from D's after-hours EWMA (DawnFader's anchor) and from D's open: no grading in the GapFader HV books (2026-12-29, user: "it's not really the distance from close to the current price that matters, but the distance from the afterhours price … I don't think we are checking whether the open is 50% or 100% up from either the afterhours price or the previous open")
+
+`scripts/equity/gaphv_ewma.py` → `data/equity/gaphv/ewma.parquet` (D = the previous session: the 30-min-half-life volume-weighted EWMA of D's
+09:30–20:00 1 s tape, §49ax; D's open / close / after-hours high; 59,433 of 59,465 events, 59 s; 259 split days dropped) →
+`scripts/equity/gaphv_ewma_report.py` → `data/equity/gaphv/ewma.md`. The entry vs D's EWMA (`dew`) and vs D's open (`dop`), against the gap;
+production exits; PF − 1, 2016–20 / 2021 … 09-04 / held out. Spearman ρ with the return:
+
+| book | dew | dop | the gap |
+|---|---|---|---|
+| U0930 rule (GH-45) | +0.083 | +0.114 | +0.106 |
+| U0930 universe | +0.050 | +0.078 | +0.076 |
+| D0930 rule | −0.026 | −0.039 | −0.046 |
+| D0930 universe | +0.003 | +0.011 | −0.010 |
+| U1000 | +0.007 | +0.029 | +0.028 |
+| D1000 | −0.013 | −0.003 | −0.041 |
+
+- **No band structure.** U0930's rule book by dew: < 0 % +2.97 / +0.81 / +1.22 · 0–5 % +2.41 / +0.62 · 10–20 % +1.27 / +0.84 · 30–50 % +1.22 / +0.57 ·
+  50–100 % +2.10 / +0.45 · ≥ 100 % +1.35 / +1.92 (36 / 85 trades) — against the book's +1.36 / +0.79 / +0.60. The universe the same (≥ 50 %:
+  +1.62 / +0.42 and +1.34 / +1.91 on ~16 trades a year). D's open grades no better; D0930 / U1000 / D1000 are flat on all three.
+- **Where the after hours left it** (EWMA / D's close, inside gap bands): no consistent cell; D0930 / D1000's deep gaps with a FALLING after hours
+  (≤ −5 %) are the best (+0.68 / +0.45 pooled) but that is the falling-into-the-open feature GH-43/44 already uses.
+- Why it differs from DawnFader: DawnFader's universe is every stock, and the +10 % gate over the EWMA is what SELECTS the spikers. These books are
+  already selected by the gap and the rvol, and their premarket features (rvol, volat, rate, position, trend) carry the information.
+
+## GH-55 — the open vs the premarket price an hour or two earlier: ⭐ U0930's FADED-FROM-07:30 trades are its best (2026-12-29, user: "What about the price an hour or two before the open relative to it?")
+
+`scripts/equity/gaphv_pm_marks.py` → `data/equity/gaphv/pm_marks.parquet` (the last 1 s VWAP before 07:30 / 08:30 / 09:00 / 09:25 and the hour's
+shares before each; 59,139 events, 29 s) → `scripts/equity/gaphv_pm_marks_report.py` → `data/equity/gaphv/pm_marks.md` (the bands). m0730 = the
+entry / the 07:30 price − 1, counted only when the stock traded in the hour before 07:30. GH-54's books and exits. PF − 1 (n):
+
+| book | the entry vs 07:30 | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|---|
+| U0930 rule | **≤ −5 % (faded from 07:30)** | **+2.04 (252)** | **+1.20 (739)** | **+2.16 (35)** |
+| U0930 rule | −5 … +10 % | +1.14 (470) | +0.74 (2,397) | +0.04 (107) |
+| U0930 rule | ≥ +10 % (ran into the open) | +1.04 (271) | +0.79 (1,088) | +1.43 (53) |
+| U0930 rule | stale at 07:30 | +1.97 (169) | +0.18 (245) | −0.70 (5) |
+| U0930 NOT rule | ≤ −5 % | +0.24 (126) | +0.29 (214) | −0.29 (11) |
+| U1000 | ≤ −5 % | +0.64 (1,015) | +0.39 (2,103) | +0.22 (80) |
+| U1000 | −5 … +10 % | +0.07 (3,946) | +0.18 (7,524) | +0.14 (230) |
+| D0930 rule | ≤ −5 % | +1.02 (255) | +0.79 (880) | +1.42 (64) |
+| D0930 universe | ≤ −5 % / −5 … +10 % | +0.57 / +0.10 | +0.29 / +0.14 | +0.42 / +0.58 |
+| D1000 | ≤ −5 % / −5 … +10 % | +0.36 / −0.01 | +0.25 / +0.19 | +0.17 / +0.04 |
+
+- **U0930: the gap-up whose premarket spike is already fading by the open** (the open ≥ 5 % under the 07:30 price; 17 % of the rule book,
+  ~130 trades a year) beats the rest of the rule book in every era (+2.04 / +1.20 / +2.16 vs +1.21 / +0.72 / +0.38). The relation is U-shaped
+  (≥ +10 % is the book's average, the middle is the weakest), which is why the Spearman ρ is small (+0.036). It is an interaction: outside
+  the rule the fade adds nothing (+0.24 / +0.29). 08:30 and 09:00 show the same shape, weaker.
+- U1000's fade class (GH-52's open → 10:00 fall) reappears from 07:30 (+0.64 / +0.39 / +0.22); the gap-down books prefer a falling premarket,
+  which GH-43/44's falling rule already uses (85 % of D0930's rule book is ≤ −5 % from 07:30).
+- → a candidate SIZE TILT for U0930 (like GH-42's × 2 on business news): × 2 when the open is ≥ 5 % under the 07:30 price. Not yet checked
+  against the business-news tilt's overlap or against the score's pm pos / pm trend.
+
+## GH-56 — a premarket EWMA (half-life 1 … 3 h, 04:00 → 09:29:25) instead of the 07:30 price: blunter (2026-12-29, user: "Let's try using an EWMA with a 2h half-life instead starting from 4 ET. We can also try 2.5h, 3h, 1h and 1.5h.")
+
+`scripts/equity/gaphv_pm_ewma.py` → `data/equity/gaphv/pm_ewma.parquet` (Σ w·v·p / Σ w·v of the 1 s bars 04:00 … 09:29:25, w = 2^(−(09:29:25 − t) / h);
+58,736 events, 29 s) → `scripts/equity/gaphv_pm_ewma_report.py` → `data/equity/gaphv/pm_ewma.md`. PF − 1 (n), 2016–20 / 2021 … 09-04 / held out:
+
+| U0930 rule | ≤ −5 % under the anchor | −5 … +10 % | ≥ +10 % |
+|---|---|---|---|
+| the 07:30 price (GH-55) | **+2.04 (252) / +1.20 (739) / +2.16 (35)** | +1.14 / +0.74 / +0.04 | +1.04 / +0.79 / +1.43 |
+| EWMA 1 h | +1.96 (273) / +1.05 (1,158) / +0.46 (50) | +1.33 / +0.67 / +0.77 | +0.41 (44) / +1.41 (103) / +0.05 (9) |
+| EWMA 2 h | +1.77 (300) / +1.05 (1,355) / +0.78 (61) | +1.38 / +0.64 / +0.53 | +0.31 / +1.56 / +0.39 |
+| EWMA 3 h | +1.74 (308) / +1.00 (1,418) / +0.79 (63) | +1.39 / +0.65 / +0.52 | +0.34 / +1.59 / +0.39 |
+
+- **The half-life hardly matters** (1 h … 3 h within ±0.1 in every cell, every book): the weights are VOLUME weights, and the premarket's
+  volume piles up after 08:00, so every one of these EWMAs sits near the last hour's VWAP. The ≥ +10 % group shrinks to ~15 trades a year.
+- **For U0930 the 07:30 price separates better**: its faded group is smaller (1,026 vs ~1,700 trades) and stronger in every era; the EWMA's
+  faded group is diluted with ordinary late-premarket dips. U1000 / D0930 / D1000 are the same either way (U1000 ≤ −5 %: +0.63 / +0.48 / +0.03
+  on the 2 h EWMA vs +0.64 / +0.39 / +0.22 on 07:30).
+- → the feature is "where the stock was EARLY in the premarket", which a volume-weighted EWMA to 09:29 cannot see. Untried: an EWMA that ENDS
+  at 07:30 / 08:00, or a time-weighted one.
+
+## GH-57 — EWMAs that end EARLY, and time-weighted ones: none beats the plain 07:30 price (2026-12-29, user: "Let's try those")
+
+`scripts/equity/gaphv_pm_ewma2.py` → `data/equity/gaphv/pm_ewma2.parquet` (volume-weighted EWMAs ending at 07:30 / 08:00, h = 1 / 2 h; time-weighted
+EWMAs — the last price held over clock time — ending at 07:30 / 08:00 (h 2 h) and at 09:29:25 (h 1 / 2 / 3 h); 33 s) →
+`scripts/equity/gaphv_pm_ewma2_report.py` → `data/equity/gaphv/pm_ewma2.md` (every book). U0930's rule book, the entry ≥ 5 % UNDER the anchor
+(PF − 1 (n), 2016–20 / 2021 … 09-04 / held out; the rest of the rule book ≈ +1.2 / +0.7 / +0.4):
+
+| anchor | the faded group |
+|---|---|
+| **the 07:30 price (GH-55)** | +2.04 (252) / **+1.20 (739)** / +2.16 (35) |
+| volume EWMA to 07:30, 1 h / 2 h | +2.03 (295) / +0.99 (1,138) / +3.17 (53) · +2.09 / +1.01 / +2.35 |
+| volume EWMA to 08:00, 1 h / 2 h | +2.40 (328) / +0.98 (1,206) / +1.58 (56) · +2.36 / +0.97 / +1.23 |
+| time EWMA to 07:30, 2 h | +2.87 (226) / +0.82 (716) / +2.99 (30) |
+| time EWMA to 08:00, 2 h | +2.97 (242) / +0.99 (680) / +2.73 (29) |
+| time EWMA to 09:29:25, 1 / 2 / 3 h | +1.40 … +1.94 / +0.92 … +1.02 / +4.97 … +5.86 (13–16) |
+
+- The early-ending EWMAs reproduce the 07:30 effect (they are its smoothed versions) but are not better: in 2021 … 09-04, the largest era,
+  every one is +0.82 … +1.02 against the price's +1.20. The time-weighted ones are the strongest in 2016–20 and the weakest after.
+- The time-weighted EWMA to the decision is as blunt as GH-56's volume-weighted one: the anchor must stop EARLY.
+- U1000 / D0930 / D1000: the same as GH-55 for every anchor (U1000's faded group +0.45 … +0.77 / +0.33 … +0.43).
+- → keep the 07:30 price (the last 1 s VWAP before 07:30, the stock trading in the hour before) as the anchor of GH-55's tilt.
+- **Sanity check (user: "try the 7:30 EWMA with a 5m half life … Also try the 1m half life")**: the volume-weighted EWMA ending at 07:30 with
+  h = 1 min / 5 min is the 07:30 price (median |difference| 0.10 % / 0.32 %, p90 0.8 % / 1.7 %; 1 h: 0.79 % / 3.6 %). U0930's rule book, faded
+  ≥ 5 %: 1 m +2.03 (250) / +1.17 (753) / +2.17 (33), 5 m +2.19 (260) / +1.14 (805) / +3.13 (33) vs the price's +2.04 / +1.20 / +2.16; every other book
+  the same. (The EWMAs also cover the stocks silent in the hour before 07:30 — 95 % vs 93 %.) Either is the production anchor.
+
+## GH-58 — the anchors at a MATCHED trade count: the 1 h EWMA to 07:30 equals or beats the price (2026-12-29, user: "The reason the 1h EWMA might be doing worse is simply because it ends up being higher on average than the 1m one. How would it do if we controlled for trade count?")
+
+`scripts/equity/gaphv_pm_anchor_matched.py` → `data/equity/gaphv/pm_anchor_matched.md` (every book). Each anchor's faded group = the same share of the
+book as the 07:30 price's ≤ −5 % group, at its own threshold. U0930's rule book (17.6 % faded; PF − 1 (n), 2016–20 / 2021 … 09-04 / held out):
+
+| anchor | threshold | faded | the rest |
+|---|---|---|---|
+| the 07:30 price | ≤ −5.0 % | +2.04 (252) / +1.20 (739) / +2.16 (35) | +1.21 / +0.72 / +0.38 |
+| vol EWMA → 07:30, 1 m / 5 m | ≤ −5.1 / −5.4 % | +2.01 / +1.16 / +2.17 · +2.04 / +1.06 / +4.06 | +1.22 / +0.72 / +0.39 |
+| **vol EWMA → 07:30, 1 h** | **≤ −7.5 %** | **+2.05 (214) / +1.32 (777) / +2.35 (35)** | +1.24 / +0.70 / +0.36 |
+| vol EWMA → 07:30, 2 h | ≤ −7.9 % | +2.15 (202) / +1.14 (790) / +2.19 (34) | +1.24 / +0.72 / +0.38 |
+| vol EWMA → 08:00, 1 h / 2 h | ≤ −7.8 / −8.3 % | +1.93 / +1.07 / +1.55 · +1.97 / +1.18 / +1.04 | ≈ +1.25 / +0.72 / +0.45 |
+| vol EWMA → 09:29:25, 1 h / 2 h | ≤ −6.5 / −7.3 % | +2.05 / +1.06 / +1.55 · +1.99 / +1.06 / +1.50 | ≈ +1.25 / +0.73 / +0.41 |
+| time EWMA → 07:30 / 08:00, 2 h | ≤ −4.8 / −4.6 % | +2.82 / +0.81 / +3.43 · +2.60 / +0.99 / +2.30 | ≈ +1.15 / +0.77 / +0.39 |
+| time EWMA → 09:29:25, 1 h / 3 h | ≤ −3.3 / −3.8 % | +1.91 / +0.73 / +1.97 · +2.11 / +0.91 / +2.70 | ≈ +1.22 / +0.78 / +0.43 |
+
+- **The user is right**: GH-57's gap was mostly the count. A longer-half-life volume EWMA sits HIGHER (its threshold for the same share is −7.5 %,
+  not −5 %); matched, the 1 h EWMA to 07:30 is the best anchor (+1.32 in 2021 … 09-04 vs the price's +1.20; 2016–20 and held out equal).
+  Even the EWMAs to 09:29:25 recover most of it (+1.06), so GH-56's "blunt" was largely the threshold.
+- The differences among the volume-weighted anchors (≈ ±0.1–0.15 on ~750 trades) are within noise; the time-weighted ones stay the weakest in
+  2021+. The other books (U0930 universe, U1000, D0930, D1000) agree: matched, the anchors are interchangeable within ±0.1.
+- → any volume-weighted EWMA ending at 07:30 works; the 1 h one at ≤ −7.5 % (≈ 18 % of U0930's rule book) is the marginal best.
+
+## GH-59 — the EWMA's END TIME swept every half hour 04:30 … 09:00: 07:30–08:00 is best (2026-12-29, user: "Let's do a sweep over every half hour for both 1h and 2h EWMA to figure out which one is best. I wonder if we should be considering times earlier or later than 7:30?")
+
+`scripts/equity/gaphv_pm_ewma_sweep.py` (build → `pm_ewma_sweep.parquet`, 58,074 events, 34 s; report → `data/equity/gaphv/pm_ewma_sweep.md`, every
+book, both half-lives). GH-58's matched count. The faded group, half-life 1 h (2 h within ±0.1–0.2 at every end), PF − 1, 2016–20 / 2021 … 09-04 / held out:
+
+| end | U0930 rule (17.6 %) | U0930 universe | U1000 | D0930 universe | D1000 |
+|---|---|---|---|---|---|
+| 04:30 | +4.12 / +0.75 / +2.40 | +2.06 / +0.68 / +1.44 | +0.46 / +0.31 / +0.25 | +0.27 / +0.25 / +0.47 | +0.13 / +0.18 / +0.22 |
+| 05:00 | +3.18 / +0.78 / +1.20 | +1.71 / +0.76 / +0.74 | +0.36 / +0.26 / +0.40 | +0.29 / +0.28 / +0.77 | +0.16 / +0.20 / +0.19 |
+| 05:30 | +2.08 / +0.83 / +1.75 | +1.19 / +0.82 / +1.33 | +0.35 / +0.30 / +0.33 | +0.29 / +0.27 / +0.72 | +0.13 / +0.22 / +0.17 |
+| 06:00 | +1.85 / +0.75 / +1.68 | +1.22 / +0.74 / +1.32 | +0.38 / +0.32 / +0.30 | +0.30 / +0.27 / +0.59 | +0.12 / +0.23 / +0.18 |
+| 06:30 | +2.78 / +0.79 / +1.96 | +1.43 / +0.75 / +1.37 | +0.29 / +0.32 / +0.33 | +0.38 / +0.27 / +0.57 | +0.15 / +0.22 / +0.23 |
+| 07:00 | +1.91 / +0.94 / +2.00 | +1.19 / +0.80 / +1.21 | +0.38 / +0.33 / +0.37 | +0.38 / +0.28 / +0.59 | +0.25 / +0.24 / +0.13 |
+| **07:30** | +2.05 / **+1.32** / +2.35 | +1.33 / **+1.15** / +2.40 | +0.69 / +0.39 / +0.17 | +0.57 / +0.30 / +0.62 | +0.35 / +0.25 / +0.12 |
+| 08:00 | +1.93 / +1.07 / +1.55 | +1.44 / +1.04 / +1.47 | +0.76 / +0.41 / +0.30 | +0.58 / +0.31 / +0.37 | +0.36 / +0.27 / +0.10 |
+| 08:30 | +1.82 / +0.99 / +0.67 | +1.02 / +0.93 / +0.68 | +0.82 / +0.41 / +0.07 | +0.48 / +0.29 / +0.42 | +0.35 / +0.28 / +0.16 |
+| 09:00 | +2.15 / +1.02 / +0.96 | +0.99 / +0.99 / +0.96 | +0.69 / +0.48 / +0.00 | +0.49 / +0.28 / +0.52 | +0.36 / +0.26 / +0.20 |
+
+(The rest of U0930's rule book: ≈ +1.2 / +0.75 / +0.4 at every end. Before 07:00 only 79–89 % of the trades have an EWMA at all.)
+
+- **07:30 is the best end for U0930** in 2021 … 09-04 (the largest era: +1.32 rule, +1.15 universe) and in the held-out window, with 08:00 next.
+  The early ends (04:30 / 05:00) are the strongest in 2016–20 on ~150 trades but the WEAKEST after 2020 (+0.75): not stable.
+- **A STEP between 07:00 and 07:30 in every book** (U0930 rule +0.94 → +1.32, U1000 +0.38 → +0.69 in 2016–20, D0930 +0.38 → +0.57, D1000
+  +0.25 → +0.35): the anchor improves once it includes 07:00–07:30. A guess, not checked: the retail brokers' premarket opens at 07:00, so the
+  07:00–07:30 tape is the first broad price of the day.
+- From 08:00 on the anchor drifts toward the decision's own price and the faded group weakens (U0930 held out +1.55 → +0.67 → +0.96).
+- → **the anchor: the volume-weighted EWMA ending at 07:30, half-life 1 h** (≤ −7.5 % for U0930's rule book); 08:00 as the fallback.
+
+## GH-60 — the checks on U0930's faded tilt: independent of business news, but mostly the FALLING PREMARKET TREND (2026-12-29, user: "we'll use the 1h EWMA at 7:30 as the reference point for the distance from open. Let's move on to the checks you've proposed")
+
+`scripts/equity/gaphv_fade_checks.py` → `data/equity/gaphv/fade_checks.md`. faded = the open ≤ −7.5 % under the 1 h EWMA ending at 07:30 (GH-58/59).
+U0930's rule book: faded +2.05 (214) / +1.32 (775) / +2.28 (34), not faded +1.24 / +0.70 / +0.37 (PF − 1, 2016–20 / 2021 … 09-04 / held out).
+
+1. **Business news: independent.** Business is 9 % of the faded trades, 16 % of the rest; the fade helps inside every news class (business 35 ·
+   +23.3 vs 309 · +1.47; no release 228 · +0.79 vs 1,107 · +0.58; the rest 122 · +2.15 vs 551 · +0.84). The two tilts can stack.
+2. **The score and its features.** The distance correlates with pm pos (ρ +0.71) and pm trend (+0.63), not with the score (+0.12; its pm pos
+   coefficient is small). Inside pm pos's bottom tercile the fade still helps (+2.77 / +1.18 / +1.75 vs +2.49 / +0.81 / +0.12). But inside
+   **pm trend's bottom tercile** (the 09:25 price ≤ −4.4 % under the premarket VWAP; 46 % of it faded) it does NOT in the big era:
+   faded +3.26 / +1.22 / +1.98 vs not faded +1.70 / **+1.28** / +0.85. The trend split alone:
+
+   | U0930 rule | 2016–20 | 2021 … 09-04 | held out |
+   |---|---|---|---|
+   | pm trend ≤ −4.4 % (falling; ⅓ of the book) | +2.34 (337) | +1.25 (1,543) | +1.33 (64) |
+   | the rest | +1.11 (825) | +0.61 (2,926) | +0.35 (136) |
+   | falling, not faded | +1.70 (176) | +1.28 (839) | +0.85 (34) |
+   | faded, not falling | +0.42 (53) | +2.57 (71) | +5.51 (4) |
+
+3. **As sizing** (the unit-weighted PF − 1 · mean units · the worst day in units × %):
+
+   | units | 2016–20 | 2021 … 09-04 | held out |
+   |---|---|---|---|
+   | × 1 | +1.36 · 1.00 · −104 | +0.79 · 1.00 · −166 | +0.60 · 1.00 · −61 |
+   | faded × 2 | +1.44 · 1.18 · −125 | +0.85 · 1.17 · −231 | +0.77 · 1.17 · −61 |
+   | falling × 2 | +1.52 · 1.29 · −143 | +0.89 · 1.35 · −275 | +0.75 · 1.32 · −77 |
+   | faded or falling × 2 | +1.47 · 1.34 · −176 | +0.90 · 1.36 · −275 | +0.78 · 1.34 · −77 |
+   | faded × 2 + business × 2 (max 2) | +1.44 · 1.18 · −125 | +0.88 · 1.24 · −231 | +0.80 · 1.25 · −61 |
+
+- The faded tilt is largely the falling premarket trend that D0930's rule already uses (GH-43/44) — the same "the spike is already fading"
+  fact, measured from 07:30 instead of the premarket VWAP. The trend version covers more trades (⅓ vs ⅙) at the same strength; the 07:30
+  version is the sharper one held out (34 vs 64 trades, noisy). Either tilt lifts the book's PF − 1 by +0.06 … +0.17 and deepens the worst
+  day (−166 → −231 / −275 in 2021 … 09-04).
+
+## GH-61 — the 07:30 anchor in place of pm trend: WORSE for D0930's rule, a tie for U0930's tilt (2026-12-29, user: "it might make sense to replace the premarket trend feature with it" … "Let's also measure the 7:30 EWMA from 9:25 instead of the open")
+
+`scripts/equity/gaphv_d0930_0730.py` → `data/equity/gaphv/d0930_0730.md`. e = the price / the 1 h EWMA of 04:00–07:30 − 1, from the OPEN or from the
+09:25 price (pm trend's own numerator). D0930's cuts refit by the trend's own quantiles (−2.56 % = the 2016–20 universe's 20.8 % quantile → e ≤ −7.4 %;
+−5.8 % = the falling book's 33.8 % → e ≤ −16.5 % / −16.3 %). trades/yr · PF − 1, 2016–20 / 2021 … 09-04 / held out:
+
+| D0930 rule | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| **current** (trend ≤ −2.56 %, volat ≥ 10.9, one of three) | 82 · **+1.28** | 246 · **+0.70** | 363 · **+0.97** |
+| 07:30 from the open, the same procedure | 74 · +0.67 | 183 · +0.58 | 253 · +0.73 |
+| 07:30 from 09:25, the same procedure | 76 · +0.98 | 175 · +0.65 | 240 · +0.46 |
+| the trend's falling + the 07:30 deep cut (open / 09:25) | 79 · +1.30 / +1.24 | 228 · +0.76 / +0.75 | 343 · +0.92 / +0.83 |
+| current only (vs 07:30 from 09:25) | 32 · +1.28 | 113 · +0.64 | 173 · +1.74 |
+| 07:30 only | 25 · +0.45 | 43 · +0.28 | 50 · +0.35 |
+
+- **D0930: keep pm trend.** As the falling gate the 07:30 distance loses (the trades only it picks are weak: +0.45 / +0.28 / +0.35); as the
+  "deep" one-of-three it ties. Measured from 09:25 it is closer to the trend (ρ +0.73 vs +0.66 from the open) and better than from the open in
+  2016–20, worse held out.
+
+| U0930 rule (the tilt) | 2016–20 | 2021 … 09-04 | held out | × 2: PF − 1 · worst day (2021 …) |
+|---|---|---|---|---|
+| faded from the open (≤ −7.5 %, ⅙) | +2.05 (214) | +1.32 (775) | +2.28 (34) | +0.85 · −231 |
+| **faded at 09:25 (≤ −7.4 %, ⅙)** | **+2.73 (228)** | +1.27 (767) | **+4.28 (28)** | +0.85 · −231 (2016–20 +1.51, held out +0.83) |
+| 09:25 distance, bottom ⅓ (≤ −3.4 %) | +2.64 (367) | +1.01 (1,416) | +1.31 (57) | +0.83 · −231 |
+| pm trend ≤ −4.4 % (⅓) | +2.34 (337) | +1.25 (1,543) | +1.33 (64) | +0.89 · −275 (2016–20 +1.52, held out +0.75) |
+| (× 1, no tilt) | | | | +0.79 · −166 (2016–20 +1.36, held out +0.60) |
+
+- **U0930: from 09:25 is the better measurement** (ρ +0.97 with the open's; stronger in 2016–20 and held out). As a ⅙ tilt it ties the trend's
+  ⅓ tilt on PF (+1.51 / +0.85 / +0.83 vs +1.52 / +0.89 / +0.75) with a smaller worst day (−231 vs −275); cut to the same ⅓ it is weaker than the
+  trend in 2021 … (+1.01 vs +1.25). The trend and the 09:25 distance mostly pick the same trades (falling, not faded: +1.47 / +1.32 / +0.40).
+
+⭐ **User ruling 2026-12-29:** *"let's use the 9:25 trend feature which is the distance from premarket vwap. We'll drop the 7:30 EWMA as the
+distance."* → U0930's tilt: **units × 2 when pm trend ≤ −4.4 %** (the 09:25 price under the 04:00–09:25 VWAP; the rule book's 2016–20 bottom third
+was the cut measured on the whole book, −4.41 %), stacking with GH-42's business × 2 (max 2). D0930's rule unchanged. The 07:30 anchor (GH-55 … 61) is not used.
+
+## GH-62 — DawnFader's LOSING-LEG days after the open: they fade, U0930 takes the liquid ones, the rest are mostly illiquid (2026-12-29, user: "those trades which have had many legs in the premarket and were losers faded nicely after the open. Do the current rules capture those adequately?")
+
+`scripts/equity/gaphv_dawn_legs.py` → `data/equity/gaphv/dawn_legs.md`, `dawn_legs.parquet`. DawnFader's one-position book (§49bp, 04:00–07:00 legs with
+the capped stop; 5,678 ticker-days 2020-09 … 2026-12, 9,439 legs), per day the losing legs; after the open the short from the first 09:30 1 s VWAP to
+the last before 15:30 (gross, no stop, no fees), and U0930's production-exit return where the day is in its rule book:
+
+| losing legs before 07:00 | days | DawnFader's day | open → 15:30 short (PF − 1 · mean) | in U0930's rule | U0930's production return there |
+|---|---|---|---|---|---|
+| 0 | 2,394 | +27.0 % | +1.54 · +5.00 % | 10 % | +5.59 · +7.23 % (239) |
+| 1 | 1,962 | +0.6 % | −0.04 · −0.35 % | 15 % | +0.28 · +1.79 % (290) |
+| 2 | 724 | −5.6 % | +0.30 · +2.64 % | 15 % | +1.02 · +4.49 % (110) |
+| 3–4 | 462 | −16.3 % | +0.35 · +3.28 % | 15 % | +0.93 · +4.71 % (67) |
+| 5+ | 136 | −37.0 % | +0.86 · +8.42 % | 12 % | +0.44 · +3.74 % (16) |
+
+- The losing-leg days DO fade after the open (+0.30 … +0.86), the more legs the more — but the cleanest fade after the open is the days
+  DawnFader WON (0 losing legs, +1.54): a fade that started in the premarket continues.
+- **U0930 takes 15 % of the ≥ 2-losing-leg days** (193), and there it earns +0.93 … +1.02 (2–4 legs) — its book average or better. Of the
+  rest, **84 % are not GapFader HV events at all**: open < \$1 (34 % of all), or dv60_med < \$500k. The universe-but-not-rule / event-but-not-U0930
+  cases are 1 % each (23 days).
+- The ones left out, open → 15:30 gross: open ≥ \$1 656 days · +0.40 · +3.60 %; open < \$1 450 · +0.21 · +2.23 %. By year (all ≥ 2-loser days)
+  +0.23 … +0.52 since 2024 (~300–480 days a year). Below the 0.5 bar before fees, borrow and stops; the illiquid names' costs would take more.
+- → the current rules capture the tradable part (the liquid names, through U0930). A separate "post-DawnFader open fade" on the illiquid
+  rest is not worth it at these numbers.
