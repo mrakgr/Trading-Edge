@@ -2090,3 +2090,32 @@ tape 1 NYSE / 3 Nasdaq; Tape B was not built) else the 2026-10-17 snapshot; ~90 
 - → the HV books trade NYSE (and NYSE American) listings. In the Oms: an XNYS entry in the LOO cutoffs (09:29:30 assumed, the user's ruling) — the
   cutoff map is shared, but GapV4 keeps its own `Listings = XNAS`, so the low-volume book is unaffected.
 - ⚠ The cross-print build stopped at 2023-05-12 (out of memory reading 2023-05-15's trades); Tape B (NYSE American / Arca) was not in it.
+
+## GH-66 — the opening shorts' daily P&L against the other books: uncorrelated, and the others hold up on the bad days (2026-12-29, GH-45's open item)
+
+`scripts/equity/gaphv_book_corr.py` → `data/equity/gaphv/book_corr.md`. Daily P&L in units × % (the trade's return × its book weight; no trade = 0):
+U0930 / D0930 (the rule books, production exits, U0930 × 2 on pm trend ≤ −4.4 %), FlushFader / LowFader / SpikeFader / Snoozer (their research
+reference books × their weights), News (portfolio_trades, \$5k units). Pearson ρ, all days of the common span · the days both traded:
+
+| | FlushFader | LowFader | SpikeFader | Snoozer | News | the other opening book |
+|---|---|---|---|---|---|---|
+| U0930 | +0.09 · +0.08 (1,478 days) | +0.03 · +0.10 (150) | +0.10 · +0.10 (1,053) | +0.02 · +0.00 (777) | +0.05 · +0.04 (616) | +0.12 · +0.14 (964) |
+| D0930 | +0.03 · +0.02 (892) | +0.01 · +0.09 (83) | +0.04 · +0.05 (652) | +0.05 · +0.08 (484) | +0.08 · +0.11 (438) | +0.12 · +0.14 |
+
+- **ρ ≤ 0.12 against every book** — the opening shorts are close to independent of the rest of the portfolio (and of each other).
+- **On their worst 5 % days** (77 days 2020-01 … 2026-07, the opening books −77 units × % on average) the other five books together made **+29.3**
+  against their usual +27.1 a day, and lost on only 18 % of those days (FlushFader +19.8 vs +16.3, SpikeFader +2.9 vs +1.7, Snoozer +3.4 vs +2.7,
+  News +3.2 vs +6.2). The bad days are not shared.
+- (The reference books are the research versions, not the live configs; the correlation is a property of what the systems trade, which they share.)
+
+## GH-67 — the earnings filter's 20:05–04:00 BLIND SPOT is small (2026-12-29, the open item: the Oms runs 04:00–20:00, so the releases between are never seen)
+
+- **The history (the 8-K, US filers)**: of the 2,525 earnings-gap trades in the two universes (their rvol floors), the first earnings 8-K landed
+  04:00–09:25 for 1,173, 16:00–20:05 (the previous session's journal) for 1,323 and **20:05–04:00 for 29 (1.1 %)** — all of them 20:00–22:00 (EDGAR
+  closes at 22:00). By year 0–2.4 %; 2025–26 0.3–0.5 %.
+- **The foreign issuers the 8-K misses** (6-K filers release overnight, ~01:00–03:00 ET): RTPR's archive 2026-11-20 … 12-24 has 1,666 earnings-titled
+  releases published 16:00 → 09:25, of which 163 in the blind window; 29 of those are on tickers of our gap universe, and most are false hits
+  (dividends, a trial result, foreign namesakes of US tickers — RTPR's tickers span markets: SAM = Starcore, SUN = Stardust …). The real ones are a
+  handful of ADRs (GOTU, EH, VALN, CMBT, CDLR) — and **none of them was a U0930 / D0930 event the next morning**.
+- → about 1 % of the earnings gaps slip through. Worth fixing only cheaply: at 04:00 back-fill RTPR's list (`/feed/articles`, newest first) from 20:00
+  and run those items through the news pipeline before the 09:25 decision (the 12-24 plan's "backfill source for the overnight session").
