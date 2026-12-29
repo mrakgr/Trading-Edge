@@ -2119,3 +2119,69 @@ reference books × their weights), News (portfolio_trades, \$5k units). Pearson 
   handful of ADRs (GOTU, EH, VALN, CMBT, CDLR) — and **none of them was a U0930 / D0930 event the next morning**.
 - → about 1 % of the earnings gaps slip through. Worth fixing only cheaply: at 04:00 back-fill RTPR's list (`/feed/articles`, newest first) from 20:00
   and run those items through the news pipeline before the 09:25 decision (the 12-24 plan's "backfill source for the overnight session").
+
+## GH-68 — LONG HALTS (≥ 30 min) by liquidity, and whether our books got out first ⚠ UNDERCOUNTED — being rerun (user 2026-12-29: "didn't the ZJYL's last halt open up more than 100%?": the scan's ACTIVE rule missed every CHAINED halt — ZJYL +72 % / +360 %, TCGL +69 % / +100 % — and the news BURST halts, PRPO +288 %; the numbers below are the first version's) (2026-12-29, user: "check if trading stocks with high 60d dollar volume makes these long gap halts less likely … take every halt of 30 minutes or more in the GapFader HV and SpikeFader books")
+
+`scripts/equity/long_halts.py` → `data/equity/long_halts.parquet` (every regular-hours silence ≥ 30 min after ≥ 60 traded seconds in the 600 s
+before, all tickers, 2016-08 … 2026-12; 44,986 events, 5 min) → `scripts/equity/long_halts_report.py` → `data/equity/long_halts.md`. Artifacts
+dropped: early-close days, minutes with ≥ 10 tickers silent at once (feed / exchange events), 2024-06-03 (NYSE's band glitch: BRK.A "$185").
+A HALT = a reopen ≥ ±10 % (or none). Over 12.8M common-stock / ADR ticker-days (open ≥ \$1):
+
+| dv60 | halts per 10,000 days | reopen UP ≥ +30 % per 10,000 | ≥ +100 % |
+|---|---|---|---|
+| < \$0.5M | 0.6 | 0.13 (44) | 0 |
+| \$0.5–2M | 0.2 | 0.05 (9) | 1 — PGHL +413 % |
+| \$2–10M | 0.2 | 0.03 (9) | 0 |
+| \$10–50M | 0.2 | 0.004 (1) | 0 |
+| ≥ \$50M | 0.1 | 0.008 (2) | 0 |
+
+- **A big reopen jump is rare, and rarer with liquidity**: 65 jumps of +30 % or more in 10 years; ≥ +100 % only PGHL (\$0.5–2M dv60, 124k shares
+  a day). Above \$10M dv60, three in 5.2M ticker-days, the largest +53 % (BIIB 2021-06-07, the aducanumab approval). By share volume the same
+  (< 100k shares 0.08 per 10,000 → ≥ 1M 0.02).
+- **Our books rarely meet one** (a long halt after the entry): U0930 2 of 5,867 trades (1 out before it), D0930 1 of 1,867 (MXL 2023-07-26, +24 %),
+  U1000 7 of 23,312 (1 out; the caught +22 % … −87 %), D1000 5 of 16,643 (2 out; +19 … +24 %), SpikeFader 5 of 3,067 (4 out; the 1 caught a −40 %
+  drop — a short's gain). The worst caught reopen against a short: **+24 %**.
+- ⚠ **The halt that never reopens**: LFIN 2018-04-06 (U0930 / U1000; halted 10:01 at \$28.19, no later bar — delisted from the exchange): a short is
+  stuck with no exit. NBRV 2019-08-19 (halted 14:28 → next open +23 %), ACB 2026-08-11 (+1 %).
+
+### GH-68b — the RERUN with chained and burst halts (2026-12-29)
+
+`scripts/equity/long_halts.py` now also counts a silence ≥ 30 min after a BURST (≥ 10 traded seconds in the 60 s before) or CHAINED onto a previous
+halt's reopen (within 600 s, trading densely since) — the first version missed ZJYL's +72 % / +360 %, TCGL's +69 % / +100 % and PRPO's +288 %
+(v1 kept as `long_halts_v1.parquet`). Same report (`data/equity/long_halts.md`):
+
+| dv60 | halts per 10,000 days | reopen UP ≥ +30 % per 10,000 | ≥ +100 % |
+|---|---|---|---|
+| < \$0.5M | 3.6 | 0.29 (95) | 3 |
+| \$0.5–2M | 0.4 | 0.10 (17) | 4 — PGHL +413 %, ZJYL +360 %, ORIS 2024-12-05 +164 % … |
+| \$2–10M | 0.3 | 0.05 (14) | 2 — NERV 2020-03-12 +164 %, TCGL +100 % |
+| \$10–50M | 0.2 | 0.02 (5) | 1 — KTOS 2020-03-16 +102 % (⚠ likely a bad print: \$5.50 against ~\$11 that day) |
+| ≥ \$50M | 0.1 | 0.01 (3) | 1 — **NYCB 2024-03-06 +136 %** (\$94.6M dv60, 10.8M shares: halted \$1.86, reopened \$4.39 on the rescue financing) |
+
+- The +30 % reopen rate falls ~30× from the thinnest band to the most liquid (by share volume 0.20 → 0.02–0.03), but no band is immune (NYCB).
+- **Our books:** U0930 4 long halts after entry (2 out before; the caught: LFIN, never reopened · PSTV −51 %), D0930 1 (MXL +24 %), U1000 10 (3 out; worst
+  +22 %), D1000 5 (2 out; worst +24 %), SpikeFader 8 (4 out; the 4 caught all fell 40–55 %: a short's gains). None of the ≥ +100 % reopens hit a trade;
+  the worst caught against a short is still **+24 %**.
+
+## GH-69 — EVERY halt gap (≥ 4 min) by length and liquidity, on the 30 s grid (2026-12-29, user: "are we not counting the halts of 5m? … group the 1s bars into 30s ones on the grid and just count the gaps")
+
+`scripts/equity/halt_gaps_grid.py` (≥ 8 empty 30 s slots after an active / burst / chained stretch; 1.53M gaps, 23 min) →
+`scripts/equity/halt_gaps_report.py` → `data/equity/halt_gaps.md`. 622,223 gaps that reopened (artifacts out as GH-68b). Per gap length: n · the
+median |reopen jump| · p99 · the share reopening ≥ +30 % · the largest:
+
+| gap | all stocks | ≥ \$10M dv60 |
+|---|---|---|
+| 4–6 min (the 5-min LULD pause) | 276,124 · 0.3 % · 7 % · 0.00 % · +114 % | 14,665 · ≤ 0.6 % · 7–13 % · 0.01–0.13 % |
+| 6–11 (one extension) | 198,856 · 0.3 % · 11 % · 0.01 % · +75 % | 2,795 · 13–17 % p99 · 0.08–0.42 % |
+| 11–16 | 62,695 · 0.4 % · 11 % · 0.00 % · +52 % | 249 · 0 % ≥ +30 % |
+| 16–30 | 52,372 · 0.5 % · 13 % · 0.06 % · +60 % | 202 · up to 1.79 % |
+| 30–60 | 21,923 · 0.5 % · 11 % · 0.35 % · +114 % | 147 · 1.1–1.8 % |
+| 60–120 | 7,360 · 0.3 % · 21 % · 0.48 % · +127 % | 53 · up to 6.45 % |
+| ≥ 120 | 2,893 · 0.2 % · 10 % · 0.31 % · +413 % | 26 · up to 10 % (NYCB +136 %) |
+
+- **The 5-minute pauses are safe almost always**: p99 |jump| 7 %, 0.003 % reopen ≥ +30 % — but not never: FRGI 2020-03-20 +114 % (4.5 min),
+  WAL 2023-05-04 +68 % (\$128M dv60, the regional-bank week), SRPT 2016-09-19 +59 % (the approval), NOK 2021-01-27 +48 % (the meme squeeze).
+- **The risk grows with the halt's length**: ≥ +30 % reopens 0.00–0.06 % of halts under 30 min, 0.3–0.5 % from 30 min on; in the \$0.5–2M band a
+  ≥ 120 min halt's p99 is +377 % (PGHL, ZJYL).
+- **Liquid names halt rarely, but when they do it is news, and the jump is larger**: in the ≥ \$10M bands the share of ≥ +30 % reopens is HIGHER per
+  halt than in the thin bands (5-min pauses 0.01–0.13 % vs 0.00 %; 60–120 min 6 % vs 0.3 %) — per ticker-day they stay the rarest (GH-68b).

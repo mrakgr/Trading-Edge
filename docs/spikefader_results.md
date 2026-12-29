@@ -4409,3 +4409,32 @@ By year, the borrowable part's PF: 2020 2.29 · 2021 2.24 · 2022 1.38 · 2023 2
   - the availability is the ~08:50 snapshot, and the fade enters on a spike later in the day; D's lowest snapshot is only 38 % ≥ \$5k;
   - gross of commissions;
   - the book ends 2026-07-17.
+
+
+## S50 — SpikeFader WITH A STOP: every stop costs edge; a price stop caps the tail, the volatility stop does not (2026-12-29, user: "Given that we want stops for all our shorts systems, maybe we should introduce them to SpikeFader … maybe we could cap the losses if we introduce a volatility stop")
+
+`scripts/equity/spikefader_stops.py` → `data/equity/spikefader_stops.md`. The reference book (3,067 shorts 2020-01 … 2026-07) has NO stop: its one exit is
+the profit-taking cover (vwap < the prior 540-bar low), so a runaway is held until it dips. Added: GapFader HV's volatility stop from the entry (vs, bp)
+or a price stop (ps, % over the entry), the first exit winning; every stop covers with the OMS's capped cover (+20 % doubling every 20 min), the \$5k VWAP.
+
+| exit | stopped | Σ % | PF (weighted) | PF 2020–22 / 2023–26 | worst | CVaR 1 % | the stopped: mean % (their own exit) |
+|---|---|---|---|---|---|---|---|
+| the book | — | 6,217 | **2.33 (2.88)** | 2.12 / 2.61 | −83 % | −38.3 % | — |
+| vs300 / vs350 | 8.2 / 6.1 % | 4,642 / 4,815 | 1.87 / 1.90 | 1.78 … 2.07 | −83 % | −34.4 / −36.3 % | −3.8 / −4.9 (+2.5 / +2.6) |
+| vs500 / vs700 | 2.5 / 1.0 % | 5,528 / 5,717 | 2.10 / 2.14 | 1.91 … 2.41 | −83 / **−144 %** | −40.2 / −45.0 % | −6.2 / −15.2 (+2.7 / +0.4) |
+| ps10 | 19.0 % | 3,372 | 1.50 (1.61) | 1.40 / 1.62 | −27 % | −15.1 % | −10.6 (−5.7) |
+| ps20 | 7.2 % | 4,099 | 1.63 (1.71) | 1.63 / 1.62 | −41 % | −24.6 % | −21.1 (−11.5) |
+| ps30 | 3.3 % | 4,946 | 1.84 (1.99) | 1.79 / 1.89 | −45 % | −34.2 % | −31.5 (−18.8) |
+| ps50 | 1.0 % | 5,514 | 2.03 (2.27) | 1.90 / 2.18 | −76 % | −52.5 % | −52.1 (−30.1) |
+
+- **The volatility stop is the wrong tool here**: SpikeFader's worst losers are STEADY runs (VERU −83 %, PACB −41 %: no volatility spike), so they keep their
+  loss at every threshold, while the stop cuts trades that would have won (+2.5 % on their own exit); vs700 even turns CPOP −49 % into −144 % (a late fire
+  in a faster move, the cover chasing under its cap).
+- **A price stop caps the tail but each one costs ~13–35 % of the PF**: the stopped trades would on average have recovered part of the loss on their own
+  exit (ps30: −31.5 % stopped vs −18.8 % own) — the 9-minute-low cover IS a working exit on most runs. ps30 takes the worst from −83 % to −45 % at
+  PF 2.33 → 1.84; ps50 −76 % (the capped cover lets a +50 % stop fill up to +80 %) at 2.03.
+- At the 3 % short cap, the book's worst trade (−83 %) is −2.5 % of the account; the long-halt tail (GH-68b: SpikeFader's 4 caught halts all reopened
+  lower) is not what its stop would address.
+
+⭐ **User ruling 2026-12-29: no stop for SpikeFader** (*"The LULD bands and 9m exits are their own form of protection during RTH. Outside of RTH, I
+wouldn't use SpikeFader."*). It stays a regular-hours system.
