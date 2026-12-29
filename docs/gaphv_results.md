@@ -1713,6 +1713,8 @@ Script: `scripts/equity/volstop_capcover.py`; output: `data/equity/gaphv/volstop
 - **The one change, TBLT 2020-04-15 (D0930), is an artifact.** Its fire at 09:41:33 came from 250 correction-10 CANCEL records priced 0.57–0.74, with the real tape at 1.27. A second batch followed at 09:42:56. The stop should not have fired, and the capped "cover" at 0.508 is cancel prints too.
 - ⚠ This is the third case of cancel records in the 1 s bars (BIYA 11:00:50, POM). The cap has a failure mode here: a trigger price set by fake low prints puts the cap below the real market. TBLT's cap would not have reached 1.27 for about 45 min.
   - → Drop `correction` ≠ 0 from the bars, both in research and in the OMS feed.
+  - ⭐ **User ruling 2026-12-29: KEEP the correction-coded prints** (*"keeping the correction coded prints shows us what would have actually
+    happened while we were trading live"*): the bars stay as the live feed sees them; TBLT-type false fires are part of the modelled result.
 
 ## GH-51 — U1000's trade selection on the production exits (2026-12-29, user: "the gap up system hasn't been worked on recently … we were using loose gates at the time and could probably do better with stricter trade selection")
 
@@ -2009,3 +2011,82 @@ the last before 15:30 (gross, no stop, no fees), and U0930's production-exit ret
   +0.23 … +0.52 since 2024 (~300–480 days a year). Below the 0.5 bar before fees, borrow and stops; the illiquid names' costs would take more.
 - → the current rules capture the tradable part (the liquid names, through U0930). A separate "post-DawnFader open fade" on the illiquid
   rest is not worth it at these numbers.
+
+## GH-63 — a med60 floor on the DECIDED opening books: no safety bought (2026-12-29, user: "What about using a med60 floor on the new gap open books? … some very strong squeezers that went up %200 in a gap up squeeze. Can you dig up which examples we went over when making the volatility stops?")
+
+`scripts/equity/gaphv_med60_rule.py` → `data/equity/gaphv/med60_rule.md`. GH-7 tested the floor on the OLD loose books (GH-6's exits, no volatility
+stop) and rejected it; here GH-45/46's rule books on the production exits. dv60 = the causal 60-session median dollar volume (the universe floor \$0.5M).
+
+| floor | U0930: trades/yr (2021 …) · PF − 1 by era · Σ kept · worst · CVaR 1 % | D0930: same |
+|---|---|---|
+| \$0.5M (now) | 787 · +1.36 / +0.79 / +0.60 · 100 % · −106 % · −58.8 % | 241 · +1.21 / +0.70 / +1.03 · 100 % · −75 % · −50.1 % |
+| \$1M | 508 · +0.94 / +0.81 / +1.42 · 59 % · −95 % · −57.5 % | 144 · +1.24 / +0.84 / +0.52 · 72 % · −75 % · −57.5 % |
+| \$2M | 309 · +1.00 / +0.79 / +0.96 · 35 % · −74 % · −56.6 % | 91 · +1.34 / +0.73 / +0.97 · 45 % · −70 % · −53.7 % |
+| \$5M | 167 · +0.92 / +0.91 / +0.26 · 19 % · −74 % · −49.6 % | 53 · +0.92 / +0.51 / +0.58 · 19 % · −70 % · −57.0 % |
+| GH-9's cell (vol60 < 200k shares, open ≥ \$10) | 53 · +1.35 / +1.08 / −0.35 · 8 % · −84 % · −70.0 % | 16 · +3.07 / +1.97 / −0.62 · 12 % · −32 % |
+
+- **The tail is already short**: on the production exits the worst U0930 trade is −106 % (KODK 2020-07-29, a +132 % gap) and D0930's −75 %
+  (RDBX 2022-05-11); the 1 % CVaR is −59 % / −50 %, and a \$2M floor moves it only to −57 % / −54 % while dropping 2/3 of the trades and of the
+  profit. The worst trades span \$0.5M … \$202M (FRC 2023-03-16 −63 %; SOPA \$6M, MLGO \$6–7M).
+- **The volatility-stop examples**: PGHL 2024-11-26 (+90 % gap, halted from 09:42, "up almost 1,000 %") is in U0930's universe but NOT its rule
+  (the score) — and its production exit would have been −10 % (the volatility stop at 09:42 before the halt). ZJYL 2023-12-18 (+3.5 % gap, the
+  +400 % after hours) IS in the rule and makes **+56 %** (the plunge into 10:00, the stop at 10:13:36 after the halt reopen); 12-19 +21 %. The
+  after-hours spike is never held (out by 15:30).
+- Why it differs from DawnFader (§49bt, where a \$2M floor took the worst excursion from +2,094 % to +47 %): these books trade the REGULAR session,
+  where LULD bands and halts pace the move and the volatility stop exits within minutes; DawnFader's spikes were premarket prints with no bands.
+- → no floor for the opening books.
+
+## GH-64 — the venue cutoffs, and ENTERING BEFORE THE OPEN instead of the cross (2026-12-29, user: "Yes" to the cutoffs; "one thing we should consider for these HV stocks is entering before the open instead of using the opening auction")
+
+**The cutoffs are already known** (gapfader_results.md's exchange table, from the exchanges' rule pages; GF-45c measured Nasdaq and NYSE American live
+through Lightspeed on 2026-10-20): Nasdaq LOO until **09:29:30** (later = imbalance-only); **NYSE: entry and cancel until the DMM opens the stock**
+("which may occur after 9:30" — the user's 09:30:00 is the earliest, not the cutoff); NYSE American and Arca LOO until **09:29:55** (the freeze).
+The Oms (L3Types.looCutoffOfListing) has Nasdaq 09:29:30 and NYSE American 09:29:55 and **no NYSE entry** (never measured live → no LOO). IBKR's
+"auction price 0" on NYSE American does not matter here: GH-48 prices off the last 1 s VWAP, not the indication. ⚠ Unconfirmed: that IBKR passes a
+LIMIT + OPG sent at 09:29:25 to Nasdaq / NYSE (the live journals hold only market-on-open EXITS through IBKR).
+
+**Entering before the open** — the short at the last 1 s VWAP before 09:29:25 (or 09:25) instead of the official open, the same production exits
+(PF − 1 (n), 2016–20 / 2021 … 09-04 / held out; the mean % in 2021 …):
+
+| book | entry | 2016–20 | 2021 … 09-04 | held out | mean |
+|---|---|---|---|---|---|
+| U0930 | the official open (now) | +1.36 | +0.79 | +0.60 | +3.10 % |
+| U0930 | the last price before 09:29:25 | +1.38 | **+0.88** | +0.49 | +3.44 % |
+| U0930 | the last price before 09:25 | +1.40 | +0.86 | +0.71 | +3.37 % |
+| D0930 | the official open (now) | +1.21 | +0.70 | +1.03 | +2.73 % |
+| D0930 | the last price before 09:29:25 | +1.30 | **+1.00** | +0.84 | +3.71 % |
+| D0930 | the last price before 09:25 | +0.95 | +0.72 | +0.80 | +2.87 % |
+
+- The open prints a median −0.4 % (U0930) / −0.6 % (D0930) under the 09:29:25 price (p5 −5.9 / −7.4 %, p95 +5.4 %): shorting before the cross
+  sells that drop, +0.34 / +0.98 % a trade in 2021 ….
+- ⚠ A LAST PRICE, not a fill: the premarket spread and a maker's fill rate are not modelled (a fill sim on the 1 s tape / quotes is the next step),
+  and the LOO's 4 % limit also filtered losers (GH-48), which a premarket entry would take.
+- ⚠ It is an EXTENDED-HOURS short (TE_SHORT_SCALE_EXT, off): minutes of exposure before 09:30, under the margin marks IBKR applies from 04:00.
+
+⭐ **User rulings 2026-12-29 (GH-64):** no premarket entry (*"the auction will have more liquidity so it's worth waiting another 30s for"*); assume
+NYSE takes an LOO at 09:29:25 through IBKR (*"If we're wrong, we'll find that out pretty soon when the LOO orders get rejected"*) — the HV books
+trade NYSE listings too (the low-volume GapFader skips NYSE because the DMM may delay the open; "these high-volume variants are based on a
+different principle"), pending the venue split (GH-65).
+
+## GH-65 — the opening books BY LISTING VENUE: NYSE has the edge (2026-12-29, user: "Let's see if when broken down by venue whether NYSE listings have an edge")
+
+`scripts/equity/gaphv_by_listing.py` → `data/equity/gaphv/by_listing.md`. The listing from the opening cross's tape (cross_prints, 2016-08 … 2023-05-12:
+tape 1 NYSE / 3 Nasdaq; Tape B was not built) else the 2026-10-17 snapshot; ~90 % of the trades placed. Production exits. PF − 1 (n) · mean:
+
+| venue | U0930: 2016–20 · 2021 … 09-04 · held out | D0930: same |
+|---|---|---|
+| Nasdaq | +1.57 (943) · +0.68 (3,411) · +0.58 (192) | +1.08 (301) · +0.62 (1,057) · +0.92 (101) |
+| **NYSE** | +0.15 (130) · **+1.03 (346)** · +1.45 (2) | **+3.73 (45) · +1.39 (97)** · +4.35 (6) |
+| NYSE American | +8.39 (43) · +2.77 (167) · +1.55 (6) | +16.23 (8) · −0.35 (33) · −1.00 (1) |
+| unknown (delisted, no cross print) | +0.86 (46) · +0.98 (545) | −1.00 (2) · +1.24 (184) |
+| all | +1.36 · +0.79 · +0.60 | +1.21 · +0.70 · +1.03 |
+
+- **NYSE listings carry the edge**, as the user expected: since 2021 ahead of Nasdaq in both books (U0930 +1.03 vs +0.68, D0930 +1.39 vs +0.62).
+  U0930's 2016–20 NYSE is weak (+0.15 on 130 trades). NYSE American: strong on U0930 (+2.77 on 167), mixed on D0930 (small).
+- **The DMM's late open does NOT hurt these books — the late opens are the good ones** (U0930, the cross-print era, 313 NYSE trades: opened within
+  5 s −0.09, 5–60 s late +0.25, 1–5 min +1.24, ≥ 5 min +1.61; D0930 positive throughout, 82 trades). A late open is the DMM balancing a large
+  imbalance — the stock in play — which is this system's setup (the low-volume GapFader's opposite case). Descriptive: the delay is not known at
+  the entry; the LOO simply fills in the delayed cross.
+- → the HV books trade NYSE (and NYSE American) listings. In the Oms: an XNYS entry in the LOO cutoffs (09:29:30 assumed, the user's ruling) — the
+  cutoff map is shared, but GapV4 keeps its own `Listings = XNAS`, so the low-volume book is unaffected.
+- ⚠ The cross-print build stopped at 2023-05-12 (out of memory reading 2023-05-15's trades); Tape B (NYSE American / Arca) was not in it.

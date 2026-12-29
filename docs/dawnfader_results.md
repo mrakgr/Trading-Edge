@@ -6313,3 +6313,35 @@ whole universe's trades all day): the 12-04 capture held 55 % of the bars (a rej
 
 ⇒ **The capture first, REST as the fallback** (user 2026-12-27): `--dawn-evening-build` uses D's last capture when it
 reaches 19:55 ET, otherwise REST (a day the OMS did not run, an early close, a crash).
+
+## §49bt — the busts and the extreme spikes by the 60-session MEDIAN DOLLAR VOLUME: a floor removes them (2026-12-29, user: "I'd like to do an analysis of 60d median dollar volume for the bust days that happened. I think we only looked the 20m EWMA dollar volume. I wonder if we traded only the high dollar volume stocks whether we'd be safer.")
+
+`scripts/news/dawnfader_med60_busts.py` → `data/news/ah_spikers/dawnfader_med60_busts.md`, `dawnfader_med60.parquet`. §49bp's one-position legs
+(9,439 on 5,678 days); med60 = the median of close × volume (raw daily) over the 60 sessions BEFORE the day — known at 04:00.
+
+| med60 | days | legs | PF − 1 | worst leg | busted days | legs MAE ≥ +50 % | ≥ +100 % |
+|---|---|---|---|---|---|---|---|
+| < \$250k | 3,090 | 5,304 | +0.72 | −91 % | 7 | 12 | 4 |
+| \$250k–1M | 1,427 | 2,349 | +0.87 | −42 % | 4 | 8 | 2 |
+| \$1–5M | 689 | 1,058 | +1.10 | −38 % | 1 | 1 | 1 |
+| \$5–20M | 241 | 381 | +1.20 | −23 % | 2 | 0 | 0 |
+| ≥ \$20M | 231 | 347 | +1.64 | −20 % | 6 | 0 | 0 |
+
+- **Every dangerous bust was an ILLIQUID name the 20-minute EWMA called liquid**: ENSC 2026-05-11 (1 s MAE +2,656 %) med60 \$0.14M vs dv20 \$2.56M;
+  BIYA 2026-10-07 (+957 %) \$0.29M vs \$11.9M; POM 2026-11-27 \$0.05M vs \$2.9M. The busted days in liquid names (AMC / GME / SNDL in 2021-01,
+  SOUN, CCIV) had MAEs of +2 … +19 %.
+- **Every real excursion ≥ +100 % had med60 ≤ \$1.05M** (PLYX 2026-02-17 +2,094 % at \$1.05M; GLE +323 % \$0.27M; ZCMD +151 % \$0.19M …).
+- The edge RISES with med60 (PF − 1 +0.72 → +1.64), so the floor costs legs, not quality:
+
+| med60 floor | legs kept | PF − 1 | worst leg | max MAE (raw) | legs MAE ≥ +100 % | by year 2021 … 2026 | legs a year (2025–26) |
+|---|---|---|---|---|---|---|---|
+| none | 9,439 | +0.83 | −91 % | +2,094 % | 7 | +1.63 / +2.01 / +2.10 / +0.74 / +0.75 / +0.65 | 3,144 |
+| \$1M | 1,786 (19 %) | +1.20 | −38 % | +2,094 % (PLYX) | 1 | +1.59 / +1.75 / +1.86 / +1.66 / +0.98 / +0.85 | 536 |
+| **\$2M** | 1,160 (12 %) | **+1.36** | −38 % | **+47 %** | 0 | +1.57 / +1.58 / +2.12 / +1.61 / +1.09 / +1.24 | 318 |
+| \$5M | 728 (8 %) | +1.37 | −23 % | +47 % | 0 | +1.19 / +1.71 / +2.10 / +1.29 / +1.28 / +1.40 | 190 |
+
+- Causal: the 60 sessions end the day BEFORE (no day-D volume; the lookahead protocol's rule 2). The disproportion test does not apply in its
+  usual form — the floor removes 88 % of the legs — and the year table holds in every year.
+- → **a med60 ≥ \$2M floor takes the worst excursion from +2,094 % to +47 %** in this book (since 2020-09), at ~320 legs a year instead of ~3,100.
+  That is the scale at which the 10–25× spikes stop being the account's risk; it bears directly on the 3 % short cap (feedback: the cap was set
+  for the 25× case).
