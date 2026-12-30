@@ -2185,3 +2185,40 @@ median |reopen jump| · p99 · the share reopening ≥ +30 % · the largest:
   ≥ 120 min halt's p99 is +377 % (PGHL, ZJYL).
 - **Liquid names halt rarely, but when they do it is news, and the jump is larger**: in the ≥ \$10M bands the share of ≥ +30 % reopens is HIGHER per
   halt than in the thin bands (5-min pauses 0.01–0.13 % vs 0.00 %; 60–120 min 6 % vs 0.3 %) — per ticker-day they stay the rarest (GH-68b).
+
+## ⭐ GH-70 — EARNINGS-LED gaps in the decided opening shorts: the 8-K is the filter, not the news label (2026-12-30, user: "how positive setups like earnings-led breakouts behave. I think if the stock is gapping up on record earnings we should likely avoid shorting it")
+
+`scripts/equity/gaphv_earn_quality.py` → `data/equity/gaphv/earn_quality.md` (+ `earn_quality.parquet`). GH-45/46's rule books (rvol to 09:25,
+production exits) rebuilt WITH the earnings gaps put back (the U0930 score fit unchanged), every trade tagged by the earnings' timing (the Item
+2.02 8-K), the release's content (the earnings pass's Haiku facts: record revenue claimed, revenue growth, guidance, gross margin; NewsWare /
+Benzinga 2023-09-08 … 2026-11-27), the causal sales breakout (data/v2/quarterly_revenue) and what the live filter (the news label) sees.
+PF − 1 (trades, mean %).
+
+| 2023-09 … 2026-11 | U0930 | D0930 |
+|---|---|---|
+| REAL earnings (an 8-K and an earnings-labelled release in (D−1 16:00, D 09:25]) | **−0.26** (99, −1.56; −0.42 w/o the top 3) | +0.12 (95; −0.08 w/o the top 3) |
+| an earnings LABEL, no 8-K (excluded by a label filter, kept by research) | **+4.51** (53, +7.46; +3.02 w/o the top 3) | +0.16 (34) |
+| an 8-K, no earnings-labelled release in our news files | +1.43 (52) | +6.08 (33) |
+| the decided book (no 8-K) | +0.87 (2,220) | +0.69 (824) |
+
+- **Real earnings gaps are bad shorts** — the stock is re-rated (GH-36's finding, now on the decided rules). Keep them out.
+- **The content does not sharpen it**: among the earnings gaps, record revenue claimed +0.75 (9) and revenue growth ≥ +50 % +1.18 (23) FADED;
+  growth 0 … +50 % −0.43 (13), gross margin up −0.78 (11) did not. Too small and against the hypothesis' direction: no content gate.
+- **The label-only "earnings" are hype**: microcaps' results / preliminary releases and foreign issuers (6-K, no 8-K): MULN, WBUY, XPON, GORO, MLGO,
+  CHOW. For U0930 the best shorts in the book. ⇒ **the live filter must be the Item 2.02 8-K** (as research), NOT the news pipeline's event type.
+- **The session after an 8-K** (U0930, 2021 … 09-04): +0.04 (52) against the book's +0.79; 2–5 sessions after +1.17 (129), 6–20 after +1.12
+  (520) — the day-2 continuation gap does not fade.
+- The sales breakout: Massive's filing dates start in 2025 — buckets of 1 … 26 trades, no conclusion.
+
+**⭐ Decided (user 2026-12-30): both books exclude an Item 2.02 8-K in (D−1 16:00, D 09:25]; U0930 also excludes the session after an
+8-K** (an 8-K accepted in the previous session — after its 16:00 it belongs to D itself). The day-after rule removes ~10 trades a year:
+
+| trades/yr · PF − 1 · mean % | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| U0930, the 8-K today out (GH-46) | 265 · +1.37 · +4.67 | 792 · +0.79 · +3.12 | 680 · +0.61 · +2.47 |
+| **U0930, + the session after an 8-K out** | 263 · +1.37 · +4.67 | 782 · +0.80 · +3.16 | 680 · +0.61 · +2.47 |
+| D0930, the 8-K today out | 82 · +1.28 · +4.01 | 246 · +0.70 · +2.74 | 363 · +0.97 · +3.28 |
+
+Rejected for now: excluding only when the 8-K AND the label agree (keeps the +1.43 / +6.08 rows, but ~85 trades and our news files' coverage).
+⏭ The Oms: the EDGAR poll already reads every new filing — parse the 8-K's ITEM numbers (2.02) per ticker; the 20:00–04:00 filings by a
+backfill from EDGAR at the start (GH-67's blind spot, the 8-K's side).
