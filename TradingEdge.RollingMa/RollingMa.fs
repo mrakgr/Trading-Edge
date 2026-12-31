@@ -593,6 +593,56 @@ type SlotVwapMa(slotBars: int) =
         v <- 0.0
         n <- 0
 
+/// CLOCK-SLOT VOLATILITY — the WALL-CLOCK sibling of SlotVwapMa (which counts present bars). The slots are fixed
+/// `slotSecs` windows on the clock from `fromSec` (slot k = (sec − fromSec) / slotSecs); each slot's VWAP is
+/// Σ(price·size)/Σsize of what was pushed into it; the volatility is the mean |ln(V_k / V_prev)| over CONSECUTIVE TRADED
+/// slots (an empty slot is skipped, not a zero move), in bp. The Snoozers' volat_open30 ([09:30, 10:00)), GapShort30's
+/// volat30 (the same window) and the GapFader HV books' pm_volat ([08:55, 09:25); research gaphv_features.py `slots` /
+/// `volat`) are all this.
+///
+/// Push trades or 1s bars (its second of the day, price or vwap, size). A push outside [fromSec, untilSec), with a
+/// non-positive price or size, or for a slot already closed (a late print stamped into an earlier slot) is ignored.
+/// The reads include the slot still open and change nothing, so they can be asked at any time.
+[<Sealed>]
+type ClockSlotVolat(fromSec: int, untilSec: int, slotSecs: int) =
+    let mutable slot = -1      // the open slot (−1: none yet)
+    let mutable pv = 0.0       // its Σ price·size
+    let mutable v = 0.0        // its Σ size
+    let mutable prev = nan     // the last CLOSED traded slot's VWAP (nan: none)
+    let mutable sum = 0.0      // Σ |ln| over the closed moves
+    let mutable n = 0          // the closed moves
+    let close () =
+        if v > 0.0 then
+            let x = pv / v
+            if prev > 0.0 then
+                sum <- sum + abs (log (x / prev))
+                n <- n + 1
+            prev <- x
+        pv <- 0.0
+        v <- 0.0
+    /// the open slot's move onto the last closed one: (|ln|, 1), or (0, 0) without both
+    let openMove () =
+        if v > 0.0 && prev > 0.0 then struct (abs (log (pv / v / prev)), 1) else struct (0.0, 0)
+    member _.FromSec = fromSec
+    member _.UntilSec = untilSec
+    member _.SlotSecs = slotSecs
+    /// Fold one trade or bar in.
+    member _.Push(sec: int, price: float, size: float) =
+        if sec >= fromSec && sec < untilSec && price > 0.0 && size > 0.0 then
+            let k = (sec - fromSec) / slotSecs
+            if k > slot then
+                close ()
+                slot <- k
+            if k = slot then
+                pv <- pv + price * size
+                v <- v + size
+    /// The moves between consecutive traded slots so far (the open slot's included).
+    member _.Moves = let struct (_, m) = openMove () in n + m
+    /// The mean |ln| of those moves in bp; nan with none.
+    member _.VolatBp =
+        let struct (s, m) = openMove ()
+        if n + m > 0 then 1e4 * (sum + s) / float (n + m) else nan
+
 /// Rolling MEAN over a CALENDAR-day interval (not a fixed bar count), matching
 /// v0's `stock_volume_4w` window: `RANGE BETWEEN INTERVAL <days> DAYS PRECEDING
 /// AND INTERVAL 1 DAY PRECEDING`. Bars are evicted by date, so the number of
