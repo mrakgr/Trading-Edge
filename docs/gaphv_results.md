@@ -1987,6 +1987,7 @@ U0930's rule book: faded +2.05 (214) / +1.32 (775) / +2.28 (34), not faded +1.24
 ⭐ **User ruling 2026-12-29:** *"let's use the 9:25 trend feature which is the distance from premarket vwap. We'll drop the 7:30 EWMA as the
 distance."* → U0930's tilt: **units × 2 when pm trend ≤ −4.4 %** (the 09:25 price under the 04:00–09:25 VWAP; the rule book's 2016–20 bottom third
 was the cut measured on the whole book, −4.41 %), stacking with GH-42's business × 2 (max 2). D0930's rule unchanged. The 07:30 anchor (GH-55 … 61) is not used.
+⭐ **User ruling 2026-12-30:** *"Yes, let's cap them."* — a U0930 gap with both tilts (business news and pm trend ≤ −4.4 %) gets × 2, not × 4.
 
 ## GH-62 — DawnFader's LOSING-LEG days after the open: they fade, U0930 takes the liquid ones, the rest are mostly illiquid (2026-12-29, user: "those trades which have had many legs in the premarket and were losers faded nicely after the open. Do the current rules capture those adequately?")
 
@@ -2222,3 +2223,10 @@ PF − 1 (trades, mean %).
 Rejected for now: excluding only when the 8-K AND the label agree (keeps the +1.43 / +6.08 rows, but ~85 trades and our news files' coverage).
 ⏭ The Oms: the EDGAR poll already reads every new filing — parse the 8-K's ITEM numbers (2.02) per ticker; the 20:00–04:00 filings by a
 backfill from EDGAR at the start (GH-67's blind spot, the 8-K's side).
+
+## GH-71 — the pins for the Oms (2026-12-30, the build's chunk 2)
+
+`scripts/equity/gaphv_open_pins.py` → `models/gapfader/gaphv_open_pins.json`: 200 U0930 events (rv25 ≥ 0.5; half at random, half from
+the score's tails and the +3 % gate's neighbourhood) with their four features and research's score from `gaphv_open_rules.json`, and 200
+D0930 events (rv25 ≥ 0.25; 100 falling, 100 not) with the rule's two parts. The Oms (`TradingEdge.Oms/Engine/GapHv.fs`) matches all 400
+(the score within 1e-9). Its 09:25 book journals every candidate's decision; no order yet.
