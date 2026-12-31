@@ -42,7 +42,7 @@ def rest_bars(t, day, base_ns):
         for r in j.get('results', []):
             c = set(r.get('conditions') or []); p = r['price']; s = float(r.get('decimal_size') or r['size'])
             sip, par = r.get('sip_timestamp', 0), r.get('participant_timestamp', 0)
-            if not (s > 0 and p > 0) or c & MARK: continue
+            if not (s > 0 and p > 0) or c & MARK or r.get('correction') in (10, 12): continue   # no cancel record / corrected copy (2026-12-31)
             if not (c & OC or ((sip == 0 or par == 0 or sip - par <= 50_000_000) and not c & EXCL)): continue
             ts = sip if sip else par
             rows.append(((ts - base_ns) // 10**9, p * s, s))

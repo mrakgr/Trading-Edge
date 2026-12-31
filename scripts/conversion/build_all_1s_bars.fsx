@@ -302,7 +302,9 @@ COPY (
             {Bars.countsSql} AS counts,
             {Bars.shareClassSql} AS cls
         FROM read_parquet('{inEscaped}')
-        WHERE size > 0 AND price > 0
+        -- ⭐ 2026-12-31: never a CANCEL record (correction 10) or a correction's corrected copy (12): the exchange's
+        -- after-the-fact messages, not trades the live socket sends (scripts/conversion/patch_1s_cancels.py)
+        WHERE size > 0 AND price > 0 AND correction NOT IN (10, 12)
     ),
     bucketed AS (
         SELECT ticker, {Bars.bucketExprSql baseNs} AS bucket, price, size, inbar, counts, cls
