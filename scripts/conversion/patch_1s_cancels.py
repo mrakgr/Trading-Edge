@@ -19,12 +19,13 @@ records dropped) — that file is the resume marker, and the input for re-measur
         # WITHOUT the new clause must equal the corpus exactly (the port is exact), and shows what the clause changes
     cd research && python3 scripts/conversion/patch_1s_cancels.py apply > logs/patch_1s_cancels.log 2>&1
 """
-import os, sys, time, glob, datetime as dt
+import os, sys, time, glob, resource, datetime as dt
 from zoneinfo import ZoneInfo
 import duckdb, pandas as pd
 
 CORPUS, TRADES, MAN = 'data/intraday_1s_slim', 'data/bulk/trades', 'data/cancel_patch'
 OPEN_CLOSE, EXCLUDE, MARKERS = '[17, 25, 19, 8]::UTINYINT[]', '[2, 7, 10, 13, 20, 21, 22, 29, 32, 52, 53]::UTINYINT[]', '[15, 16]::UTINYINT[]'
+CHUNK = 300                                                    # tickers per rebuild query
 MAX_DELTA, BUCKET_NS, MAX_BUCKET = 50_000_000, 1_000_000_000, 24 * 3600 - 1
 DROP = 'correction NOT IN (10, 12)'
 ms = lambda col: f'(({col} // 1000000) * 1000000)'            # Bars.tsAtSql Millisecond (the corpus's .precision)
@@ -67,8 +68,14 @@ def bars_sql(src, day, tickers, drop):
     FROM carried WHERE dest IS NOT NULL GROUP BY ticker, dest"""
 
 
+TMP = os.path.abspath('data/cancel_patch_tmp')                 # DuckDB's spill, on the Linux disk (not /mnt/d)
+
 def connect():
-    c = duckdb.connect(); c.execute("SET memory_limit='5GB'; SET threads=6; SET preserve_insertion_order=false")
+    # 2027-01-01, user: "it is definitely lack of RAM": the process ran at ~6.6 GB RSS under a 5 GB limit (DuckDB's parquet read
+    # buffers sit outside it), beside VS Code's ~4 GB. Now 3 GB and 2 threads, spilling the sort to TMP instead of growing.
+    os.makedirs(TMP, exist_ok=True)
+    c = duckdb.connect()
+    c.execute(f"SET memory_limit='3GB'; SET threads=2; SET preserve_insertion_order=false; SET temp_directory='{TMP}'")
     return c
 
 
@@ -102,7 +109,10 @@ def apply_day(c, day):
     src, cor, tmp = f'{TRADES}/{day}.parquet', f'{CORPUS}/{day}.parquet', f'{CORPUS}/{day}.parquet.tmp'
     A = affected(c, src); tk = A.ticker.tolist()
     if tk:
-        c.execute(f"CREATE OR REPLACE TEMP TABLE new AS {bars_sql(src, day, tk, True)}")
+        # in ticker batches (2026-12-31's crash: 2022-06-21 rebuilt ~2.5k tickers in one query and the read ran out of memory)
+        for j in range(0, len(tk), CHUNK):
+            q = bars_sql(src, day, tk[j:j + CHUNK], True)
+            c.execute(f"CREATE OR REPLACE TEMP TABLE new AS {q}" if j == 0 else f"INSERT INTO new {q}")
         c.execute(f"CREATE OR REPLACE TEMP TABLE old AS SELECT * FROM read_parquet('{cor}') WHERE ticker IN (SELECT unnest(?))", [tk])
         S = c.execute("""SELECT t.ticker, coalesce(o.bars, 0) bars_old, coalesce(n.bars, 0) bars_new, o.vmax vmax_old, n.vmax vmax_new,
                                 o.vol vol_old, n.vol vol_new
@@ -119,6 +129,7 @@ def apply_day(c, day):
         os.replace(tmp, cor)
     else:
         S = pd.DataFrame(columns=['ticker', 'bars_old', 'bars_new', 'vmax_old', 'vmax_new', 'vol_old', 'vol_new', 'n10', 'n12'])
+    c.execute("DROP TABLE IF EXISTS new; DROP TABLE IF EXISTS old")          # free the day's tables before the next day
     S.insert(0, 'day', day); S.to_parquet(f'{MAN}/{day}.parquet', index=False)   # written last: the resume marker
     return len(tk), int(S.bars_old.sum() - S.bars_new.sum()) if len(S) else 0
 
@@ -133,9 +144,18 @@ def apply():
     print(f'{len(days)} corpus days, {len(done)} done, {len(todo)} to do, {len(miss)} without a trades file {miss[:5]}', flush=True)
     c = connect(); t0 = time.time()
     for i, d in enumerate(todo, 1):
-        t = time.time(); n, dropped = apply_day(c, d)
+        t = time.time()
+        c.close(); c = connect()           # a fresh connection each day: DuckDB otherwise keeps the day's memory (RSS 1.8 → 4.6 GB by 2023-12)
+        for attempt in range(1, 6):        # a read from /mnt/d can fail with ENOMEM through WSL's 9p bridge, RAM free (2023-08-09, 2022-06-21)
+            try:
+                n, dropped = apply_day(c, d); break
+            except duckdb.IOException as ex:
+                print(f'  {d}: read failed ({ex}); retry {attempt} of 5 in 30 s with a fresh connection', flush=True)
+                if attempt == 5: raise
+                c.close(); time.sleep(30); c = connect()
         el = time.time() - t0
-        print(f'[{i}/{len(todo)}] {d}: {n} tickers, {dropped:+,} bars dropped, {time.time() - t:.1f}s; ETA {el / i * (len(todo) - i) / 60:.0f} min', flush=True)
+        rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e6
+        print(f'[{i}/{len(todo)}] {d}: {n} tickers, {dropped:+,} bars dropped, {time.time() - t:.1f}s; peak RSS {rss:.1f} GB; ETA {el / i * (len(todo) - i) / 60:.0f} min', flush=True)
     if not [d for d in days if not os.path.exists(f'{MAN}/{d}.parquet') and os.path.exists(f'{TRADES}/{d}.parquet')]:
         with open(f'{CORPUS}/.filter', 'a') as f: f.write('CANCELS_DROPPED correction 10,12\n')
         print('all days patched: .filter stamped CANCELS_DROPPED')

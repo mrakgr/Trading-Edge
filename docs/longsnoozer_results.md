@@ -1976,3 +1976,63 @@ exception: 2.68 vs 2.82), PF higher in 8; the average size is 1.25-1.50× (≈ 1
 **⏸ PARKED (user 2026-12-12).** The move size was implemented in the Oms (applied downward under the 2-unit cap) and then
 REVERTED: the intent is that a sizing feature raises pf1, and under L2's global ClipHi = 2 the top cells (long A++ / A+, short
 S / A) are already capped, so it cannot. Revisit once all systems are in production and the global cap goes to 4 units.
+
+## §S57 — ULTRA-VOLATILE names and +50 % days: LongSnoozer holds up (2027-01-01)
+
+User (after the Snoozer bought JEM on 2026-12-31's close, a Malaysian small cap that ran \$1.85 → \$31.94 → \$0.42 in December
+and then reverse-split): *"JEM is a very scary stock to be long overnight … it could potentially drop 90% overnight. Could you do
+some research on whether LongSnoozer trades on ultra volatile stocks have had a positive return historically?"* and *"Let's
+also check how the system performs on stocks up more than 50% on the day."*
+
+The reference book's long side (`data/flushfader_gate_review/snoozer_reference_book.parquet`: 953 trades 2016-08 → 2026-08,
+the 15:59 limit proxy → the next open, gross) joined to `data/v2/daily_adjusted.parquet`. Script
+`scripts/equity/longsnoozer_ultravol2.py` → `data/snoozer_volat/ultravol2.md`. Volatility in DAILY units, causal:
+
+- **sd_log** — the sd of 20 daily log total returns: the 19 ending D−1 (`add_tr`) plus D's return to the 15:59 price (p1559 is
+  raw: p1559 / D's raw close has median 0.998, p1–p99 0.95–1.04).
+- **yz** — Yang-Zhang over the 20 complete sessions ending D−1: σ² = σo² + k σc² + (1 − k) σrs², the overnight log gaps, the
+  open-to-close log returns and the mean Rogers-Satchell term, k = 0.34 / (1.34 + 21/19).
+- **Eras:** a reused ticker's old history is cut at a > 45-day gap in the daily bars (the old SNOW, Intrawest, stopped in 2017).
+
+⚠ **A first pass was wrong** (`longsnoozer_ultravol.py`, kept for the record): the sd of SIMPLE returns, a window ending at D's
+official close (after the 15:59 decision) and a by-ticker join. It showed the edge fading to a coin flip above 60–100 % daily
+vol (13–14 trades, PF 1.03–1.05, median −1.4 %). That tail was the measure: one +600 % day dominates the sd of simple returns
+(JEM: 1.58 simple vs 0.87 log). With log returns or Yang-Zhang the most volatile names are as good as the rest or better.
+
+| measure | group | trades | mean | median | PF | win | worst |
+|---|---|---|---|---|---|---|---|
+| sd_log | < 8 % | 154 | +1.6 % | +1.3 % | 2.03 | 65 % | −28 % |
+| | 8–20 % | 532 | +3.6 % | +2.1 % | 2.49 | 62 % | −44 % |
+| | 20–30 % | 134 | +7.1 % | +3.8 % | 3.80 | 64 % | −36 % |
+| | 30–45 % | 59 | +9.2 % | +0.7 % | 3.42 | 56 % | −22 % |
+| | ≥ 45 % | 20 | +6.1 % | +2.5 % | 2.69 | 70 % | −21 % |
+| yz | 20–30 % | 111 | +5.5 % | +3.1 % | 2.84 | 66 % | −31 % |
+| | 30–45 % | 43 | +4.5 % | +2.9 % | 2.39 | 63 % | −21 % |
+| | ≥ 45 % | 6 | +30.1 % | +12.6 % | 14.5 | 67 % | −10 % |
+
+(The < 8 % and 8–20 % rows pool the report's finer buckets.) The top decile by Yang-Zhang (≥ 26 %, 90 trades) is positive in
+every era: 2016–20 PF 3.70, 2021–23 2.41, 2024–26 2.93, worst −22 %. The losing tail does not grow with volatility: the book's
+worst trade (PACW 2023-05-03, −44 %, the regional-bank crisis) was a calm name.
+
+**By the day's move** (the 15:59 price vs D−1's close; LongSnoozer itself enters on a last-hour DROP, 15:59 vs 15:00 < −6 %):
+
+| day's move | trades | mean | median | PF | win | worst | lose > 20 % |
+|---|---|---|---|---|---|---|---|
+| below −30 % | 123 | +5.98 | +2.69 | 3.58 | 67 % | −24.3 | 1.6 % |
+| −30 … −10 % | 238 | +2.74 | +2.54 | 2.65 | 69 % | −31.3 | 1.7 % |
+| −10 … 0 % | 136 | +1.70 | +1.96 | 2.10 | 65 % | −44.0 | 0.7 % |
+| 0 … +20 % | 200 | +4.74 | +1.37 | 3.76 | 62 % | −29.8 | 1.0 % |
+| +20 … +50 % | 148 | +2.75 | +1.40 | 1.76 | 56 % | −40.2 | 4.1 % |
+| +50 … +100 % | 72 | +6.17 | +0.54 | 2.39 | 51 % | −20.7 | 2.8 % |
+| ≥ +100 % | 28 | +19.29 | +12.04 | 5.08 | 61 % | −36.0 | 3.6 % |
+
+Up ≥ +50 % on the day (100 trades): 2016–20 PF 6.37 (21), 2021–23 3.44 (39), 2024–26 2.12 (40), worst −36 % (SMTK 2026-06-08,
+B++). By cell: **A+ PF 4.12, mean +12.4 %, median +8.3 % (55)**, A++ 15.5 (8), **B++ 1.59 with a median of −1.95 % (37)** —
+the big-day runners pay in the full-size cells and barely in B++ (0.35 units).
+
+**JEM** (the 20 sessions to 12-23, the daily table's last day): sd_log 0.87, yz 0.45. By Yang-Zhang it sits in the book's top
+group (6 trades, all fine); by sd_log it is past all but 5 trades in ten years (≥ 60 %: 5 trades, PF 2.1).
+
+**Verdict:** no volatility gate is supported — the volatile names and the +50 % days are among the book's best. The only
+candidate left is a NO-PRECEDENT guard (sd_log ≥ 60 % → no entry: 5 trades in ten years removed), a risk choice for names
+the book has barely seen, not an edge. ⏸ The user's call.

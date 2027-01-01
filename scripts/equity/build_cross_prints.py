@@ -27,7 +27,10 @@ def day(d):
       SELECT ticker, exchange, tape, price, size, sip_timestamp AS ts,
              list_contains(conditions, 16::UTINYINT) AS c16, list_contains(conditions, 17::UTINYINT) AS c17,
              list_contains(conditions, 15::UTINYINT) AS c15, list_contains(conditions, 19::UTINYINT) AS c19
-      FROM read_parquet('{SRC}/{d}.parquet') WHERE list_has_any(conditions, [15, 16, 17, 19]::UTINYINT[])),
+      FROM read_parquet('{SRC}/{d}.parquet') WHERE list_has_any(conditions, [15, 16, 17, 19]::UTINYINT[])
+        -- 2027-01-01: never a cancel record (correction 10) or a corrected copy (12), as the 1 s corpus; on 30 sample days (the bust
+        -- days among them) the output is identical either way — the official prints come first — so the days built before stand
+        AND correction NOT IN (10, 12)),
     tp AS (SELECT ticker, mode(tape) AS tape FROM m GROUP BY ticker),
     b16 AS (SELECT ticker, list(DISTINCT exchange) AS ex FROM m WHERE c16 GROUP BY ticker),
     lx AS (SELECT tp.ticker, tp.tape,

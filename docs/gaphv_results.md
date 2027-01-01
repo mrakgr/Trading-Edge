@@ -1991,6 +1991,13 @@ was the cut measured on the whole book, −4.41 %), stacking with GH-42's busine
 
 ## GH-62 — DawnFader's LOSING-LEG days after the open: they fade, U0930 takes the liquid ones, the rest are mostly illiquid (2026-12-29, user: "those trades which have had many legs in the premarket and were losers faded nicely after the open. Do the current rules capture those adequately?")
 
+> 🛑 **LOOKAHEAD (found 2027-01-01, GH-76c): the "losing legs" label below is NOT known at the open.** 46 % of DawnFader's legs are still
+> open at 09:25 (held to the 15:00 / first-up-halt time exit), so "0 losing legs" partly SELECTS the days that did not rally after the open —
+> the very return this table measures. It drops 356 days that were winning at 09:25 and lost after it. With a causal label (a leg stopped
+> before 09:25 = lost; else won if every open leg is in profit at the 09:25 price): **won by 09:25** 2,728 days, open → 15:30 short PF − 1
+> **+0.13** (+0.8 %; pm \$ ≥ \$10M and open ≥ \$1: +0.22, +1.8 %); **lost by 09:25** 2,950 days **+0.64** (+4.6 %; liquid +0.76, +5.4 %).
+> The squeezed days fade after the open, the early winners barely do. "The cleanest fade after the open is the days DawnFader WON" is void.
+
 `scripts/equity/gaphv_dawn_legs.py` → `data/equity/gaphv/dawn_legs.md`, `dawn_legs.parquet`. DawnFader's one-position book (§49bp, 04:00–07:00 legs with
 the capped stop; 5,678 ticker-days 2020-09 … 2026-12, 9,439 legs), per day the losing legs; after the open the short from the first 09:30 1 s VWAP to
 the last before 15:30 (gross, no stop, no fees), and U0930's production-exit return where the day is in its rule book:
@@ -2230,3 +2237,1398 @@ backfill from EDGAR at the start (GH-67's blind spot, the 8-K's side).
 the score's tails and the +3 % gate's neighbourhood) with their four features and research's score from `gaphv_open_rules.json`, and 200
 D0930 events (rv25 ≥ 0.25; 100 falling, 100 not) with the rule's two parts. The Oms (`TradingEdge.Oms/Engine/GapHv.fs`) matches all 400
 (the score within 1e-9). Its 09:25 book journals every candidate's decision; no order yet.
+
+## GH-72 — OVERFIT CHECKS on the opening shorts: D0930's cutoffs are robust, its "one of three" is partly a pick on 2021+ (2027-01-01, user: "I am a bit suspicious about D0930 in particular and I am wondering if we could do some overfit checks?")
+
+`scripts/equity/gaphv_overfit.py` → `data/equity/gaphv/overfit.md`. The rules as decided (GH-46 reproduced: D0930 82 · +1.28 / 246 · +0.70 /
+363 · +0.97; U0930 265 · +1.37 / 792 · +0.79 / 680 · +0.61; trades/yr · PF − 1, 2016–20 / 2021 … 09-04 / held out). ⚠ 2021 … 09-04 is where
+D0930's features and its "any one of three" were CHOSEN (GH-44, the post-2021 tables): only 09-05 … 12-23 is untouched (≈ 110 trades).
+The derived tables (exits, features, pm_marks) are still the pre-fix 1 s bars' (the cancel records in): rebuild the chain to register it.
+
+1. **The decision at 09:25** (the Oms's gap price, not the official open): 94 of 1,867 D0930 trades drop, PF − 1 unchanged (+0.71 on
+   2021 … 09-04); U0930 the same (+0.79). The names the Oms ADDS (past ±2 % at 09:25, not at the open) are outside the census (open gaps ≥ 2 %
+   only) — unmeasured; a census from 1 % would settle it.
+2. **One cutoff at a time** — every D0930 cutoff sits on a plateau: moved 30–50 % either way, 2021 … 09-04 PF − 1 stays +0.57 … +0.81.
+   **The pm volat floor (10.9 bp) is inert** (0 … 18 bp: the same trades and PF — the other conditions imply it). Each "one of" condition
+   can be switched off alone without loss (pm volat > 57 off +0.67, rv25 > 1.28 off +0.77, trend ≤ −5.8 % off +0.73): the union drops the
+   falling names low on all three, no single condition carries it. U0930's gate is a smooth gradient (none +0.59 … +3 % +0.79 … +6 % +0.96),
+   no spike at +3 %.
+3. **Walk-forward** (the recipe — D0930's quantiles, U0930's OLS — re-derived each year on everything before it, traded in that year):
+   2021 … 12-23 D0930 **221 · +0.73** against the decided cutoffs' 252 · +0.72; U0930 **604 · +0.84** against 786 · +0.78. The recipe, not
+   the numbers, carries it. The cutoffs drift with the premarket's volatility (D0930 trend −2.65 % → −3.22 %, volat floor 10.9 → 15 bp,
+   rv25 top third 1.31 → 1.68 by 2026); U0930's pm volat coefficient falls 1.46 → 0.66, pm rate's rises 0.73 → 1.02.
+4. **Controls** — D0930: all 2,288 "any one of three" rules over the falling book (13 premarket features × top / bottom third): the chosen
+   ranks 99th on 2016–20 and **60th on 2021+**, but the eras' rankings barely agree (Spearman **+0.25**) and **the top 20 on 2016–20 earn the
+   median rule's +0.52 on 2021+** (the falling book +0.51): a pick on 2016–20 alone buys nothing. Random 66 % subsets of the falling book:
+   p99 +0.66 (the chosen +0.71). **Held out**: falling book +0.71 (148 trades), the chosen **+0.93**, every rule's median +0.67, the top 20
+   on 2016–20 +0.74, the top 20 on 2021+ +0.82. U0930: random 57 % subsets of the 2021+ pool p99 +0.70 (the score +0.78).
+5. **D0930 step by step**, 2021 … 12-23, day-clustered bootstrap (5 … 95 %): the pool +0.33 (+0.24 … +0.43) → + pm volat floor +0.34
+   (gain −0.00 … +0.02) → **+ falling +0.51** (gain +0.05 … +0.31; P ≤ 0 0.7 %) → + one of three +0.72 (gain +0.10 … +0.33; on the era it
+   was chosen on). Year by year the one-of-three beats the falling book in 8 of 11 years (2021 +0.89 vs +0.30, 2023 +0.27 vs +0.43).
+
+→ **D0930 is not a knife-edge fit**: the cutoffs are plateaus, the yearly-refit recipe matches them, and FALLING is the robust core. The
+"one of three" is real but smaller than its +0.70: the family of such rules is worth about the falling book on 2021+, and ours was picked
+with 2021+ in view; the untouched months (+0.93 vs +0.71) support it on thin data. A fair forward PF − 1 ≈ **0.55–0.65** (the units are
+0.70). **U0930 passes** every check. ⚠ Don't chase the top 2021+ rules (all hold "the deepest third of the gap"): the same selection error.
+
+<details>
+<summary>The run report — `data/equity/gaphv/overfit.md` — click to expand</summary>
+
+**`data/equity/gaphv/overfit.md`**
+
+**GH-72 Overfit checks on the opening shorts (D0930, U0930)**
+
+trades/yr · PF − 1, production exits, gross; earnings gaps out. 2021 … 09-04 is where the features and the combination were chosen;
+only "held out" (09-05 … 12-23) is untouched.
+
+**0 The rules as decided (GH-46's reproduction)**
+
+| rule | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| D0930 pool (gap ≤ −2 %, rv25 ≥ 0.25) | 618 · +0.34 | 1341 · +0.33 | 1573 · +0.44 |
+| **D0930 as decided** | 82 · +1.28 | 246 · +0.70 | 363 · +0.97 |
+| U0930 pool (rv25 ≥ 0.5) | 620 · +1.03 | 1379 · +0.59 | 1223 · +0.55 |
+| **U0930 score ≥ +3 %** | 265 · +1.37 | 792 · +0.79 | 680 · +0.61 |
+
+**1 The decision at 09:25 (the Oms's gap price)**
+
+| rule | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| D0930, the gap at the open (research) | 82 · +1.28 | 246 · +0.70 | 363 · +0.97 |
+| D0930, the gap at 09:25 (the Oms; within the census) | 80 · +1.32 | 232 · +0.71 | 347 · +0.93 |
+| the trades the 09:25 gap DROPS (open ≤ −2 %, 09:25 > −2 %) | 2 · +0.15 | 14 · +0.53 | 17 · +2.67 |
+| U0930 +3 %, the gap at the open | 265 · +1.37 | 792 · +0.79 | 680 · +0.61 |
+| U0930 +3 %, the gap at 09:25 and p0925 ≥ \$1 | 260 · +1.34 | 766 · +0.79 | 653 · +0.64 |
+| the trades the 09:25 gap drops | 5 · +6.90 | 26 · +0.72 | 27 · -0.06 |
+
+94 of 1,867 D0930 trades drop. The names the Oms ADDS (past the cutoff at 09:25 but not at the open) are outside the census.
+
+**2 One cutoff at a time (the others as decided; ⭐ = decided)**
+
+**gap_max** — the gap at most
+
+| value | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| -2.00% ⭐ | 82 · +1.28 | 246 · +0.70 | 363 · +0.97 |
+| -3.00% | 80 · +1.30 | 229 · +0.70 | 320 · +1.16 |
+| -4.00% | 77 · +1.22 | 212 · +0.69 | 300 · +0.97 |
+| -5.00% | 75 · +1.19 | 201 · +0.73 | 277 · +1.30 |
+| -7.00% | 68 · +1.00 | 175 · +0.75 | 253 · +1.54 |
+
+**rv_floor** — rv25 at least
+
+| value | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| 0.1 | 108 · +1.44 | 319 · +0.62 | 450 · +0.78 |
+| 0.15 | 95 · +1.48 | 287 · +0.63 | 410 · +0.78 |
+| 0.25 ⭐ | 82 · +1.28 | 246 · +0.70 | 363 · +0.97 |
+| 0.35 | 72 · +1.40 | 222 · +0.69 | 343 · +1.01 |
+| 0.5 | 63 · +1.49 | 199 · +0.68 | 293 · +0.76 |
+| 0.75 | 54 · +1.31 | 172 · +0.70 | 280 · +0.63 |
+| 1 | 48 · +1.29 | 154 · +0.65 | 240 · +0.71 |
+
+**trend_max** — FALLING: pm trend at most
+
+| value | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| -1.00% | 115 · +0.99 | 337 · +0.57 | 477 · +0.79 |
+| -1.50% | 100 · +1.07 | 305 · +0.63 | 447 · +1.09 |
+| -2.00% | 92 · +1.17 | 275 · +0.62 | 403 · +1.02 |
+| -2.56% ⭐ | 82 · +1.28 | 246 · +0.70 | 363 · +0.97 |
+| -3.00% | 75 · +1.29 | 225 · +0.74 | 337 · +0.92 |
+| -3.50% | 67 · +1.21 | 205 · +0.81 | 307 · +0.81 |
+| -4.00% | 61 · +1.25 | 185 · +0.72 | 283 · +0.70 |
+| -5.00% | 51 · +1.43 | 156 · +0.80 | 223 · +0.44 |
+
+**volat_min** — pm volat at least (bp)
+
+| value | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| 0 | 82 · +1.28 | 247 · +0.70 | 363 · +0.97 |
+| 5 | 82 · +1.28 | 247 · +0.70 | 363 · +0.97 |
+| 8 | 82 · +1.28 | 246 · +0.70 | 363 · +0.97 |
+| 10.9 ⭐ | 82 · +1.28 | 246 · +0.70 | 363 · +0.97 |
+| 14 | 82 · +1.26 | 244 · +0.70 | 363 · +0.97 |
+| 18 | 81 · +1.30 | 241 · +0.70 | 363 · +0.97 |
+| 25 | 78 · +1.34 | 222 · +0.74 | 340 · +0.90 |
+
+**volat_hi** — one of: pm volat above (bp; ∞ = that condition off)
+
+| value | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| 35 | 101 · +1.09 | 297 · +0.63 | 437 · +1.05 |
+| 45 | 90 · +1.23 | 268 · +0.67 | 407 · +1.01 |
+| 57 ⭐ | 82 · +1.28 | 246 · +0.70 | 363 · +0.97 |
+| 70 | 78 · +1.30 | 232 · +0.68 | 347 · +0.90 |
+| 85 | 73 · +1.21 | 221 · +0.67 | 340 · +0.86 |
+| 100 | 71 · +1.24 | 216 · +0.67 | 330 · +0.79 |
+| inf | 67 · +1.15 | 204 · +0.67 | 310 · +0.64 |
+
+**rv_hi** — one of: rv25 above
+
+| value | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| 0.8 | 92 · +1.12 | 271 · +0.61 | 403 · +0.75 |
+| 1 | 86 · +1.21 | 257 · +0.67 | 387 · +0.79 |
+| 1.28232 ⭐ | 82 · +1.28 | 246 · +0.70 | 363 · +0.97 |
+| 1.6 | 78 · +1.23 | 236 · +0.68 | 340 · +1.03 |
+| 2 | 76 · +1.19 | 226 · +0.70 | 337 · +1.07 |
+| 3 | 70 · +1.10 | 211 · +0.69 | 333 · +1.03 |
+| inf | 63 · +1.25 | 190 · +0.77 | 303 · +0.84 |
+
+**trend_lo** — one of: pm trend at most (−∞ = off)
+
+| value | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| -4.00% | 100 · +1.12 | 292 · +0.57 | 400 · +0.98 |
+| -5.00% | 87 · +1.26 | 261 · +0.66 | 377 · +0.93 |
+| -5.80% ⭐ | 82 · +1.28 | 246 · +0.70 | 363 · +0.97 |
+| -7.00% | 79 · +1.29 | 232 · +0.70 | 343 · +0.87 |
+| -8.00% | 77 · +1.35 | 225 · +0.74 | 333 · +0.76 |
+| -10.00% | 75 · +1.30 | 219 · +0.70 | 323 · +0.83 |
+| -inf | 73 · +1.31 | 214 · +0.73 | 310 · +0.96 |
+
+**U0930's gate** (score ≥ g %)
+
+| gate | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| none | 620 · +1.03 | 1379 · +0.59 | 1223 · +0.55 |
+| +0 % | 569 · +1.04 | 1311 · +0.60 | 1150 · +0.56 |
+| +1 % | 499 · +1.13 | 1229 · +0.62 | 1037 · +0.57 |
+| +2 % | 394 · +1.25 | 1048 · +0.69 | 900 · +0.56 |
+| +2.5 % | 333 · +1.35 | 930 · +0.73 | 777 · +0.55 |
+| +3 % ⭐ | 265 · +1.37 | 792 · +0.79 | 680 · +0.61 |
+| +3.5 % | 210 · +1.34 | 662 · +0.83 | 603 · +0.56 |
+| +4 % | 157 · +1.30 | 549 · +0.83 | 533 · +0.68 |
+| +5 % | 85 · +1.38 | 370 · +0.85 | 407 · +0.99 |
+| +6 % | 40 · +1.21 | 242 · +0.96 | 280 · +0.83 |
+
+**3 Walk-forward: the recipe re-run on everything before year Y, traded in Y**
+
+D0930 (the cutoffs fitted each year; "decided" = the fixed 2016–20 cutoffs; trades · PF − 1 in Y):
+
+| Y | trend_max | volat_min | volat_hi | rv_hi | trend_lo | walk-forward | decided | the falling book (walk-fwd) | the pool |
+|---|---|---|---|---|---|---|---|---|---|
+| 2017 | -1.34% | 7.0 | 53 | 1.39 | -5.06% | 75 · +0.68 | 54 · +0.87 | 127 · +0.61 | 485 · +0.11 |
+| 2018 | -1.80% | 7.5 | 56 | 1.44 | -5.57% | 67 · +1.03 | 63 · +0.98 | 116 · +1.01 | 467 · +0.31 |
+| 2019 | -2.14% | 8.2 | 54 | 1.42 | -5.62% | 77 · +1.29 | 67 · +1.45 | 113 · +1.31 | 490 · +0.57 |
+| 2020 | -2.28% | 8.5 | 58 | 1.46 | -5.76% | 158 · +1.56 | 159 · +1.59 | 306 · +0.98 | 1099 · +0.42 |
+| 2021 | -2.65% | 10.9 | 58 | 1.31 | -5.94% | 258 · +0.85 | 270 · +0.89 | 480 · +0.29 | 2117 · +0.32 |
+| 2022 | -2.83% | 13.0 | 53 | 1.32 | -5.78% | 177 · +0.57 | 182 · +0.53 | 243 · +0.40 | 956 · +0.21 |
+| 2023 | -2.96% | 13.7 | 54 | 1.43 | -6.05% | 149 · +0.29 | 158 · +0.27 | 200 · +0.38 | 815 · +0.35 |
+| 2024 | -3.01% | 14.0 | 55 | 1.56 | -6.27% | 168 · +1.48 | 195 · +1.02 | 243 · +0.84 | 1100 · +0.25 |
+| 2025 | -3.07% | 14.1 | 57 | 1.56 | -6.43% | 287 · +0.77 | 339 · +0.87 | 394 · +0.75 | 1549 · +0.44 |
+| 2026 | -3.22% | 15.0 | 61 | 1.68 | -6.88% | 280 · +0.69 | 360 · +0.70 | 421 · +0.57 | 1552 · +0.38 |
+
+2021 … 12-23 walk-forward: 221 · +0.73 (trades/yr · PF − 1); the decided cutoffs: 252 · +0.72
+
+The recipe on 2016–20 itself gives: trend_max -0.02654, volat_min 10.88, volat_hi 57.95, rv_hi 1.307, trend_lo -0.0594 (decided: 57, 1.28, −5.8 %, −2.56 %, 10.9)
+
+U0930 (the OLS refit each year, gate +3 %):
+
+| Y | b_rv | b_volat | b_rate | b_pos | walk-forward | decided | the pool |
+|---|---|---|---|---|---|---|---|
+| 2017 | -1.24 | +1.14 | -1.20 | -0.76 | 181 · +1.11 | 115 · +1.57 | 428 · +1.01 |
+| 2018 | -0.03 | +1.73 | +0.47 | -0.69 | 201 · +1.55 | 105 · +1.71 | 383 · +1.10 |
+| 2019 | +0.26 | +1.52 | +0.42 | -1.04 | 219 · +1.49 | 166 · +1.62 | 406 · +0.88 |
+| 2020 | +0.50 | +1.46 | +0.73 | -1.00 | 929 · +1.22 | 744 · +1.27 | 1394 · +1.05 |
+| 2021 | +0.86 | +1.26 | +0.79 | -0.67 | 1471 · +0.90 | 1471 · +0.90 | 2518 · +0.78 |
+| 2022 | +0.64 | +0.89 | +0.99 | -0.52 | 406 · +0.42 | 509 · +0.39 | 887 · +0.36 |
+| 2023 | +0.47 | +0.78 | +1.00 | -0.53 | 237 · +0.50 | 375 · +0.53 | 701 · +0.33 |
+| 2024 | +0.39 | +0.72 | +1.02 | -0.63 | 388 · +1.02 | 587 · +0.74 | 1053 · +0.40 |
+| 2025 | +0.49 | +0.66 | +1.04 | -0.67 | 599 · +1.12 | 952 · +1.02 | 1661 · +0.77 |
+| 2026 | +0.57 | +0.66 | +1.02 | -0.59 | 511 · +0.83 | 806 · +0.76 | 1380 · +0.55 |
+
+2021 … 12-23 walk-forward: 604 · +0.84; the decided model: 786 · +0.78
+
+**4 Controls**
+
+D0930: 2,288 "any one of three" rules over the falling book (13 premarket features × top / bottom third, 2016–20 cuts).
+
+The chosen (pm volat top · rv25 top · pm trend bottom): keeps 66%, PF − 1 2016–20 +1.29, 2021+ +0.71
+— rank 99 of 2,288 on 2016–20, 60 on 2021+.
+Spearman of the rules' 2016–20 vs 2021+ PF − 1: +0.25. The top 20 on 2016–20 earn a median +0.52 on 2021+ (all rules: median +0.52; p90 +0.64; the falling book itself +0.51).
+
+The top 10 on 2021+:
+
+| rule | kept | 2016–20 | 2021+ |
+|---|---|---|---|
+| pm_inten top · pm_tsize top · negap top | 41% | +1.02 | +0.84 |
+| pm_volat top · pm_inten top · negap top | 52% | +0.97 | +0.84 |
+| pm_volat top · pm_tsize top · negap top | 51% | +1.01 | +0.84 |
+| pm_nb bottom · pm_inten top · negap top | 49% | +0.96 | +0.83 |
+| pm_volat top · pm_nb bottom · negap top | 55% | +1.01 | +0.82 |
+| pm_inten top · pm_retail bottom · negap top | 42% | +1.02 | +0.80 |
+| pm_volat top · rv25 top · negap top | 63% | +1.13 | +0.79 |
+| pm_volat top · pm_retail bottom · negap top | 52% | +1.11 | +0.79 |
+| pm_volat top · ldv bottom · negap top | 63% | +1.14 | +0.79 |
+| pm_volat top · pm_pos bottom · pm_nb bottom | 58% | +1.06 | +0.78 |
+
+The top 10 on 2016–20, and what they did after:
+
+| rule | kept | 2016–20 | 2021+ |
+|---|---|---|---|
+| pm_pos top · pm_tsize bottom · negap bottom | 88% | +1.72 | +0.49 |
+| pm_pos top · pm_tsize bottom · pm_retail top | 88% | +1.53 | +0.53 |
+| pm_volat bottom · pm_pos top · pm_tsize bottom | 88% | +1.51 | +0.49 |
+| pm_pos top · pm_tsize bottom · ldv bottom | 87% | +1.49 | +0.54 |
+| pm_rate bottom · pm_pos top · pm_tsize bottom | 89% | +1.49 | +0.52 |
+| pm_rate bottom · pm_tsize bottom · negap bottom | 88% | +1.47 | +0.50 |
+| pm_pos top · lpx top · negap bottom | 76% | +1.47 | +0.46 |
+| pm_pos top · pm_nb top · pm_inten bottom | 83% | +1.46 | +0.48 |
+| pm_pos top · pm_inten bottom · pm_tsize bottom | 89% | +1.46 | +0.54 |
+| pm_volat top · pm_pos top · pm_retail top | 76% | +1.44 | +0.57 |
+HELD OUT (09-05 … 12-23, the only untouched months; the falling book +0.71 on 148 trades): the chosen +0.93; every rule median +0.67; the top 20 on 2016–20 +0.74; the top 20 on 2021 … 12-23 (a pick like ours) +0.82.
+
+
+Random 66% subsets of the falling book (2,000), 2021+: PF − 1 median +0.51, p95 +0.63, p99 +0.66 (the chosen +0.71).
+
+U0930: random 57% subsets of the 2021+ pool (2,000): PF − 1 median +0.59, p95 +0.67, p99 +0.70.
+U0930: the score refit on SHUFFLED 2016–20 returns (200), gated at +3 %, on 2021+: PF − 1 median +0.63, p95 +1.03 (kept a median 25%); the real score +0.78 (kept 57%); the pool +0.59.
+
+**5 D0930 step by step**
+
+| step | 2016 | 2017 | 2018 | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| the pool (gap ≤ −2 %, rv25 ≥ 0.25) | -0.05 (179) | +0.11 (485) | +0.31 (467) | +0.57 (490) | +0.42 (1099) | +0.32 (2117) | +0.21 (956) | +0.35 (815) | +0.25 (1100) | +0.44 (1549) | +0.38 (1552) |
+| + pm volat ≥ 10.9 bp | +0.15 (108) | +0.12 (322) | +0.39 (362) | +0.66 (383) | +0.42 (1000) | +0.30 (1926) | +0.23 (871) | +0.39 (728) | +0.29 (963) | +0.42 (1440) | +0.38 (1453) |
+| + falling (pm trend ≤ −2.56 %) | +1.20 (24) | +0.47 (77) | +1.05 (95) | +1.38 (93) | +1.07 (273) | +0.30 (499) | +0.34 (268) | +0.43 (230) | +0.70 (289) | +0.80 (463) | +0.53 (523) |
+| + one of three (as decided) | +0.93 (20) | +0.87 (54) | +0.98 (63) | +1.45 (67) | +1.59 (159) | +0.89 (270) | +0.53 (182) | +0.27 (158) | +1.02 (195) | +0.87 (339) | +0.70 (360) |
+
+Day-clustered bootstrap, 2021 … 12-23 (2,000 resamples of the days), PF − 1:
+
+| step | point | 5 % | 95 % | the gain over the step before: 5 % … 95 % | P(gain ≤ 0) |
+|---|---|---|---|---|---|
+| the pool (gap ≤ −2 %, rv25 ≥ 0.25) | +0.33 | +0.24 | +0.43 | — | — |
+| + pm volat ≥ 10.9 bp | +0.34 | +0.25 | +0.43 | -0.00 … +0.02 | 16.2% |
+| + falling (pm trend ≤ −2.56 %) | +0.51 | +0.35 | +0.69 | +0.05 … +0.31 | 0.7% |
+| + one of three (as decided) | +0.72 | +0.49 | +0.98 | +0.10 … +0.33 | 0.1% |
+
+</details>
+
+## GH-73 — the gap shorts on RVOL ALONE, the floor's sanity check, the premarket z-score (2027-01-01, user: "If we omitted all the other features but the premarket rvol, would this system still be profitable with perhaps just the volatility stop?" … "How would a system that shorts all the gaps below the rvol floor of 0.25 do?" … "have we ever tested the premarket z score as a feature?")
+
+`scripts/equity/gaphv_wide.py` → `data/equity/gaphv/wide.parquet` (983,928 open gaps ≥ ±2 %, dv60 ≥ \$500k, open ≥ \$1, ANY rvol; rv25, p0925,
+pm trend, VW z's, pm retail, D's after-hours EWMA, r_hold / r_vs = the open short held to 15:30 / with GapV4's volatility stop; validated: the stop
+= volstop6 on 99.99 %, the EWMA = GH-54's) → `gaphv_wide_report.py` → `wide.md`. PF − 1, 2016–20 / 2021 … 09-04, earnings out, r_vs:
+
+| rv25 floor | gap-downs | gap-ups |
+|---|---|---|
+| none | +0.06 / **−0.16** | +0.14 / +0.26 |
+| 0.25 | +0.35 / +0.32 (1,349 trades/yr) | +0.56 / +0.36 |
+| 0.5 | +0.37 / +0.42 | +0.66 / +0.49 (1,383/yr) |
+| 1 | +0.39 / +0.47 | +0.83 / +0.55 |
+
+- **rvol alone carries both sides**, rising with the floor; the volatility stop adds little over holding to 15:30. D0930's full rules (246/yr +0.70)
+  buy PF by cutting the trades to a fifth.
+- **The sanity check passes, and explains the lost symmetry**: low-rvol gap-DOWNS short at a loss (rv25 < 0.05: −0.20 on 2021+), low-rvol gap-UPS
+  short positively (+0.28) — the low-volume symmetric fade (GapFader's). At high volume: short both sides. Two regimes, not one.
+- **The z-score grades both pools the way a CONTINUATION reading predicts**: U0930 pool Q1/Q2 (below the premarket mean) +1.64 / +0.81 and
+  +0.89 / +0.70, Q5 +0.41 / +0.16; D0930 pool Q1–Q3 ≈ +0.5 / +0.4 vs Q4–Q5 ≈ +0.12. Spearman with pm trend +0.88 … +0.93 (the same information;
+  pm trend concentrates it in its bottom fifth). z60 (the last hour) is weaker. pm retail: mixed (many zero-retail names break the quintiles).
+- D's after-hours EWMA distance: no DawnFader-like effect on the gap universe (low-rvol gap-ups 20–50 % above it −0.10 / −0.17); rvol selects.
+
+## GH-74 — the opening short WITHOUT a gap (2027-01-01, user: "Let's build the no-gap universe first")
+
+`scripts/equity/gaphv_nogap.py` (the census's daily universe, |gap| < 2 %; a full-market premarket scan; rv25 ≥ 0.1, dv60 ≥ \$500k, open ≥ \$1;
+17,998 events) → `gaphv_nogap_report.py` → `nogap.md`. **The gap is not needed**: rv25 [0.25, 0.5) +0.49 / +0.38, [1, 2) +0.83 / +0.87
+(r_vs); low rvol [0.1, 0.25) +0.18 / +0.13. Inside rv25 ≥ 0.25 the most-falling pm trend fifth is best in all three periods (+0.87 / +0.79 /
+held out +1.00), the low z's beat the top, higher retail share is better, below D's after-hours EWMA is best. ⚠ The held-out months flatter
+any short (low rvol +1.25 there).
+
+## GH-75 — the previous day's HIGH / LOW (2027-01-01, user: "I wonder if distance from previous day's high or low has any effect?")
+
+`scripts/equity/gaphv_prevrange.py` → `prevrange.md` (D−1's REGULAR-session high / low — daily_adjusted's bar matches the 09:30–16:00 1 s
+extremes for 89 % of tickers — on today's share scale, vs the 09:25 price). **The distance alone grades nothing** (gap-ups above yesterday's high:
+every band +0.4 … +1.0; gap-downs below the low: no order). **With a FADING premarket (pm trend's bottom 40 %) it is the best cell of every pool —
+the FAILED BREAKOUT**: gap-ups above yesterday's high & fading +0.94 / +0.69 (held out +1.23) vs not fading +0.50 / +0.29; gap-downs below
+yesterday's low & fading +0.69 / +0.52 vs **not fading −0.01 / +0.11** (~380 trades/yr D0930 could drop); no-gap outside & fading +0.87 / +0.57.
+
+## GH-62b–d — DawnFader's days after the open: the liquidity floors, the premarket dollar volume, and the legs COUNTED TO THE OPEN (2027-01-01)
+
+`gaphv_dawn_floors.py` (GH-62b: dv60 and the \$1 open for all 5,678 days), `gaphv_dawn_pmdv.py` (GH-62c: premarket \$ 04:00–09:25),
+`gaphv_dawn_causal.py` (GH-62d). ⚠ GH-62b/c's "WON" tables are VOID (the lookahead label, the GH-62 banner); what stands:
+- **Premarket \$ grades the after-open short over ALL DawnFader days** (open ≥ \$1): ≥ \$10M 2,673 days +0.55 · +4.0 %, \$5–10M −0.16, \$1–2M
+  −0.47; Spearman pm \$ ~ o2x +0.22 vs dv60's +0.03 — the intraday liquidity measure, not the 60-day median.
+- **GH-62d, causal: the losing legs BY 09:25** (stopped at a loss, or open under water at the 09:25 price) grade it MONOTONICALLY — liquid
+  (pm \$ ≥ \$10M, open ≥ \$1), open → 15:30: 0 +0.22 (938 days) · 1 +0.59 · 2 +0.78 · 3–4 **+1.45** (281, +7.6 %) · 5+ +0.90; the stopped legs
+  alone 0 / 1 / 2 / 3+ = +0.20 / +0.64 / +0.79 / +1.23. **The squeezed-into-the-open names fade** (§49e's finding), the early winners barely
+  (2025–26: −0.10 / −0.08). By DawnFader's pre-open P&L: U-shaped (Σ ≤ −50 %: 47 days +3.12 · +19.8 %; flat 0…+10 %: +0.14; +20…+50 %: +0.89).
+  ⚠ The volatility stop halves it (r_vs: 0 / 1 / 2 / 3–4 = +0.14 / +0.36 / +0.50 / +0.58): the exit needs its own study.
+- On the liquid DawnFader days the price features are U-SHAPED, both tails good: the move since 07:00 Q1 +1.37 … Q3 +0.22 … Q5 +0.65; the
+  07:00–09:25 slope Q1 +1.49; the drop from the early high Q1 +1.04 — Spearman ≈ 0. ⏭ absolute-move features.
+
+## GH-76 — GENERALIZING "DawnFader won" (2027-01-01, user: "replace this with a dollar volume floor during 4-7 ET and then a z score or a price slope from that point to the open … Maybe we could also add a bar count floor" … "we shouldn't add a floor directly … calculate the features and filter them posthoc")
+
+`gaphv_early.py` (the features on wide ∪ no-gap — ⚠ inherits their dv60 / \$1 build floors: 17 % of DawnFader's days; `early.md` is a liquid-
+subset check only) → **`gaphv_early_all.py`** (every CS / ADRC stock-day with premarket \$ ≥ \$100k — below DawnFader's smallest day, \$228k —
+and NO other floor: 1,514,620 events, 5,508 of DawnFader's 5,678 days; dv60, the open, the gap stored as features) + **`gaphv_early_add.py`**
+(D's after-hours EWMA, dew_hi = the early high over it, rehi7 = the 07:00–09:25 max over the early high, retr / retr07 = the rebound after it)
+→ `gaphv_early_all_report.py` / `gaphv_early_add_report.py` → `early_all.md`, `early_add.md`. DawnFader's own days for reference (p5 / median):
+dv0407 \$1.3M / \$10M, 1 s bars 04:00–07:00 1,131 / 5,031, 30 s slots 91 / 355, premarket \$ \$1.6M / \$18M; the won days are the SMALLER spikes.
+- The plain fade measures do not separate won / lost (r7 −4.2 % vs −3.8 %; only dd_hi, ρ −0.27); the no-re-spike ones do (rehi7 ρ −0.38: 1 % of
+  the won took out the early high, 27 % of the lost; retr ρ −0.30).
+- As selectors they reach only PF − 1 ≈ +0.4 (EARLY = dv0407 ≥ \$1M & ≥ 1,000 bars, open ≥ \$1, pm \$ ≥ \$10M: +0.24; + the spike dew_hi ≥ +10 %
+  +0.36 · +2.5 %; + no re-spike + a small rebound +0.42 · +2.6 %, 383/yr) — against "A+"'s +2.11, which turned out to be the LOOKAHEAD (GH-62's
+  banner): the generalization was right, the benchmark was not. Inside the spike cell the names that RE-SPIKED short best (+0.62 · +4.8 %).
+⏭ the squeeze count as a plain feature (new 20 m highs after the first stalled high); |move| features; the inverse DawnFader (longs after a
+stalled 20 m low, 3 sd stop capped at 20 %).
+
+<details>
+<summary>The run reports — `data/equity/gaphv/` wide.md, nogap.md, prevrange.md, dawn_floors.md, dawn_pmdv.md, dawn_causal.md, early.md, early_all.md, early_add.md — click to expand</summary>
+
+**`data/equity/gaphv/wide.md`** (GH-73)
+
+**GH-73 The gap shorts on rvol alone, the floor's sanity check, the premarket z-score**
+
+983,928 gap events (open gaps ≥ ±2 %, dv60 ≥ \$500k, open ≥ \$1), 70,370 earnings gaps out. Cells: trades/yr · PF − 1 · mean %, gross, short from the official open.
+
+**0 Validation against the old books**
+
+- the volatility stop's second vs volstop6 (pinf_a700_b500) on 59,465 shared events: 99.99% identical (fired in either: 1,022)
+- D's after-hours EWMA vs GH-54's (ewma.parquet) on 59,174 shared events: median |ratio − 1| 0.00e+00, 0.02% off by > 0.1 %
+- the production trades held to 15:30 (no stop, no level): r_hold vs r_prod on 17,493: median |diff| 0.0000 pp, 100.0% exact (1 s bars rebuilt without the cancel records since)
+
+**1 Gaps DOWN (gap ≤ −2 %): rvol alone**
+
+**rv25 bucket, the volatility stop + 15:30**
+
+| rv25 | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| [0, 0.05) | 28,652 · +0.04 · +0.07 | 42,554 · -0.20 · -0.35 | 54,497 · +0.26 · +0.39 |
+| [0.05, 0.1) | 751 · +0.28 · +0.54 | 2,100 · -0.09 · -0.21 | 3,370 · +0.59 · +1.00 |
+| [0.1, 0.25) | 576 · +0.16 · +0.36 | 1,429 · +0.04 · +0.12 | 1,787 · +0.42 · +1.00 |
+| [0.25, 0.5) | 254 · +0.31 · +0.75 | 584 · +0.17 · +0.53 | 667 · +0.65 · +1.64 |
+| [0.5, 1) | 164 · +0.34 · +0.82 | 357 · +0.34 · +1.09 | 413 · +0.36 · +1.30 |
+| [1, 2) | 108 · +0.26 · +0.71 | 196 · +0.40 · +1.45 | 190 · +0.44 · +1.25 |
+| [2, inf) | 94 · +0.53 · +1.49 | 212 · +0.52 · +2.15 | 323 · +0.35 · +1.43 |
+
+**rv25 bucket, held to 15:30**
+
+| rv25 | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| [0, 0.05) | 28,652 · +0.04 · +0.07 | 42,554 · -0.20 · -0.35 | 54,497 · +0.26 · +0.39 |
+| [0.05, 0.1) | 751 · +0.22 · +0.45 | 2,100 · -0.08 · -0.20 | 3,370 · +0.60 · +1.04 |
+| [0.1, 0.25) | 576 · +0.16 · +0.38 | 1,429 · +0.03 · +0.07 | 1,787 · +0.43 · +1.06 |
+| [0.25, 0.5) | 254 · +0.34 · +0.80 | 584 · +0.18 · +0.56 | 667 · +0.81 · +1.90 |
+| [0.5, 1) | 164 · +0.38 · +0.89 | 357 · +0.31 · +1.01 | 413 · +0.41 · +1.46 |
+| [1, 2) | 108 · +0.32 · +0.85 | 196 · +0.29 · +1.12 | 190 · +0.44 · +1.25 |
+| [2, inf) | 94 · +0.52 · +1.49 | 212 · +0.44 · +1.96 | 323 · +0.68 · +2.53 |
+
+**rv25 floor (≥), the volatility stop + 15:30**
+
+| floor | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| 0 | 30,599 · +0.06 · +0.10 | 47,432 · -0.16 · -0.29 | 61,247 · +0.30 · +0.47 |
+| 0.1 | 1,196 · +0.26 · +0.63 | 2,778 · +0.19 · +0.58 | 3,380 · +0.44 · +1.22 |
+| 0.25 | 620 · +0.35 · +0.88 | 1,349 · +0.32 · +1.07 | 1,593 · +0.46 · +1.46 |
+| 0.5 | 366 · +0.37 · +0.96 | 765 · +0.42 · +1.47 | 927 · +0.37 · +1.34 |
+| 1 | 202 · +0.39 · +1.08 | 408 · +0.47 · +1.81 | 513 · +0.38 · +1.36 |
+| 2 | 94 · +0.53 · +1.49 | 212 · +0.52 · +2.15 | 323 · +0.35 · +1.43 |
+
+**2 Gaps UP (gap ≥ +2 %): rvol alone**
+
+**rv25 bucket, the volatility stop + 15:30**
+
+| rv25 | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| [0, 0.05) | 35,231 · +0.11 · +0.17 | 46,501 · +0.28 · +0.39 | 57,513 · +0.13 · +0.18 |
+| [0.05, 0.1) | 1,185 · +0.18 · +0.38 | 2,814 · +0.05 · +0.12 | 3,983 · +0.35 · +0.65 |
+| [0.1, 0.25) | 864 · +0.13 · +0.34 | 1,930 · +0.06 · +0.17 | 1,923 · +0.21 · +0.52 |
+| [0.25, 0.5) | 383 · +0.36 · +1.03 | 733 · +0.08 · +0.28 | 653 · +0.23 · +0.74 |
+| [0.5, 1) | 237 · +0.37 · +1.25 | 445 · +0.31 · +1.03 | 413 · +0.39 · +1.25 |
+| [1, 2) | 160 · +0.92 · +2.73 | 293 · +0.40 · +1.44 | 173 · -0.04 · -0.19 |
+| [2, inf) | 225 · +0.79 · +3.12 | 645 · +0.60 · +2.93 | 637 · +1.17 · +4.21 |
+
+**rv25 bucket, held to 15:30**
+
+| rv25 | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| [0, 0.05) | 35,231 · +0.11 · +0.17 | 46,501 · +0.29 · +0.40 | 57,513 · +0.14 · +0.20 |
+| [0.05, 0.1) | 1,185 · +0.18 · +0.38 | 2,814 · +0.05 · +0.12 | 3,983 · +0.37 · +0.68 |
+| [0.1, 0.25) | 864 · +0.15 · +0.38 | 1,930 · -0.01 · -0.03 | 1,923 · +0.20 · +0.50 |
+| [0.25, 0.5) | 383 · +0.34 · +1.00 | 733 · +0.07 · +0.24 | 653 · +0.13 · +0.47 |
+| [0.5, 1) | 237 · +0.40 · +1.31 | 445 · +0.25 · +0.88 | 413 · +0.62 · +1.75 |
+| [1, 2) | 160 · +0.92 · +2.72 | 293 · +0.39 · +1.43 | 173 · -0.06 · -0.29 |
+| [2, inf) | 225 · +0.89 · +3.37 | 645 · +0.62 · +3.06 | 637 · +1.38 · +4.80 |
+
+**rv25 floor (≥), the volatility stop + 15:30**
+
+| floor | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| 0 | 38,285 · +0.14 · +0.23 | 53,361 · +0.26 · +0.41 | 65,297 · +0.18 · +0.27 |
+| 0.1 | 1,869 · +0.38 · +1.14 | 4,046 · +0.24 · +0.82 | 3,800 · +0.41 · +1.22 |
+| 0.25 | 1,005 · +0.56 · +1.82 | 2,116 · +0.36 · +1.41 | 1,877 · +0.56 · +1.94 |
+| 0.5 | 622 · +0.66 · +2.31 | 1,383 · +0.49 · +2.00 | 1,223 · +0.71 · +2.59 |
+| 1 | 385 · +0.83 · +2.96 | 938 · +0.55 · +2.47 | 810 · +0.85 · +3.27 |
+| 2 | 225 · +0.79 · +3.12 | 645 · +0.60 · +2.93 | 637 · +1.17 · +4.21 |
+
+**3 The premarket VW z-score inside the two pools (quintiles cut on 2016–20; ≥ 30 premarket bars)**
+
+z_pm = ln(the last 1 s VWAP before 09:25) vs the 1 s VWAPs 04:00–09:25, volume-weighted mean and s.d.; z60 = the same over 08:25–09:25.
+
+**D0930 pool (gap ≤ −2 %, rv25 ≥ 0.25): 10,751 events; Spearman z_pm ~ pm_trend +0.88, z60 ~ pm_trend +0.60**
+
+**z_pm, the volatility stop + 15:30** (cuts -1.03, -0.561, -0.0831, +0.592)
+
+| quintile | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| Q1 | 123 · +0.51 · +1.22 | 304 · +0.49 · +1.62 | 423 · +0.49 · +1.60 |
+| Q2 | 123 · +0.69 · +1.69 | 295 · +0.39 · +1.29 | 320 · +0.85 · +2.41 |
+| Q3 | 122 · +0.29 · +0.83 | 267 · +0.44 · +1.41 | 313 · +0.63 · +1.78 |
+| Q4 | 123 · +0.12 · +0.35 | 264 · +0.16 · +0.54 | 253 · +0.13 · +0.44 |
+| Q5 | 123 · +0.13 · +0.28 | 205 · +0.11 · +0.36 | 260 · +0.11 · +0.42 |
+
+**z_pm, the production exits** (cuts -1.03, -0.561, -0.0831, +0.592)
+
+| quintile | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| Q1 | 123 · +0.45 · +1.05 | 304 · +0.47 · +1.48 | 423 · +0.39 · +1.29 |
+| Q2 | 123 · +0.78 · +1.75 | 295 · +0.34 · +1.13 | 320 · +0.80 · +2.22 |
+| Q3 | 122 · +0.32 · +0.84 | 267 · +0.39 · +1.21 | 313 · +0.60 · +1.66 |
+| Q4 | 123 · +0.11 · +0.31 | 264 · +0.21 · +0.65 | 253 · +0.07 · +0.23 |
+| Q5 | 123 · +0.09 · +0.19 | 205 · +0.17 · +0.50 | 260 · +0.18 · +0.58 |
+
+**z60, the volatility stop + 15:30** (cuts -1.09, -0.493, +0.184, +0.978)
+
+| quintile | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| Q1 | 123 · +0.44 · +1.10 | 296 · +0.41 · +1.38 | 320 · +1.24 · +2.54 |
+| Q2 | 122 · +0.52 · +1.30 | 254 · +0.46 · +1.52 | 297 · +0.60 · +2.08 |
+| Q3 | 122 · +0.22 · +0.64 | 274 · +0.25 · +0.86 | 333 · +0.66 · +1.69 |
+| Q4 | 122 · +0.47 · +1.10 | 251 · +0.33 · +1.06 | 260 · -0.14 · -0.66 |
+| Q5 | 123 · +0.09 · +0.22 | 258 · +0.20 · +0.64 | 357 · +0.31 · +1.10 |
+
+**z60, the production exits** (cuts -1.09, -0.493, +0.184, +0.978)
+
+| quintile | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| Q1 | 123 · +0.47 · +1.10 | 296 · +0.40 · +1.31 | 320 · +0.84 · +1.99 |
+| Q2 | 122 · +0.44 · +1.10 | 254 · +0.40 · +1.30 | 297 · +0.55 · +1.90 |
+| Q3 | 122 · +0.28 · +0.75 | 274 · +0.28 · +0.87 | 333 · +0.53 · +1.37 |
+| Q4 | 122 · +0.46 · +1.00 | 251 · +0.32 · +0.99 | 260 · -0.19 · -0.88 |
+| Q5 | 123 · +0.07 · +0.16 | 258 · +0.23 · +0.68 | 357 · +0.52 · +1.52 |
+
+**pm_trend, the volatility stop + 15:30** (cuts -0.0265, -0.00912, -0.00105, +0.00682)
+
+| quintile | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| Q1 | 123 · +1.08 · +3.21 | 365 · +0.56 · +2.20 | 483 · +0.80 · +2.69 |
+| Q2 | 123 · +0.26 · +0.72 | 307 · +0.31 · +0.97 | 327 · +0.17 · +0.52 |
+| Q3 | 122 · -0.03 · -0.06 | 216 · +0.29 · +0.77 | 270 · +0.79 · +2.01 |
+| Q4 | 123 · +0.01 · +0.02 | 180 · +0.19 · +0.49 | 157 · +0.24 · +0.61 |
+| Q5 | 123 · +0.15 · +0.48 | 265 · +0.11 · +0.40 | 333 · +0.09 · +0.36 |
+
+**pm_trend, the production exits** (cuts -0.0265, -0.00912, -0.00105, +0.00682)
+
+| quintile | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| Q1 | 123 · +1.01 · +2.98 | 365 · +0.48 · +1.86 | 483 · +0.65 · +2.29 |
+| Q2 | 123 · +0.34 · +0.83 | 307 · +0.33 · +0.97 | 327 · +0.13 · +0.41 |
+| Q3 | 122 · -0.04 · -0.07 | 216 · +0.28 · +0.70 | 270 · +0.93 · +2.09 |
+| Q4 | 123 · -0.02 · -0.04 | 180 · +0.22 · +0.52 | 157 · +0.11 · +0.28 |
+| Q5 | 123 · +0.14 · +0.43 | 265 · +0.17 · +0.59 | 333 · +0.12 · +0.41 |
+
+**dew25, the volatility stop + 15:30** (cuts -0.144, -0.0788, -0.0473, -0.0243)
+
+| quintile | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| Q1 | 121 · +0.39 · +1.61 | 227 · +0.52 · +2.23 | 310 · +0.37 · +1.66 |
+| Q2 | 121 · +0.66 · +1.51 | 261 · +0.47 · +1.43 | 303 · +0.76 · +2.31 |
+| Q3 | 121 · +0.27 · +0.57 | 273 · +0.14 · +0.47 | 263 · +0.46 · +1.15 |
+| Q4 | 121 · +0.17 · +0.32 | 265 · +0.33 · +0.84 | 283 · +0.67 · +1.46 |
+| Q5 | 121 · +0.10 · +0.23 | 294 · +0.20 · +0.70 | 407 · +0.27 · +0.89 |
+
+**dew25, the production exits** (cuts -0.144, -0.0788, -0.0473, -0.0243)
+
+| quintile | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| Q1 | 121 · +0.28 · +1.19 | 227 · +0.49 · +2.07 | 310 · +0.33 · +1.46 |
+| Q2 | 121 · +0.60 · +1.32 | 261 · +0.38 · +1.17 | 303 · +0.88 · +2.39 |
+| Q3 | 121 · +0.30 · +0.58 | 273 · +0.19 · +0.58 | 263 · +0.23 · +0.63 |
+| Q4 | 121 · +0.28 · +0.45 | 265 · +0.31 · +0.76 | 283 · +0.80 · +1.66 |
+| Q5 | 121 · +0.13 · +0.28 | 294 · +0.24 · +0.76 | 407 · +0.15 · +0.51 |
+
+**pm_retail, the volatility stop + 15:30** (cuts +0, +0.00198, +0.0199, +0.065)
+
+| quintile | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| Q1 | — | — | — |
+| Q2 | 245 · +0.14 · +0.29 | 124 · +0.04 · +0.08 | — |
+| Q3 | 122 · +0.38 · +0.89 | 302 · +0.27 · +0.84 | 130 · -0.34 · -0.88 |
+| Q4 | 123 · +0.55 · +1.67 | 424 · +0.32 · +1.10 | 313 · +0.10 · +0.38 |
+| Q5 | 123 · +0.39 · +1.22 | 484 · +0.42 · +1.51 | 1,100 · +0.62 · +1.97 |
+
+**pm_retail, the production exits** (cuts +0, +0.00198, +0.0199, +0.065)
+
+| quintile | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| Q1 | — | — | — |
+| Q2 | 245 · +0.12 · +0.23 | 124 · +0.06 · +0.11 | — |
+| Q3 | 122 · +0.39 · +0.90 | 302 · +0.35 · +0.99 | 130 · -0.19 · -0.43 |
+| Q4 | 123 · +0.52 · +1.51 | 424 · +0.31 · +1.01 | 313 · -0.03 · -0.11 |
+| Q5 | 123 · +0.43 · +1.26 | 484 · +0.38 · +1.32 | 1,100 · +0.60 · +1.85 |
+
+**U0930 pool (gap ≥ +2 %, rv25 ≥ 0.5): 10,903 events; Spearman z_pm ~ pm_trend +0.93, z60 ~ pm_trend +0.58**
+
+**z_pm, the volatility stop + 15:30** (cuts -0.974, -0.39, +0.174, +0.795)
+
+| quintile | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| Q1 | 123 · +1.64 · +3.41 | 321 · +0.81 · +2.84 | 237 · +0.82 · +3.07 |
+| Q2 | 123 · +0.89 · +3.02 | 312 · +0.70 · +2.62 | 203 · +0.68 · +2.81 |
+| Q3 | 123 · +0.40 · +1.66 | 273 · +0.28 · +1.24 | 287 · +1.45 · +3.44 |
+| Q4 | 123 · +0.47 · +1.86 | 270 · +0.48 · +2.01 | 233 · +0.62 · +2.14 |
+| Q5 | 124 · +0.41 · +1.60 | 201 · +0.16 · +0.81 | 257 · +0.34 · +1.60 |
+
+**z_pm, the production exits** (cuts -0.974, -0.39, +0.174, +0.795)
+
+| quintile | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| Q1 | 123 · +1.86 · +3.23 | 321 · +0.88 · +2.58 | 237 · +0.69 · +2.45 |
+| Q2 | 123 · +1.60 · +3.57 | 312 · +0.83 · +2.61 | 203 · +0.50 · +1.91 |
+| Q3 | 123 · +1.12 · +2.86 | 273 · +0.34 · +1.27 | 287 · +0.73 · +2.03 |
+| Q4 | 123 · +0.76 · +2.27 | 270 · +0.57 · +2.03 | 233 · +0.39 · +1.38 |
+| Q5 | 124 · +0.40 · +1.41 | 201 · +0.30 · +1.22 | 257 · +0.50 · +1.72 |
+
+**z60, the volatility stop + 15:30** (cuts -1.1, -0.371, +0.286, +0.974)
+
+| quintile | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| Q1 | 123 · +1.06 · +2.75 | 292 · +0.55 · +2.17 | 227 · +0.44 · +1.88 |
+| Q2 | 123 · +0.44 · +1.77 | 308 · +0.38 · +1.70 | 243 · +0.99 · +3.08 |
+| Q3 | 123 · +0.84 · +2.65 | 272 · +0.76 · +2.76 | 237 · +1.08 · +3.36 |
+| Q4 | 123 · +0.59 · +2.38 | 262 · +0.35 · +1.59 | 200 · +0.14 · +0.75 |
+| Q5 | 123 · +0.54 · +2.01 | 242 · +0.45 · +1.85 | 310 · +1.22 · +3.46 |
+
+**z60, the production exits** (cuts -1.1, -0.371, +0.286, +0.974)
+
+| quintile | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| Q1 | 123 · +1.55 · +2.96 | 292 · +0.69 · +2.18 | 227 · +0.42 · +1.57 |
+| Q2 | 123 · +1.27 · +2.91 | 308 · +0.58 · +2.01 | 243 · +0.51 · +1.71 |
+| Q3 | 123 · +1.25 · +2.94 | 272 · +0.70 · +2.35 | 237 · +1.49 · +3.30 |
+| Q4 | 123 · +0.71 · +2.40 | 262 · +0.42 · +1.57 | 200 · -0.06 · -0.31 |
+| Q5 | 123 · +0.69 · +2.15 | 242 · +0.59 · +1.97 | 310 · +0.87 · +2.65 |
+
+**pm_trend, the volatility stop + 15:30** (cuts -0.0335, -0.00893, +0.00175, +0.0166)
+
+| quintile | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| Q1 | 123 · +1.39 · +4.38 | 387 · +0.86 · +3.38 | 270 · +1.42 · +4.64 |
+| Q2 | 123 · +0.46 · +1.87 | 291 · +0.44 · +1.79 | 217 · +0.18 · +0.90 |
+| Q3 | 123 · +0.69 · +1.36 | 198 · +0.34 · +1.00 | 210 · +1.83 · +3.30 |
+| Q4 | 123 · +0.44 · +1.21 | 231 · +0.26 · +0.96 | 210 · +1.98 · +2.99 |
+| Q5 | 124 · +0.49 · +2.74 | 271 · +0.34 · +1.94 | 310 · +0.25 · +1.36 |
+
+**pm_trend, the production exits** (cuts -0.0335, -0.00893, +0.00175, +0.0166)
+
+| quintile | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| Q1 | 123 · +1.97 · +4.56 | 387 · +0.97 · +3.19 | 270 · +0.80 · +3.08 |
+| Q2 | 123 · +1.18 · +2.89 | 291 · +0.58 · +1.92 | 217 · +0.16 · +0.67 |
+| Q3 | 123 · +1.16 · +1.67 | 198 · +0.28 · +0.73 | 210 · +1.13 · +2.19 |
+| Q4 | 123 · +0.58 · +1.27 | 231 · +0.29 · +0.93 | 210 · +1.37 · +2.23 |
+| Q5 | 124 · +0.63 · +2.95 | 271 · +0.51 · +2.32 | 310 · +0.29 · +1.31 |
+
+**dew25, the volatility stop + 15:30** (cuts +0.0273, +0.0711, +0.14, +0.267)
+
+| quintile | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| Q1 | 123 · +1.50 · +3.16 | 313 · +0.42 · +1.64 | 297 · +1.08 · +2.90 |
+| Q2 | 123 · +0.37 · +1.01 | 274 · +0.56 · +1.72 | 253 · +1.07 · +3.03 |
+| Q3 | 123 · +0.49 · +1.59 | 310 · +0.61 · +2.13 | 223 · +0.33 · +1.40 |
+| Q4 | 123 · +0.66 · +2.48 | 258 · +0.55 · +2.36 | 237 · +0.39 · +1.67 |
+| Q5 | 123 · +0.57 · +3.25 | 217 · +0.34 · +2.18 | 193 · +0.83 · +3.95 |
+
+**dew25, the production exits** (cuts +0.0273, +0.0711, +0.14, +0.267)
+
+| quintile | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| Q1 | 123 · +1.84 · +3.09 | 313 · +0.55 · +1.70 | 297 · +0.98 · +2.31 |
+| Q2 | 123 · +0.67 · +1.34 | 274 · +0.82 · +1.91 | 253 · +0.89 · +2.36 |
+| Q3 | 123 · +0.75 · +1.84 | 310 · +0.53 · +1.70 | 223 · +0.02 · +0.07 |
+| Q4 | 123 · +1.02 · +2.92 | 258 · +0.54 · +2.11 | 237 · +0.41 · +1.44 |
+| Q5 | 123 · +1.00 · +4.12 | 217 · +0.58 · +2.87 | 193 · +0.71 · +3.16 |
+
+**pm_retail, the volatility stop + 15:30** (cuts +0, +0.0126, +0.0357, +0.0724)
+
+| quintile | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| Q1 | — | — | — |
+| Q2 | 247 · +0.76 · +2.04 | 255 · +0.60 · +1.83 | 77 · +0.62 · +0.36 |
+| Q3 | 123 · +0.52 · +2.51 | 346 · +0.49 · +2.04 | 40 · -0.37 · -0.92 |
+| Q4 | 123 · +1.04 · +3.52 | 287 · +0.34 · +1.55 | 120 · +0.11 · +0.50 |
+| Q5 | 124 · +0.37 · +1.44 | 489 · +0.54 · +2.36 | 980 · +0.85 · +3.21 |
+
+**pm_retail, the production exits** (cuts +0, +0.0126, +0.0357, +0.0724)
+
+| quintile | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| Q1 | — | — | — |
+| Q2 | 247 · +0.89 · +2.04 | 255 · +0.79 · +1.99 | 77 · -0.11 · -0.06 |
+| Q3 | 123 · +1.12 · +3.61 | 346 · +0.62 · +2.09 | 40 · -0.52 · -1.36 |
+| Q4 | 123 · +1.22 · +3.41 | 287 · +0.43 · +1.62 | 120 · +0.24 · +0.85 |
+| Q5 | 124 · +0.91 · +2.25 | 489 · +0.60 · +2.22 | 980 · +0.64 · +2.32 |
+
+**4 The distance from D's after-hours EWMA (dew25 = the 09:25 price / the EWMA − 1) on every gap, by rvol — the volatility stop + 15:30**
+
+**DOWN gaps, rv25 < 0.25** (341,406)
+
+| dew25 | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| [-inf%, -20%) | 63 · +0.58 · +2.54 | 34 · -0.17 · -0.86 | 47 · +5.17 · +6.50 |
+| [-20%, -10%) | 584 · +0.27 · +0.83 | 382 · -0.32 · -1.30 | 340 · +0.12 · +0.34 |
+| [-10%, -5%) | 2,666 · +0.45 · +0.88 | 3,716 · -0.34 · -0.95 | 4,907 · +0.22 · +0.43 |
+| [-5%, +0%) | 14,868 · +0.00 · +0.01 | 31,839 · -0.12 · -0.19 | 46,167 · +0.38 · +0.53 |
+| [+0%, +5%) | 2,310 · -0.02 · -0.03 | 4,962 · -0.19 · -0.40 | 5,807 · +0.09 · +0.18 |
+| [+5%, +10%) | 65 · -0.36 · -1.22 | 185 · -0.26 · -0.73 | 190 · -0.38 · -1.21 |
+| [+10%, +20%) | 11 · +0.11 · +0.28 | 17 · +0.01 · +0.02 | 33 · +2.94 · +2.08 |
+| [+20%, +50%) | — | 2 · -0.46 · -2.27 | — |
+| [+50%, +inf%) | — | — | — |
+
+**DOWN gaps, 0.25 ≤ rv25 < 1** (7,431)
+
+| dew25 | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| [-inf%, -20%) | 34 · +0.52 · +2.02 | 54 · +0.63 · +2.53 | 93 · -0.05 · -0.32 |
+| [-20%, -10%) | 77 · +0.45 · +1.19 | 149 · +0.62 · +1.84 | 190 · +2.90 · +4.29 |
+| [-10%, -5%) | 125 · +0.44 · +0.92 | 261 · +0.11 · +0.36 | 263 · +0.32 · +1.02 |
+| [-5%, +0%) | 152 · +0.10 · +0.21 | 388 · +0.16 · +0.44 | 403 · +0.81 · +1.62 |
+| [+0%, +5%) | 19 · +0.27 · +0.65 | 70 · -0.03 · -0.13 | 107 · -0.18 · -0.97 |
+| [+5%, +10%) | 3 · -0.21 · -0.99 | 7 · -0.05 · -0.25 | — |
+| [+10%, +20%) | 3 · +0.04 · +0.19 | 2 · +0.44 · +2.83 | — |
+| [+20%, +50%) | — | — | — |
+| [+50%, +inf%) | — | — | — |
+
+**DOWN gaps, rv25 ≥ 1** (3,332)
+
+| dew25 | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| [-inf%, -20%) | 43 · +0.48 · +2.45 | 79 · +0.13 · +0.81 | 87 · -0.01 · -0.05 |
+| [-20%, -10%) | 35 · +0.37 · +1.14 | 88 · +0.74 · +2.58 | 103 · +0.53 · +1.83 |
+| [-10%, -5%) | 41 · +0.61 · +1.17 | 103 · +0.73 · +2.07 | 107 · +0.44 · +1.31 |
+| [-5%, +0%) | 72 · -0.18 · -0.32 | 106 · +0.39 · +1.32 | 187 · +0.64 · +1.80 |
+| [+0%, +5%) | 7 · +1.97 · +4.04 | 21 · +0.59 · +2.35 | — |
+| [+5%, +10%) | — | 5 · +1.56 · +5.37 | — |
+| [+10%, +20%) | — | 2 · +1.95 · +8.96 | — |
+| [+20%, +50%) | — | — | — |
+| [+50%, +inf%) | — | — | — |
+
+**UP gaps, rv25 < 0.25** (388,980)
+
+| dew25 | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| [-inf%, -20%) | — | 2 · +4.92 · +3.00 | — |
+| [-20%, -10%) | 10 · +0.97 · +2.14 | 17 · +0.60 · +1.37 | 40 · +6.63 · +4.76 |
+| [-10%, -5%) | 74 · +0.32 · +0.81 | 129 · +0.50 · +1.01 | 143 · +0.63 · +1.19 |
+| [-5%, +0%) | 2,220 · +0.25 · +0.45 | 4,036 · +0.55 · +0.83 | 4,587 · +0.57 · +0.88 |
+| [+0%, +5%) | 18,799 · +0.09 · +0.14 | 35,661 · +0.21 · +0.30 | 46,613 · +0.03 · +0.05 |
+| [+5%, +10%) | 3,724 · +0.04 · +0.10 | 4,977 · +0.12 · +0.25 | 7,233 · +0.20 · +0.33 |
+| [+10%, +20%) | 760 · +0.08 · +0.25 | 560 · +0.07 · +0.21 | 1,507 · +0.62 · +1.16 |
+| [+20%, +50%) | 79 · -0.10 · -0.46 | 28 · -0.17 · -0.70 | 117 · +4.05 · +3.98 |
+| [+50%, +inf%) | 7 · +1.49 · +5.93 | — | — |
+
+**UP gaps, 0.25 ≤ rv25 < 1** (9,713)
+
+| dew25 | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| [-inf%, -20%) | — | — | — |
+| [-20%, -10%) | 3 · -0.31 · -1.51 | 9 · +0.19 · +0.85 | — |
+| [-10%, -5%) | 13 · +0.94 · +2.86 | 28 · +0.17 · +0.62 | — |
+| [-5%, +0%) | 45 · +2.18 · +3.88 | 97 · +0.11 · +0.40 | 77 · +0.54 · +1.63 |
+| [+0%, +5%) | 185 · +0.62 · +1.37 | 391 · +0.25 · +0.74 | 363 · +0.50 · +1.58 |
+| [+5%, +10%) | 169 · +0.25 · +0.71 | 348 · +0.17 · +0.56 | 303 · -0.24 · -0.87 |
+| [+10%, +20%) | 142 · +0.25 · +0.89 | 239 · +0.12 · +0.48 | 220 · +0.95 · +2.22 |
+| [+20%, +50%) | 57 · -0.05 · -0.29 | 61 · -0.07 · -0.37 | 67 · -0.43 · -2.34 |
+| [+50%, +inf%) | 3 · -0.23 · -1.92 | — | — |
+
+**UP gaps, rv25 ≥ 1** (7,234)
+
+| dew25 | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| [-inf%, -20%) | — | 7 · +0.10 · +0.75 | — |
+| [-20%, -10%) | 6 · +11.01 · +10.35 | 27 · +0.94 · +3.56 | 33 · +25.72 · +11.46 |
+| [-10%, -5%) | 7 · +1.74 · +4.71 | 31 · +0.50 · +2.14 | — |
+| [-5%, +0%) | 21 · +4.04 · +5.43 | 64 · +0.35 · +1.57 | 60 · +4.66 · +5.43 |
+| [+0%, +5%) | 72 · +0.39 · +0.95 | 149 · +0.46 · +1.63 | 127 · +0.11 · +0.37 |
+| [+5%, +10%) | 59 · +0.79 · +1.91 | 157 · +0.84 · +2.71 | 130 · +1.10 · +3.61 |
+| [+10%, +20%) | 75 · +0.40 · +1.74 | 220 · +0.85 · +3.23 | 180 · +0.61 · +2.65 |
+| [+20%, +50%) | 98 · +0.89 · +3.87 | 197 · +0.39 · +2.18 | 170 · +0.73 · +3.41 |
+| [+50%, +inf%) | 43 · +0.86 · +4.86 | 82 · +0.33 · +2.44 | 73 · +0.59 · +3.95 |
+
+**`data/equity/gaphv/nogap.md`** (GH-74)
+
+**GH-74 The opening short WITHOUT a gap (|gap| < 2 %, heavy premarket volume)**
+
+17,998 events (rv25 ≥ 0.1, dv60 ≥ \$500k, open ≥ \$1), 589 earnings days out. trades/yr · PF − 1 · mean %, gross, short the official open.
+
+**rv25 bucket, the volatility stop + 15:30**
+
+| rv25 | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| [0.1, 0.25) | 490 · +0.18 · +0.21 | 1,384 · +0.13 · +0.22 | 2,080 · +1.25 · +1.19 |
+| [0.25, 0.5) | 182 · +0.49 · +0.51 | 432 · +0.38 · +0.66 | 437 · +0.28 · +0.35 |
+| [0.5, 1) | 96 · +0.08 · +0.11 | 225 · +0.64 · +1.12 | 257 · -0.29 · -0.72 |
+| [1, 2) | 44 · +0.83 · +0.78 | 118 · +0.87 · +1.45 | 93 · +2.34 · +2.28 |
+| [2, inf) | 39 · +0.45 · +0.48 | 91 · +0.68 · +1.61 | 97 · +0.82 · +2.29 |
+
+**rv25 bucket, held to 15:30**
+
+| rv25 | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| [0.1, 0.25) | 490 · +0.18 · +0.21 | 1,384 · +0.13 · +0.21 | 2,080 · +1.35 · +1.27 |
+| [0.25, 0.5) | 182 · +0.43 · +0.46 | 432 · +0.37 · +0.67 | 437 · +0.22 · +0.31 |
+| [0.5, 1) | 96 · +0.08 · +0.11 | 225 · +0.70 · +1.22 | 257 · -0.28 · -0.73 |
+| [1, 2) | 44 · +0.85 · +0.79 | 118 · +0.80 · +1.35 | 93 · +3.37 · +3.21 |
+| [2, inf) | 39 · +0.45 · +0.48 | 91 · +0.68 · +1.58 | 97 · -0.12 · -0.68 |
+
+**the small gap's sign × rv25 (the volatility stop + 15:30)**
+
+| gap | rv25 | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|---|
+| (−2 %, −0.5 %) | [0.1, 0.5) | 185 · +0.10 · +0.12 | 511 · +0.16 · +0.29 | 727 · +0.60 · +0.86 |
+| (−2 %, −0.5 %) | ≥ 0.5 | 56 · +0.21 · +0.28 | 115 · +0.72 · +1.46 | 120 · +0.08 · +0.27 |
+| [−0.5 %, +0.5 %) | [0.1, 0.5) | 244 · +0.23 · +0.21 | 651 · +0.29 · +0.40 | 937 · +1.21 · +0.80 |
+| [−0.5 %, +0.5 %) | ≥ 0.5 | 60 · +0.05 · +0.06 | 165 · +1.00 · +1.45 | 183 · -0.25 · -0.48 |
+| [+0.5 %, +2 %) | [0.1, 0.5) | 243 · +0.42 · +0.49 | 655 · +0.15 · +0.27 | 853 · +1.46 · +1.47 |
+| [+0.5 %, +2 %) | ≥ 0.5 | 62 · +0.58 · +0.71 | 155 · +0.49 · +1.06 | 143 · +1.21 · +2.13 |
+
+**The premarket features inside rv25 ≥ 0.25 (5,326 events, ≥ 30 premarket bars; quintiles cut on 2016–20; the volatility stop + 15:30)**
+
+**pm_trend** (cuts -0.00975, -0.00167, +0.000906, +0.00554)
+
+| quintile | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| Q1 | 55 · +0.87 · +1.77 | 269 · +0.79 · +1.90 | 180 · +1.00 · +2.30 |
+| Q2 | 55 · +0.31 · +0.34 | 128 · +0.37 · +0.65 | 127 · -0.44 · -0.61 |
+| Q3 | 55 · -0.17 · -0.13 | 74 · +1.16 · +0.97 | 143 · -0.29 · -0.23 |
+| Q4 | 55 · -0.29 · -0.31 | 75 · +0.59 · +0.81 | 100 · +0.85 · +0.77 |
+| Q5 | 55 · +0.76 · +1.12 | 140 · +0.34 · +0.89 | 150 · +0.19 · +0.61 |
+
+**z_pm** (cuts -1.01, -0.417, +0.281, +1)
+
+| quintile | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| Q1 | 55 · +0.53 · +0.80 | 199 · +0.65 · +1.37 | 187 · +0.63 · +1.17 |
+| Q2 | 55 · +0.98 · +1.19 | 158 · +0.93 · +1.70 | 110 · +0.27 · +0.47 |
+| Q3 | 55 · +0.34 · +0.44 | 131 · +0.56 · +1.27 | 163 · +0.62 · +0.78 |
+| Q4 | 55 · +0.11 · +0.15 | 99 · +0.61 · +1.24 | 113 · +5.31 · +2.23 |
+| Q5 | 55 · +0.20 · +0.22 | 99 · +0.12 · +0.23 | 127 · -0.38 · -1.41 |
+
+**z60** (cuts -1.13, -0.415, +0.352, +1.15)
+
+| quintile | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| Q1 | 55 · +1.21 · +1.27 | 159 · +0.67 · +1.40 | 157 · +0.71 · +1.04 |
+| Q2 | 55 · +0.49 · +0.74 | 143 · +0.84 · +1.66 | 113 · +0.76 · +1.20 |
+| Q3 | 55 · +0.10 · +0.15 | 143 · +0.59 · +1.22 | 153 · +1.03 · +1.48 |
+| Q4 | 55 · +0.08 · +0.12 | 116 · +0.48 · +1.05 | 93 · +0.64 · +1.00 |
+| Q5 | 55 · +0.50 · +0.51 | 122 · +0.39 · +0.77 | 143 · -0.34 · -1.07 |
+
+**pm_retail** (cuts +0, +0, +0.00698, +0.0631)
+
+| quintile | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| Q1 | — | — | — |
+| Q2 | — | — | — |
+| Q3 | 166 · -0.15 · -0.15 | 231 · +0.32 · +0.43 | 300 · -0.23 · -0.20 |
+| Q4 | 55 · +0.99 · +1.66 | 212 · +0.85 · +1.69 | 107 · -0.26 · -0.65 |
+| Q5 | 55 · +0.99 · +1.60 | 244 · +0.59 · +1.62 | 293 · +0.82 · +2.05 |
+
+**dew25** (cuts -0.014, -0.00372, +0.0029, +0.0121)
+
+| quintile | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| Q1 | 55 · +1.15 · +1.79 | 175 · +0.72 · +1.88 | 153 · +1.46 · +2.96 |
+| Q2 | 55 · +0.23 · +0.26 | 112 · +0.48 · +0.82 | 117 · -0.13 · -0.23 |
+| Q3 | 55 · -0.26 · -0.26 | 99 · +0.94 · +1.11 | 143 · -0.12 · -0.10 |
+| Q4 | 55 · +0.51 · +0.47 | 107 · +0.52 · +0.83 | 123 · -0.07 · -0.12 |
+| Q5 | 55 · +0.26 · +0.48 | 192 · +0.44 · +1.08 | 160 · +0.13 · +0.34 |
+
+**`data/equity/gaphv/prevrange.md`** (GH-75)
+
+**GH-75 The distance from the previous day's high / low (the regular session's)**
+
+Pools (earnings out): U 10,956 · D 10,870 · no-gap 6,771; D−1's high/low known for 100.0% / 100.0% / 100.0%.
+The volatility stop + 15:30, no other feature; trades/yr · PF − 1 · mean %.
+
+**U pool (gap ≥ +2 %, rv25 ≥ 0.5): the 09:25 price vs YESTERDAY'S HIGH**
+
+| dhi | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| [−∞, -5%) | 52 · +0.84 · +3.20 | 220 · +0.45 · +2.07 | 240 · +0.89 · +3.61 |
+| [-5%, +0%) | 62 · +0.41 · +1.27 | 151 · +0.66 · +2.13 | 157 · +0.56 · +2.04 |
+| [+0%, +5%) | 119 · +0.43 · +1.07 | 248 · +0.65 · +1.87 | 203 · +1.32 · +3.03 |
+| [+5%, +10%) | 92 · +1.01 · +2.36 | 220 · +0.39 · +1.47 | 160 · +0.53 · +2.09 |
+| [+10%, +20%) | 126 · +0.65 · +2.20 | 252 · +0.51 · +1.96 | 200 · +0.74 · +2.54 |
+| [+20%, +50%) | 122 · +0.45 · +2.18 | 210 · +0.38 · +2.02 | 183 · +0.57 · +1.52 |
+| [+50%, +100%) | 37 · +1.58 · +6.79 | 61 · +0.44 · +2.90 | 57 · +0.69 · +5.33 |
+| [+100%, +∞) | 11 · +0.68 · +4.27 | 20 · +0.78 · +5.52 | — |
+
+**D pool (gap ≤ −2 %, rv25 ≥ 0.25): the 09:25 price vs YESTERDAY'S LOW**
+
+| dlo | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| [−∞, -50%) | 18 · +0.69 · +3.81 | 28 · +0.25 · +1.72 | — |
+| [-50%, -30%) | 33 · +0.13 · +0.79 | 49 · +0.22 · +1.23 | 77 · -0.18 · -1.16 |
+| [-30%, -20%) | 42 · +0.36 · +1.35 | 61 · +0.86 · +3.04 | 93 · +0.52 · +2.05 |
+| [-20%, -10%) | 89 · +0.25 · +0.58 | 160 · +0.32 · +1.00 | 197 · +1.13 · +2.90 |
+| [-10%, -5%) | 114 · +0.14 · +0.30 | 178 · +0.53 · +1.23 | 227 · +0.23 · +0.77 |
+| [-5%, +0%) | 178 · +0.45 · +0.61 | 312 · +0.18 · +0.46 | 373 · +0.43 · +1.16 |
+| [+0%, +5%) | 66 · -0.04 · -0.11 | 212 · +0.25 · +0.80 | 270 · +0.25 · +0.63 |
+| [+5%, +∞) | 81 · +0.86 · +2.54 | 348 · +0.32 · +1.29 | 333 · +0.70 · +2.32 |
+
+**The position in yesterday's range (< 0 below the low, > 1 above the high)**
+
+**U pool**
+
+| pos | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| [−∞, -1) | — | — | — |
+| [-1, 0) | — | — | — |
+| [0, 0.25) | 10 · +0.49 · +1.77 | 42 · +0.14 · +0.68 | 63 · +0.04 · +0.23 |
+| [0.25, 0.5) | 20 · +2.75 · +4.03 | 88 · +0.83 · +2.92 | 117 · +1.31 · +5.35 |
+| [0.5, 0.75) | 35 · +0.71 · +2.22 | 111 · +0.31 · +1.38 | 77 · +1.93 · +4.21 |
+| [0.75, 1) | 48 · +0.30 · +1.33 | 128 · +0.71 · +2.62 | 137 · +0.41 · +1.65 |
+| [1, 2) | 188 · +0.54 · +1.95 | 442 · +0.58 · +2.32 | 343 · +0.80 · +2.78 |
+| [2, +∞) | 320 · +0.76 · +2.57 | 570 · +0.40 · +1.70 | 483 · +0.61 · +2.11 |
+
+**D pool**
+
+| pos | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| [−∞, -1) | 276 · +0.25 · +0.64 | 357 · +0.31 · +0.98 | 487 · +0.45 · +1.47 |
+| [-1, 0) | 197 · +0.39 · +0.86 | 432 · +0.37 · +1.08 | 503 · +0.41 · +1.33 |
+| [0, 0.25) | 62 · +0.04 · +0.12 | 229 · +0.31 · +1.18 | 257 · +0.91 · +2.17 |
+| [0.25, 0.5) | 42 · +1.09 · +2.37 | 172 · +0.33 · +1.10 | 170 · +1.04 · +2.06 |
+| [0.5, 0.75) | 32 · +0.97 · +2.64 | 125 · +0.39 · +1.48 | 123 · -0.01 · -0.05 |
+| [0.75, 1) | 10 · +0.23 · +0.97 | 31 · -0.22 · -1.19 | 50 · +0.14 · +0.70 |
+| [1, 2) | — | 4 · +1.26 · +3.19 | — |
+| [2, +∞) | — | — | — |
+
+**no-gap**
+
+| pos | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|
+| [−∞, -1) | 9 · +1.13 · +0.31 | 11 · -0.28 · -0.20 | — |
+| [-1, 0) | 48 · +0.51 · +0.39 | 79 · +0.59 · +0.70 | 83 · -0.16 · -0.15 |
+| [0, 0.25) | 67 · +0.26 · +0.37 | 164 · +0.78 · +1.58 | 200 · +0.34 · +0.59 |
+| [0.25, 0.5) | 64 · +0.28 · +0.34 | 162 · +0.51 · +0.98 | 217 · +1.08 · +1.67 |
+| [0.5, 0.75) | 61 · +0.76 · +0.85 | 164 · +0.47 · +0.96 | 147 · +0.23 · +0.35 |
+| [0.75, 1) | 54 · +0.32 · +0.42 | 148 · +0.62 · +1.23 | 123 · +0.09 · +0.23 |
+| [1, 2) | 48 · +0.33 · +0.31 | 115 · +0.25 · +0.39 | 83 · -0.62 · -1.82 |
+| [2, +∞) | 10 · -0.26 · -0.20 | 23 · +0.34 · +0.10 | — |
+
+**Outside yesterday's range × a FADING premarket (pm trend in the pool's bottom 40 %, cut on 2016–20)**
+
+| pool | the range | premarket | 2016–20 | 2021 … 09-04 | held out |
+|---|---|---|---|---|---|
+| U | above the high | fading (≤ -0.87%) | 199 · +0.94 · +3.32 | 483 · +0.69 · +2.77 | 270 · +1.23 · +3.96 |
+| U | above the high | not | 309 · +0.50 · +1.71 | 528 · +0.29 · +1.24 | 557 · +0.45 · +1.63 |
+| U | inside | fading (≤ -0.87%) | 50 · +0.67 · +2.44 | 198 · +0.63 · +2.47 | 227 · +0.47 · +2.32 |
+| U | inside | not | 64 · +0.59 · +1.93 | 173 · +0.41 · +1.67 | 170 · +1.57 · +3.88 |
+| D | below the low | fading (≤ -0.91%) | 183 · +0.69 · +1.92 | 405 · +0.52 · +1.75 | 537 · +0.60 · +1.94 |
+| D | below the low | not | 290 · -0.01 · -0.02 | 384 · +0.11 · +0.28 | 453 · +0.23 · +0.76 |
+| D | inside | fading (≤ -0.91%) | 65 · +0.64 · +1.96 | 276 · +0.38 · +1.43 | 280 · +0.46 · +1.55 |
+| D | inside | not | 82 · +0.30 · +0.87 | 284 · +0.21 · +0.79 | 323 · +0.61 · +1.57 |
+| no-gap | outside | fading (≤ -0.05%) | 43 · +0.87 · +0.77 | 108 · +0.57 · +0.88 | 83 · -0.21 · -0.22 |
+| no-gap | outside | not | 71 · +0.05 · +0.04 | 119 · +0.05 · +0.05 | 113 · -0.57 · -1.21 |
+| no-gap | inside | fading (≤ -0.05%) | 101 · +0.42 · +0.71 | 355 · +0.69 · +1.50 | 323 · +0.65 · +1.17 |
+| no-gap | inside | not | 145 · +0.34 · +0.33 | 285 · +0.45 · +0.78 | 363 · +0.29 · +0.50 |
+
+**`data/equity/gaphv/dawn_floors.md`** (GH-62b)
+
+**GH-62b DawnFader's days after the open, by the HV liquidity floors**
+
+5,678 days (2020-09 … 2026-12); the floors known for 100.0%. Cells: days · PF − 1 · mean · median of the open → 15:30 short (gross, no stop).
+
+| losing legs before 07:00 | all | passes both (dv60 ≥ \$500k, open ≥ \$1) | dv60 < \$500k only | open < \$1 only | fails both |
+|---|---|---|---|---|---|
+| 0 | 2,394 · +1.54 · +5.00 % · med +4.41 | 397 · +4.00 · +6.86 % · med +6.51 | 922 · +1.37 · +5.01 % · med +3.78 | 255 · +4.29 · +6.92 % · med +5.85 | 820 · +0.86 · +3.50 % · med +3.22 |
+| 1 | 1,962 · -0.04 · -0.35 % · med +3.90 | 390 · +0.11 · +0.90 % · med +4.56 | 800 · -0.12 · -1.33 % · med +3.46 | 196 · +0.57 · +3.68 % · med +5.63 | 576 · -0.12 · -1.21 % · med +3.31 |
+| 2–4 | 1,186 · +0.32 · +2.89 % · med +7.82 | 208 · +1.20 · +6.50 % · med +9.51 | 565 · +0.27 · +2.52 % · med +8.23 | 92 · -0.09 · -1.07 % · med +4.74 | 321 · +0.23 · +2.33 % · med +6.44 |
+| 5+ | 136 · +0.86 · +8.42 % · med +16.68 | 17 · -0.48 · -12.08 % · med +10.85 | 84 · +1.72 · +12.09 % · med +17.86 | 3 | 32 · +0.76 · +7.62 % · med +18.80 |
+
+**The days DawnFader WON (0 losing legs), by year**
+
+| year | passes both | fails a floor |
+|---|---|---|
+| 2020 | 2 | 1 |
+| 2021 | 66 · +3.97 · +8.98 % · med +9.25 | 34 · +41.76 · +13.93 % · med +11.27 |
+| 2022 | 18 · +22.45 · +8.65 % · med +6.23 | 53 · +23.06 · +12.46 % · med +11.49 |
+| 2023 | 29 · +29.22 · +9.21 % · med +7.77 | 187 · +4.43 · +9.51 % · med +10.06 |
+| 2024 | 70 · +5.57 · +7.54 % · med +8.73 | 419 · +2.61 · +6.65 % · med +5.71 |
+| 2025 | 117 · +2.54 · +5.21 % · med +4.51 | 603 · +0.69 · +2.64 % · med +1.93 |
+| 2026 | 95 · +2.98 · +5.65 % · med +4.75 | 700 · +0.59 · +2.78 % · med +2.25 |
+
+The winners that pass both floors: dv60 median \$2.0M (p10 \$0.65M), open median \$3.78; DawnFader's own day there +22.3 % (all winners +27.0 %).
+Worst 5 of them after the open: WAFU 2021-03-26 -52 %, GUTS 2024-04-01 -30 %, XTIA 2025-06-17 -26 %, MSGY 2025-11-10 -26 %, RUBI 2025-08-05 -24 %
+Best 5: JDZG 2026-10-30 +58 %, INMB 2025-06-27 +43 %, MLGO 2025-05-07 +41 %, CGIX 2021-02-10 +39 %, OP 2022-03-08 +36 %
+
+**`data/equity/gaphv/dawn_pmdv.md`** (GH-62c)
+
+**GH-62c DawnFader's days after the open, by the premarket dollar volume (04:00–09:25)**
+
+days · PF − 1 · mean · median of the open → 15:30 short (gross, no stop); dv60 = the 60-session median close × volume.
+
+**The days DawnFader WON (0 losing legs before 07:00), open ≥ \$1 (1,319)**
+
+| pm \$ volume | all | dv60 ≥ \$500k | dv60 < \$500k |
+|---|---|---|---|
+| [0M, 0.1M) | — | — | — |
+| [0.1M, 0.25M) | — | — | — |
+| [0.25M, 0.5M) | 1 | — | 1 |
+| [0.5M, 1M) | 23 · -0.08 · -0.31 % · med -0.61 | 1 | 22 · +0.02 · +0.08 % · med -0.30 |
+| [1M, 2M) | 81 · -0.19 · -0.86 % · med +0.48 | 11 · +1.10 · +2.96 % · med +1.56 | 70 · -0.30 · -1.46 % · med +0.34 |
+| [2M, 5M) | 207 · +0.83 · +2.34 % · med +1.65 | 45 · +1.38 · +2.70 % · med +2.93 | 162 · +0.73 · +2.25 % · med +1.34 |
+| [5M, 10M) | 218 · +0.77 · +2.66 % · med +4.25 | 61 · +1.86 · +3.59 % · med +4.57 | 157 · +0.57 · +2.30 % · med +3.96 |
+| ≥ 10M | 789 · +2.83 · +8.06 % · med +7.30 | 279 · +5.41 · +8.45 % · med +8.24 | 510 · +2.21 · +7.84 % · med +6.98 |
+
+Spearman pm_dv ~ dv60 +0.20; pm_dv ~ o2x +0.267, dv60 ~ o2x +0.113
+
+**Every DawnFader day, open ≥ \$1 (3,383)**
+
+| pm \$ volume | all | dv60 ≥ \$500k | dv60 < \$500k |
+|---|---|---|---|
+| [0M, 0.1M) | — | — | — |
+| [0.1M, 0.25M) | — | — | — |
+| [0.25M, 0.5M) | 1 | — | 1 |
+| [0.5M, 1M) | 24 · -0.22 · -0.94 % · med -0.83 | 1 | 23 · -0.14 · -0.60 % · med -0.61 |
+| [1M, 2M) | 92 · -0.47 · -2.94 % · med -0.58 | 13 · -0.14 · -0.77 % · med -2.90 | 79 · -0.52 · -3.29 % · med -0.44 |
+| [2M, 5M) | 253 · +0.09 · +0.39 % · med +0.29 | 50 · +0.98 · +2.36 % · med +2.73 | 203 · -0.02 · -0.09 % · med +0.00 |
+| [5M, 10M) | 340 · -0.16 · -1.15 % · med +2.39 | 87 · +0.35 · +1.41 % · med +3.96 | 253 · -0.25 · -2.03 % · med +1.79 |
+| ≥ 10M | 2,673 · +0.55 · +4.04 % · med +7.06 | 861 · +0.82 · +4.65 % · med +6.81 | 1,812 · +0.46 · +3.75 % · med +7.19 |
+
+Spearman pm_dv ~ dv60 +0.15; pm_dv ~ o2x +0.220, dv60 ~ o2x +0.034
+
+**The winners, open ≥ \$1: pm \$ volume ≥ \$1M, by year**
+
+| year | pm \$ ≥ 1M | pm \$ < 1M |
+|---|---|---|
+| 2020 | 2 | — |
+| 2021 | 95 · +6.36 · +10.75 % · med +9.55 | — |
+| 2022 | 45 · +13.20 · +10.44 % · med +9.31 | — |
+| 2023 | 109 · +4.67 · +9.44 % · med +8.61 | — |
+| 2024 | 268 · +3.57 · +7.56 % · med +7.49 | 7 |
+| 2025 | 381 · +0.77 · +2.82 % · med +2.05 | 10 · -0.23 · -0.81 % · med -0.30 |
+| 2026 | 395 · +1.08 · +4.30 % · med +3.65 | 7 |
+
+**`data/equity/gaphv/dawn_causal.md`** (GH-62d)
+
+**GH-62d DawnFader's days after the open, the legs counted TO THE OPEN (causal)**
+
+5,678 days; the 09:25 mark missing for 59 (no premarket $ ≥ $100k row). Cells: days · PF − 1 · mean · median; gross.
+
+**By losing legs by 09:25**
+
+| losing by 09:25 | open → 15:30 (o2x), all | o2x, pm \$ ≥ \$10M & open ≥ \$1 | the open short (r_vs), all | r_vs, liquid |
+|---|---|---|---|---|
+| 0 | 2,731 · +0.13 · +0.85 % · med +2.76 | 938 · +0.22 · +1.77 % · med +4.98 | 2,704 · +0.10 · +0.64 % · med +2.69 | 938 · +0.14 · +1.10 % · med +4.37 |
+| 1 | 1,746 · +0.48 · +3.45 % · med +6.25 | 922 · +0.59 · +4.29 % · med +6.87 | 1,724 · +0.35 · +2.63 % · med +5.76 | 922 · +0.36 · +2.83 % · med +5.92 |
+| 2 | 659 · +0.78 · +5.26 % · med +7.83 | 416 · +0.78 · +5.44 % · med +8.31 | 656 · +0.59 · +4.12 % · med +6.82 | 416 · +0.50 · +3.68 % · med +7.08 |
+| 3–4 | 421 · +0.98 · +6.72 % · med +10.87 | 281 · +1.45 · +7.61 % · med +10.37 | 415 · +0.58 · +4.63 % · med +9.96 | 281 · +0.58 · +4.21 % · med +9.60 |
+| 5+ | 121 · +1.01 · +10.05 % · med +18.98 | 92 · +0.90 · +9.19 % · med +17.11 | 120 · +0.42 · +5.25 % · med +14.15 | 92 · +0.31 · +3.87 % · med +13.08 |
+
+**By the day's pre-open P&L (Σ over its legs, %)**
+
+| pre-open P&L | open → 15:30 (o2x), all | o2x, pm \$ ≥ \$10M & open ≥ \$1 | the open short (r_vs), all | r_vs, liquid |
+|---|---|---|---|---|
+| ≤ −50 | 65 · +3.10 · +19.57 % · med +23.45 | 47 · +3.12 · +19.75 % · med +25.00 | 63 · +1.15 · +10.57 % · med +16.91 | 47 · +0.76 · +7.52 % · med +15.07 |
+| −50…−20 | 454 · +0.63 · +5.56 % · med +10.80 | 291 · +0.98 · +7.56 % · med +11.84 | 449 · +0.42 · +3.92 % · med +9.74 | 291 · +0.61 · +5.22 % · med +10.31 |
+| −20…−10 | 570 · +0.47 · +3.91 % · med +8.55 | 345 · +0.66 · +5.27 % · med +9.34 | 557 · +0.28 · +2.58 % · med +7.07 | 345 · +0.34 · +3.13 % · med +8.33 |
+| −10…0 | 805 · +0.64 · +3.93 % · med +6.32 | 477 · +0.61 · +4.07 % · med +7.12 | 766 · +0.44 · +3.02 % · med +6.17 | 477 · +0.35 · +2.58 % · med +6.44 |
+| 0…+10 | 934 · +0.30 · +1.96 % · med +4.15 | 455 · +0.14 · +1.03 % · med +3.34 | 934 · +0.20 · +1.43 % · med +3.86 | 455 · +0.02 · +0.12 % · med +2.99 |
+| +10…+20 | 1,279 · +0.17 · +1.16 % · med +3.81 | 486 · +0.13 · +1.18 % · med +5.64 | 1,279 · +0.23 · +1.45 % · med +3.71 | 486 · +0.18 · +1.39 % · med +5.31 |
+| +20…+50 | 1,469 · +0.28 · +1.80 % · med +2.85 | 503 · +0.89 · +5.30 % · med +6.40 | 1,469 · +0.18 · +1.20 % · med +2.57 | 503 · +0.50 · +3.33 % · med +5.07 |
+| > +50 | 102 · +1.04 · +6.86 % · med +9.93 | 45 · +0.77 · +5.97 % · med +9.86 | 102 · +0.51 · +3.79 % · med +7.86 | 45 · +0.36 · +2.81 % · med +5.62 |
+
+**The squeezed days (≥ 1 losing leg by 09:25), liquid, by year — o2x | r_vs**
+
+| year | o2x | r_vs | the early winners (0) o2x |
+|---|---|---|---|
+| 2020 | (3) | (3) | (3) |
+| 2021 | 105 · +4.10 · +13.68 % · med +15.39 | 105 · +1.78 · +9.79 % · med +13.94 | 96 · +0.56 · +4.07 % · med +9.18 |
+| 2022 | 51 · -0.01 · -0.08 % · med +6.46 | 51 · -0.09 · -1.03 % · med +6.71 | 35 · +1.61 · +7.13 % · med +7.05 |
+| 2023 | 100 · +1.38 · +8.29 % · med +10.95 | 100 · +0.52 · +4.40 % · med +9.15 | 57 · +2.81 · +9.83 % · med +10.83 |
+| 2024 | 353 · +0.77 · +5.84 % · med +10.43 | 353 · +0.37 · +3.33 % · med +9.11 | 167 · +1.00 · +5.53 % · med +9.51 |
+| 2025 | 529 · +0.39 · +3.04 % · med +6.87 | 529 · +0.21 · +1.71 % · med +6.03 | 265 · -0.10 · -0.82 % · med +2.18 |
+| 2026 | 570 · +0.87 · +5.65 % · med +6.23 | 570 · +0.52 · +3.74 % · med +5.51 | 315 · -0.08 · -0.85 % · med +3.10 |
+
+**Stopped legs only (the covers that filled before 09:25), liquid — o2x**
+
+| stopped before 09:25 | o2x |
+|---|---|
+| 0 | 981 · +0.20 · +1.60 % · med +4.79 |
+| 1 | 884 · +0.64 · +4.60 % · med +7.15 |
+| 2 | 412 · +0.79 · +5.49 % · med +8.33 |
+| 3+ | 372 · +1.23 · +7.97 % · med +11.75 |
+
+**`data/equity/gaphv/early.md`** (GH-76 (the floored subset))
+
+**GH-76 Generalizing "DawnFader won": early activity (04:00–07:00 $) and the fade since 07:00**
+
+251,226 active events (premarket $ ≥ \$250k, open ≥ \$1, earnings out), 938 of them DawnFader days. Cells: trades/yr · PF − 1 · mean %, 2016–20 | 2021 … 12-23; r_vs (the open short, the volatility stop + 15:30), gross.
+
+**1 The new measures on DawnFader's own days: do they separate WON from LOST?**
+
+| | days | r7 median | dd_hi median | slope7 median (/h) | z7 median | dv0407 median |
+|---|---|---|---|---|---|---|
+| won (0 losing legs) | 367 | -3.9% | -22.6% | -0.009 | -0.41 | \$9.9M |
+| lost (≥ 1) | 571 | -1.2% | -14.1% | -0.005 | -0.24 | \$22.4M |
+
+Spearman with "won": r7 -0.17, dd_hi -0.34, slope7 -0.10, z7 -0.07
+
+**2 Every active stock: 04:00–07:00 \$ volume × the move since 07:00 (r7 = p0925 / p0700 − 1)**
+
+**2016–20** (trades/yr · PF − 1 · mean %)
+
+| dv0407 \\ r7 | [−∞, -20%) | [-20%, -10%) | [-10%, -5%) | [-5%, -2%) | [-2%, +2%) | [+2%, +∞) |
+|---|---|---|---|---|---|---|
+| [\$0M, \$0.1M) | 24 · +0.53 · +2.39 | 87 · +0.50 · +1.57 | 275 · +0.33 · +0.87 | 791 · +0.14 · +0.27 | 3,069 · +0.01 · +0.01 | 1,304 · +0.09 · +0.24 |
+| [\$0.1M, \$0.5M) | 5 · -0.28 · -1.43 | 30 · +1.16 · +3.02 | 96 · +0.26 · +0.74 | 277 · +0.22 · +0.40 | 1,866 · -0.01 · -0.02 | 344 · +0.11 · +0.29 |
+| [\$0.5M, \$2M) | 5 · +0.26 · +1.77 | 20 · +1.70 · +4.60 | 48 · +0.65 · +1.82 | 126 · +0.26 · +0.51 | 1,044 · -0.01 · -0.01 | 167 · -0.01 · -0.02 |
+| [\$2M, \$5M) | (5) | 7 · +0.92 · +3.55 | 12 · +0.19 · +0.74 | 37 · +0.09 · +0.21 | 304 · +0.04 · +0.06 | 57 · +0.88 · +1.80 |
+| [\$5M, ∞) | (5) | 2 · +1.63 · +6.19 | 12 · +0.26 · +0.72 | 33 · +0.04 · +0.07 | 238 · +0.19 · +0.24 | 46 · +0.24 · +0.64 |
+
+**2021 … 12-23** (trades/yr · PF − 1 · mean %)
+
+| dv0407 \\ r7 | [−∞, -20%) | [-20%, -10%) | [-10%, -5%) | [-5%, -2%) | [-2%, +2%) | [+2%, +∞) |
+|---|---|---|---|---|---|---|
+| [\$0M, \$0.1M) | 41 · +0.00 · +0.02 | 90 · +0.73 · +2.28 | 377 · -0.11 · -0.31 | 1,571 · -0.06 · -0.12 | 6,132 · +0.04 · +0.06 | 2,360 · +0.24 · +0.57 |
+| [\$0.1M, \$0.5M) | 13 · +0.95 · +4.12 | 53 · +0.34 · +1.30 | 240 · -0.09 · -0.30 | 1,114 · -0.04 · -0.08 | 6,982 · +0.02 · +0.04 | 1,217 · +0.25 · +0.62 |
+| [\$0.5M, \$2M) | 8 · +0.52 · +2.50 | 42 · +0.07 · +0.33 | 148 · +0.13 · +0.45 | 603 · -0.03 · -0.07 | 4,242 · +0.02 · +0.03 | 656 · +0.24 · +0.65 |
+| [\$2M, \$5M) | 4 · +2.55 · +6.03 | 26 · +0.78 · +2.71 | 66 · +0.34 · +1.24 | 223 · +0.06 · +0.17 | 1,624 · +0.05 · +0.08 | 265 · +0.45 · +1.20 |
+| [\$5M, ∞) | 12 · +3.75 · +10.61 | 46 · +1.80 · +6.29 | 94 · +0.47 · +1.99 | 280 · +0.17 · +0.47 | 2,026 · +0.03 · +0.05 | 353 · +0.30 · +1.05 |
+
+**3 Every active stock: 04:00–07:00 \$ volume × the drop from the 04:00–07:00 high (dd_hi = p0925 / hi0407 − 1)**
+
+**2016–20** (trades/yr · PF − 1 · mean %)
+
+| dv0407 \\ dd_hi | [−∞, -30%) | [-30%, -20%) | [-20%, -10%) | [-10%, -5%) | [-5%, +0%) | [+0%, +∞) |
+|---|---|---|---|---|---|---|
+| [\$0M, \$0.1M) | 14 · +0.75 · +3.63 | 30 · +0.13 · +0.58 | 169 · +0.56 · +1.57 | 510 · +0.24 · +0.60 | 2,597 · +0.01 · +0.02 | 2,229 · +0.07 · +0.14 |
+| [\$0.1M, \$0.5M) | 7 · -0.27 · -1.70 | 19 · +1.19 · +3.78 | 103 · +0.53 · +1.55 | 236 · +0.04 · +0.11 | 1,539 · -0.02 · -0.02 | 715 · +0.11 · +0.17 |
+| [\$0.5M, \$2M) | 8 · +1.01 · +4.50 | 17 · +1.60 · +4.62 | 56 · +1.13 · +3.09 | 126 · +0.02 · +0.06 | 852 · -0.06 · -0.08 | 350 · +0.01 · +0.01 |
+| [\$2M, \$5M) | 3 · +9.06 · +10.80 | 5 · +0.73 · +3.01 | 18 · +0.19 · +0.89 | 42 · +0.29 · +0.74 | 259 · +0.03 · +0.03 | 91 · +0.51 · +0.70 |
+| [\$5M, ∞) | (9) | 4 · +0.24 · +1.22 | 13 · +2.36 · +4.17 | 38 · +0.33 · +0.65 | 202 · +0.07 · +0.09 | 75 · +0.05 · +0.09 |
+
+**2021 … 12-23** (trades/yr · PF − 1 · mean %)
+
+| dv0407 \\ dd_hi | [−∞, -30%) | [-30%, -20%) | [-20%, -10%) | [-10%, -5%) | [-5%, +0%) | [+0%, +∞) |
+|---|---|---|---|---|---|---|
+| [\$0M, \$0.1M) | 29 · -0.03 · -0.21 | 30 · +0.50 · +2.01 | 210 · +0.24 · +0.82 | 961 · -0.05 · -0.14 | 5,515 · +0.03 · +0.05 | 3,826 · +0.17 · +0.32 |
+| [\$0.1M, \$0.5M) | 12 · +0.89 · +4.09 | 39 · +0.27 · +1.08 | 286 · +0.19 · +0.63 | 1,023 · -0.02 · -0.05 | 6,037 · +0.02 · +0.04 | 2,223 · +0.14 · +0.24 |
+| [\$0.5M, \$2M) | 20 · +0.66 · +2.63 | 48 · +0.24 · +1.02 | 228 · +0.16 · +0.63 | 545 · +0.03 · +0.10 | 3,607 · +0.00 · +0.00 | 1,251 · +0.15 · +0.26 |
+| [\$2M, \$5M) | 15 · +2.30 · +5.40 | 35 · +0.59 · +2.18 | 95 · +0.36 · +1.51 | 208 · +0.09 · +0.29 | 1,390 · +0.05 · +0.09 | 465 · +0.24 · +0.38 |
+| [\$5M, ∞) | 40 · +0.94 · +4.99 | 59 · +0.78 · +3.66 | 137 · +0.64 · +2.55 | 249 · +0.11 · +0.36 | 1,718 · +0.03 · +0.06 | 608 · +0.21 · +0.41 |
+
+**3b The early CONTINUITY: present 1 s bars 04:00–07:00 (of 10,800) × the move since 07:00**
+
+**2016–20**
+
+| n0407 \\ r7 | [−∞, -20%) | [-20%, -10%) | [-10%, -5%) | [-5%, -2%) | [-2%, +2%) | [+2%, +∞) |
+|---|---|---|---|---|---|---|
+| [0, 100) | 26 · +0.40 · +1.86 | 98 · +0.59 · +1.78 | 332 · +0.33 · +0.83 | 1,067 · +0.13 · +0.23 | 5,618 · -0.01 · -0.02 | 1,647 · +0.05 · +0.13 |
+| [100, 300) | 3 · -0.08 · -0.43 | 20 · +0.78 · +2.26 | 65 · +0.36 · +1.06 | 127 · +0.43 · +0.91 | 631 · -0.02 · -0.04 | 163 · +0.47 · +1.35 |
+| [300, 1000) | 4 · +0.52 · +3.25 | 19 · +2.09 · +5.11 | 33 · +0.44 · +1.53 | 56 · +0.27 · +0.70 | 216 · +0.31 · +0.55 | 81 · +0.10 · +0.45 |
+| [1000, 3000) | 2 · +4.52 · +5.31 | 8 · +1.44 · +5.04 | 12 · +0.44 · +1.77 | 12 · -0.14 · -0.54 | 47 · +0.49 · +0.83 | 23 · +0.58 · +2.28 |
+| [3000, inf) | (3) | (5) | (8) | (8) | 8 · +1.34 · +3.26 | 4 · +1.00 · +4.25 |
+
+**2021 … 12-23**
+
+| n0407 \\ r7 | [−∞, -20%) | [-20%, -10%) | [-10%, -5%) | [-5%, -2%) | [-2%, +2%) | [+2%, +∞) |
+|---|---|---|---|---|---|---|
+| [0, 100) | 45 · +0.03 · +0.19 | 105 · +0.64 · +2.01 | 449 · -0.10 · -0.27 | 2,280 · -0.12 · -0.25 | 12,875 · +0.02 · +0.02 | 3,073 · +0.19 · +0.43 |
+| [100, 300) | 8 · +0.69 · +3.21 | 36 · +0.10 · +0.43 | 176 · -0.07 · -0.25 | 739 · -0.00 · -0.01 | 4,344 · +0.01 · +0.02 | 827 · +0.34 · +0.86 |
+| [300, 1000) | 9 · +1.42 · +5.73 | 46 · +0.32 · +1.28 | 157 · +0.03 · +0.12 | 501 · +0.08 · +0.22 | 2,550 · +0.08 · +0.16 | 584 · +0.33 · +1.04 |
+| [1000, 3000) | 7 · +2.38 · +6.47 | 36 · +0.59 · +2.45 | 96 · +0.41 · +1.59 | 203 · +0.34 · +1.01 | 966 · +0.05 · +0.11 | 260 · +0.41 · +1.57 |
+| [3000, inf) | 9 · +3.13 · +10.26 | 33 · +2.48 · +8.32 | 46 · +0.56 · +3.00 | 69 · +0.41 · +1.46 | 272 · +0.11 · +0.26 | 108 · +0.28 · +1.70 |
+
+**The bar count inside dv0407 ≥ \$2M and r7 ≤ −10 %**
+
+| n0407 at least | 2016–20 | 2021 … 12-23 |
+|---|---|---|
+| 0 | 11 · +1.70 · +5.47 | 88 · +1.75 · +5.84 |
+| 300 | 11 · +1.81 · +5.71 | 86 · +1.77 · +5.99 |
+| 1,000 | 8 · +2.37 · +6.87 | 74 · +1.95 · +6.66 |
+| 2,000 | 4 · +0.82 · +4.68 | 56 · +2.34 · +7.65 |
+| 3,000 | (8) | 42 · +2.62 · +8.74 |
+| 5,000 | (3) | 26 · +3.26 · +10.14 |
+
+**4 Which fade measure grades best? Quintiles inside dv0407 ≥ \$2M (33,320 events; cuts on 2016–20)**
+
+**r7** (cuts -0.0139, -0.0035, +0.00256, +0.0126; Spearman with r_vs -0.012 | +0.007)
+
+| quintile | 2016–20 | 2021 … 12-23 |
+|---|---|---|
+| Q1 | 150 · +0.32 · +0.72 | 1,080 · +0.32 · +0.89 |
+| Q2 | 150 · +0.02 · +0.02 | 1,068 · +0.03 · +0.05 |
+| Q3 | 150 · -0.07 · -0.08 | 886 · +0.02 · +0.03 |
+| Q4 | 150 · +0.24 · +0.28 | 1,023 · +0.02 · +0.03 |
+| Q5 | 150 · +0.50 · +1.02 | 962 · +0.31 · +0.82 |
+
+**dd_hi** (cuts -0.0424, -0.02, -0.00868, +0.000969; Spearman with r_vs -0.062 | -0.039)
+
+| quintile | 2016–20 | 2021 … 12-23 |
+|---|---|---|
+| Q1 | 150 · +0.58 · +1.42 | 1,007 · +0.33 · +1.18 |
+| Q2 | 150 · +0.08 · +0.13 | 1,110 · +0.01 · +0.03 |
+| Q3 | 150 · -0.09 · -0.12 | 979 · +0.11 · +0.17 |
+| Q4 | 150 · +0.08 · +0.08 | 944 · +0.03 · +0.04 |
+| Q5 | 150 · +0.27 · +0.46 | 979 · +0.24 · +0.45 |
+
+**slope7** (cuts -0.00645, -0.00187, +0.000835, +0.00485; Spearman with r_vs -0.040 | +0.005)
+
+| quintile | 2016–20 | 2021 … 12-23 |
+|---|---|---|
+| Q1 | 150 · +0.63 · +1.31 | 1,016 · +0.37 · +0.99 |
+| Q2 | 150 · +0.06 · +0.08 | 1,005 · +0.03 · +0.05 |
+| Q3 | 150 · -0.08 · -0.10 | 893 · +0.13 · +0.18 |
+| Q4 | 150 · -0.03 · -0.04 | 1,018 · +0.00 · +0.01 |
+| Q5 | 150 · +0.34 · +0.71 | 1,086 · +0.22 · +0.59 |
+
+**z7** (cuts -1.07, -0.43, +0.265, +0.966; Spearman with r_vs -0.022 | -0.020)
+
+| quintile | 2016–20 | 2021 … 12-23 |
+|---|---|---|
+| Q1 | 150 · +0.23 · +0.32 | 1,023 · +0.29 · +0.56 |
+| Q2 | 150 · +0.56 · +0.77 | 976 · +0.23 · +0.49 |
+| Q3 | 150 · +0.27 · +0.48 | 991 · +0.24 · +0.51 |
+| Q4 | 150 · +0.17 · +0.30 | 972 · +0.18 · +0.37 |
+| Q5 | 150 · +0.06 · +0.10 | 1,055 · -0.02 · -0.05 |
+
+**5 Against the benchmark (the same events, the same return)**
+
+| cell | 2016–20 | 2021 … 12-23 |
+|---|---|---|
+| ⭐ DawnFader WON, pm \$ ≥ \$10M (GH-62c) — r_vs | (2) | 43 · +7.39 · +9.08 |
+| the same — GH-62c's o2x (first 09:30 VWAP → 15:30, no stop) | (2) | 43 · +6.25 · +8.86 |
+| dv0407 ≥ \$2M, r7 ≤ −10 % (DawnFader days 34%) | 11 · +1.70 · +5.47 | 88 · +1.75 · +5.84 |
+| ↳ not a DawnFader day | 11 · +1.62 · +5.31 | 56 · +0.99 · +3.64 |
+| dv0407 ≥ \$2M, dd_hi ≤ −20 % (DawnFader days 40%) | 13 · +1.70 · +5.60 | 149 · +0.88 · +3.85 |
+| ↳ not a DawnFader day | 13 · +1.63 · +5.47 | 87 · +0.67 · +2.88 |
+| dv0407 ≥ \$2M, pm \$ ≥ \$10M, r7 ≤ −10 % (DawnFader days 37%) | 11 · +1.75 · +5.73 | 73 · +1.80 · +6.20 |
+| ↳ not a DawnFader day | 11 · +1.67 · +5.58 | 43 · +0.98 · +3.69 |
+| dv0407 ≥ \$2M, pm \$ ≥ \$10M, dd_hi ≤ −20 % (DawnFader days 44%) | 12 · +1.90 · +6.22 | 106 · +1.03 · +4.75 |
+| ↳ not a DawnFader day | 12 · +1.82 · +6.10 | 55 · +0.73 · +3.33 |
+| dv0407 ≥ \$2M, n0407 ≥ 1,000, pm \$ ≥ \$10M, r7 ≤ −10 % (DawnFader days 46%) | 7 · +2.48 · +7.36 | 60 · +2.07 · +7.32 |
+| ↳ not a DawnFader day | 7 · +2.34 · +7.17 | 30 · +1.21 · +4.93 |
+
+**`data/equity/gaphv/early_all.md`** (GH-76b)
+
+**GH-76b "Early activity + a fade since 07:00" on every active stock-day (floors post hoc)**
+
+1,514,620 stock-days with premarket \$ ≥ \$100k (45,101 earnings days out). DawnFader days present: 5,508 of 5,678. Cells: trades/yr · PF − 1 · mean %, 2016–20 | 2021 … 12-23; r_vs, gross.
+
+EARLY (dv0407 ≥ \$1M and n0407 ≥ 1,000 bars, DawnFader's p5): 32,126 events; of them open ≥ \$1 87%, dv60 ≥ \$500k 74%; DawnFader days among them 16%.
+
+**1 On DawnFader's own days: the fade measures vs WON**
+
+| | days | r7 median | dd_hi median | slope7 median (/h) | z7 median |
+|---|---|---|---|---|---|
+| won (0 losing legs) | 2,327 | -4.2% | -30.8% | -0.015 | -0.52 |
+| lost (≥ 1) | 3,181 | -3.8% | -22.8% | -0.016 | -0.57 |
+
+Spearman with "won": r7 -0.04 · dd_hi -0.27 · slope7 -0.02 · z7 +0.01
+
+**2 EARLY, any price: the move since 07:00 (r7) — r_vs**
+
+| r7 | 2016–20 | 2021 … 12-23 | of them DawnFader days |
+|---|---|---|---|
+| [−∞, -30%) | 4 · -0.77 · -20.57 | 40 · +1.82 · +8.72 | 63% |
+| [-30%, -20%) | 7 · +2.40 · +8.17 | 92 · +0.32 · +2.39 | 60% |
+| [-20%, -10%) | 16 · +1.22 · +5.89 | 325 · +0.39 · +2.52 | 51% |
+| [-10%, -5%) | 20 · +0.89 · +3.51 | 419 · +0.33 · +1.85 | 35% |
+| [-5%, +0%) | 60 · +0.26 · +0.63 | 2,091 · +0.08 · +0.20 | 8% |
+| [+0%, +5%) | 61 · +0.62 · +1.34 | 1,798 · +0.23 · +0.56 | 7% |
+| [+5%, +∞) | 21 · +0.78 · +5.87 | 467 · +0.36 · +2.66 | 34% |
+
+**2 EARLY, any price: the drop from the 04:00–07:00 high (dd_hi) — r_vs**
+
+| dd_hi | 2016–20 | 2021 … 12-23 | of them DawnFader days |
+|---|---|---|---|
+| [−∞, -50%) | 3 · -0.88 · -28.21 | 108 · +0.15 · +1.18 | 71% |
+| [-50%, -30%) | 14 · +1.29 · +6.84 | 451 · +0.25 · +1.71 | 62% |
+| [-30%, -20%) | 18 · +0.66 · +3.85 | 496 · +0.29 · +1.85 | 43% |
+| [-20%, -10%) | 21 · +1.65 · +6.17 | 589 · +0.28 · +1.64 | 27% |
+| [-10%, -5%) | 25 · +0.20 · +0.77 | 412 · +0.29 · +1.31 | 10% |
+| [-5%, +0%) | 72 · +0.09 · +0.21 | 2,399 · +0.17 · +0.29 | 1% |
+| [+0%, +∞) | 35 · +1.18 · +3.63 | 778 · +0.37 · +1.03 | 7% |
+
+**2 EARLY, open ≥ \$1: the move since 07:00 (r7) — r_vs**
+
+| r7 | 2016–20 | 2021 … 12-23 | of them DawnFader days |
+|---|---|---|---|
+| [−∞, -30%) | 3 · -0.91 · -32.20 | 26 · +1.05 · +6.14 | 60% |
+| [-30%, -20%) | 5 · +1.91 · +7.83 | 57 · +0.46 · +3.09 | 60% |
+| [-20%, -10%) | 15 · +0.90 · +4.74 | 206 · +0.27 · +1.88 | 49% |
+| [-10%, -5%) | 18 · +1.06 · +3.81 | 293 · +0.32 · +1.79 | 28% |
+| [-5%, +0%) | 57 · +0.18 · +0.44 | 1,933 · +0.05 · +0.13 | 5% |
+| [+0%, +5%) | 60 · +0.73 · +1.42 | 1,687 · +0.21 · +0.45 | 4% |
+| [+5%, +∞) | 20 · +1.00 · +6.93 | 334 · +0.38 · +2.66 | 28% |
+
+**2 EARLY, open ≥ \$1: the drop from the 04:00–07:00 high (dd_hi) — r_vs**
+
+| dd_hi | 2016–20 | 2021 … 12-23 | of them DawnFader days |
+|---|---|---|---|
+| [−∞, -50%) | 2 · -0.89 · -31.82 | 69 · +0.12 · +0.97 | 66% |
+| [-50%, -30%) | 11 · +0.68 · +4.45 | 249 · +0.23 · +1.58 | 60% |
+| [-30%, -20%) | 17 · +0.74 · +4.10 | 302 · +0.13 · +0.93 | 38% |
+| [-20%, -10%) | 18 · +1.44 · +6.02 | 438 · +0.32 · +1.80 | 23% |
+| [-10%, -5%) | 23 · +0.24 · +0.80 | 366 · +0.19 · +0.87 | 9% |
+| [-5%, +0%) | 71 · +0.19 · +0.39 | 2,369 · +0.14 · +0.24 | 1% |
+| [+0%, +∞) | 35 · +1.39 · +3.93 | 743 · +0.40 · +0.98 | 5% |
+
+**3 The early-activity floors, post hoc, at r7 ≤ −10 % (open ≥ \$1) — r_vs**
+
+| dv0407 at least \\ n0407 at least | 0 | 300 | 1,000 | 3,000 |
+|---|---|---|---|---|
+| \$0M | 836 · +0.38 · +1.97 | 423 · +0.39 · +2.39 | 303 · +0.38 · +2.54 | 190 · +0.33 · +2.56 |
+| \$0.25M | 443 · +0.38 · +2.28 | 402 · +0.38 · +2.38 | 303 · +0.38 · +2.54 | 190 · +0.33 · +2.56 |
+| \$1M | 332 · +0.34 · +2.27 | 323 · +0.36 · +2.38 | 289 · +0.37 · +2.51 | 190 · +0.33 · +2.56 |
+| \$5M | 208 · +0.43 · +3.01 | 208 · +0.43 · +2.97 | 201 · +0.41 · +2.89 | 172 · +0.36 · +2.74 |
+
+(2021 … 12-23 only.)
+
+**4 Which fade measure grades best? Quintiles inside EARLY, open ≥ \$1 (27,910; cuts on 2016–20)**
+
+**r7** (cuts -0.0635, -0.00927, +0.00189, +0.0213; Spearman with r_vs -0.016 | -0.010)
+
+| quintile | 2016–20 | 2021 … 12-23 |
+|---|---|---|
+| Q1 | 36 · +0.27 · +1.90 | 486 · +0.33 · +2.16 |
+| Q2 | 35 · +0.41 · +1.18 | 998 · +0.12 · +0.43 |
+| Q3 | 35 · +0.26 · +0.43 | 1,326 · +0.04 · +0.07 |
+| Q4 | 35 · +0.52 · +0.96 | 1,105 · +0.13 · +0.24 |
+| Q5 | 36 · +1.03 · +5.05 | 622 · +0.38 · +2.10 |
+
+**dd_hi** (cuts -0.165, -0.0501, -0.0152, -0.000354; Spearman with r_vs -0.105 | -0.095)
+
+| quintile | 2016–20 | 2021 … 12-23 |
+|---|---|---|
+| Q1 | 36 · +0.33 · +2.42 | 761 · +0.19 · +1.35 |
+| Q2 | 35 · +0.63 · +2.42 | 663 · +0.25 · +1.23 |
+| Q3 | 35 · +0.02 · +0.06 | 976 · +0.13 · +0.29 |
+| Q4 | 35 · +0.58 · +0.74 | 1,365 · +0.15 · +0.19 |
+| Q5 | 36 · +1.40 · +3.90 | 772 · +0.40 · +0.96 |
+
+**slope7** (cuts -0.0249, -0.00567, +3.39e-05, +0.00651; Spearman with r_vs -0.074 | -0.024)
+
+| quintile | 2016–20 | 2021 … 12-23 |
+|---|---|---|
+| Q1 | 36 · +0.41 · +3.03 | 517 · +0.32 · +2.06 |
+| Q2 | 35 · +0.24 · +0.86 | 774 · +0.22 · +0.81 |
+| Q3 | 35 · +0.31 · +0.52 | 1,250 · +0.19 · +0.31 |
+| Q4 | 35 · +0.05 · +0.09 | 1,202 · +0.06 · +0.11 |
+| Q5 | 36 · +1.28 · +5.03 | 793 · +0.23 · +1.17 |
+
+**z7** (cuts -1.08, -0.47, +0.176, +0.908; Spearman with r_vs -0.073 | -0.025)
+
+| quintile | 2016–20 | 2021 … 12-23 |
+|---|---|---|
+| Q1 | 36 · +0.07 · +0.38 | 992 · +0.28 · +0.96 |
+| Q2 | 35 · +0.56 · +2.17 | 930 · +0.14 · +0.51 |
+| Q3 | 35 · +0.82 · +2.39 | 904 · +0.28 · +0.86 |
+| Q4 | 35 · +0.86 · +2.87 | 888 · +0.24 · +0.69 |
+| Q5 | 36 · +0.59 · +1.76 | 822 · +0.14 · +0.38 |
+
+**5 Against the A+ cell (the same events, the same return)**
+
+| cell | 2016–20 | 2021 … 12-23 | DawnFader days |
+|---|---|---|---|
+| ⭐ A+: DawnFader WON, pm \$ ≥ \$10M, open ≥ \$1 — r_vs | (2) | 127 · +2.11 · +6.94 | 100% |
+| the same — o2x (GH-62c) | (2) | 127 · +2.82 · +8.07 | 100% |
+| EARLY, open ≥ \$1, r7 ≤ −10 % | 23 · +0.12 · +1.05 | 289 · +0.37 · +2.51 | 52% |
+| ↳ not a DawnFader day | 22 · +0.11 · +0.92 | 130 · +0.39 · +2.31 | — |
+| EARLY, open ≥ \$1, dd_hi ≤ −20 % | 30 · +0.19 · +1.53 | 621 · +0.17 · +1.19 | 50% |
+| ↳ not a DawnFader day | 30 · +0.18 · +1.44 | 299 · +0.19 · +1.21 | — |
+| EARLY, open ≥ \$1, pm \$ ≥ \$10M, r7 ≤ −10 % | 17 · +0.05 · +0.53 | 211 · +0.46 · +3.18 | 63% |
+| ↳ not a DawnFader day | 17 · +0.04 · +0.36 | 70 · +0.73 · +3.88 | — |
+| EARLY, open ≥ \$1, pm \$ ≥ \$10M, dd_hi ≤ −20 % | 22 · +0.09 · +0.87 | 366 · +0.27 · +2.05 | 64% |
+| ↳ not a DawnFader day | 22 · +0.08 · +0.74 | 120 · +0.31 · +2.09 | — |
+| EARLY, open ≥ \$1, pm \$ ≥ \$10M, r7 ≤ −10 %, dd_hi ≤ −20 % | 14 · -0.10 · -1.20 | 181 · +0.39 · +2.90 | 66% |
+| ↳ not a DawnFader day | 14 · -0.12 · -1.43 | 54 · +0.61 · +3.62 | — |
+
+**`data/equity/gaphv/early_add.md`** (GH-76c)
+
+**GH-76c DawnFader's ingredients as plain features: the spike over D's after-hours EWMA, and no re-spike**
+
+1,469,519 active stock-days (earnings out); D's EWMA known for 99.9%. Cells: trades/yr · PF − 1 · mean %, 2016–20 | 2021 … 12-23; r_vs, gross.
+
+**1 On DawnFader's own days: the new features vs WON**
+
+| | days | dew_hi median | rehi7 median | share re-spiked (rehi7 > 0) | retr median | retr07 median |
+|---|---|---|---|---|---|---|
+| won (0 losing legs) | 2,327 | +46% | -22.2% | 1% | 0.20 | 0.20 |
+| lost (≥ 1) | 3,181 | +55% | -10.6% | 27% | 0.37 | 0.33 |
+
+Spearman with "won": dew_hi -0.13 · rehi7 -0.38 · retr -0.30 · retr07 -0.22 · dd_hi -0.27
+
+**2 The ladder: DawnFader's ingredients one at a time (EARLY, open ≥ \$1, pm \$ ≥ \$10M to start)**
+
+| cell | 2016–20 | 2021 … 12-23 | DawnFader days | its non-DawnFader days, 2021 … 12-23 |
+|---|---|---|---|---|
+| ⭐ A+: DawnFader WON, pm \$ ≥ \$10M, open ≥ \$1 | (2) | 127 · +2.11 · +6.94 | 100% | — |
+| EARLY, open ≥ \$1, pm \$ ≥ \$10M | 166 · +0.51 · +1.86 | 3,796 · +0.24 · +0.68 | 11% | 3,372 · +0.22 · +0.47 |
+| + the spike: dew_hi ≥ +10 % | 53 · +0.64 · +4.53 | 752 · +0.36 · +2.49 | 54% | 328 · +0.48 · +2.61 |
+| + no re-spike: rehi7 ≤ 0 | 34 · +0.05 · +0.39 | 553 · +0.29 · +1.94 | 57% | 223 · +0.48 · +2.41 |
+| + a small rebound: retr ≤ 0.5 | 24 · +0.04 · +0.30 | 383 · +0.42 · +2.62 | 62% | 135 · +0.55 · +2.62 |
+| + the fade: dd_hi ≤ −20 % | 15 · +0.06 · +0.62 | 272 · +0.35 · +2.51 | 73% | 65 · +0.48 · +3.02 |
+| (alt) spike + no re-spike + dd_hi ≤ −20 %, no rebound cut | 18 · -0.11 · -1.27 | 311 · +0.29 · +2.23 | 72% | 77 · +0.56 · +3.50 |
+| (alt) spike + retr07 ≤ 0.5 (the rebound before 07:00) + dd_hi ≤ −20 % | 15 · +0.18 · +1.68 | 249 · +0.26 · +2.04 | 72% | 62 · +0.42 · +2.77 |
+
+**3 The spike × the re-spike (EARLY, open ≥ \$1, pm \$ ≥ \$10M; 2021 … 12-23)**
+
+| dew_hi \\ rehi7 | [−∞, -30%) | [-30%, -20%) | [-20%, -10%) | [-10%, +0%) | [+0%, +∞) |
+|---|---|---|---|---|---|
+| [−∞, +0%) | 3 · -0.66 · -7.57 | 2 · -0.50 · -3.57 | 8 · -0.02 · -0.12 | 385 · -0.11 · -0.20 | 322 · +0.32 · +0.44 |
+| [+0%, +10%) | 2 · -0.52 · -5.38 | 5 · -0.47 · -4.37 | 20 · +0.51 · +2.71 | 1,345 · +0.07 · +0.13 | 950 · +0.29 · +0.50 |
+| [+10%, +30%) | 4 · -0.60 · -9.60 | 11 · +1.09 · +4.69 | 52 · +0.70 · +3.52 | 157 · +0.51 · +2.31 | 105 · +0.94 · +4.68 |
+| [+30%, +60%) | 7 · +0.47 · +2.68 | 25 · +0.44 · +2.88 | 56 · -0.07 · -0.65 | 57 · +0.13 · +0.93 | 52 · +0.31 · +2.61 |
+| [+60%, +100%) | 17 · +0.82 · +4.63 | 26 · +0.80 · +3.90 | 24 · +0.43 · +2.74 | 22 · +0.20 · +1.71 | 23 · +0.16 · +1.79 |
+| [+100%, +∞) | 46 · -0.06 · -0.69 | 19 · +0.48 · +3.29 | 20 · +0.15 · +1.60 | 10 · +0.63 · +5.30 | 20 · +0.76 · +7.12 |
+
+**4 Inside the spike cell (EARLY, open ≥ \$1, pm \$ ≥ \$10M, dew_hi ≥ +10 %; 4,734): quintiles (cuts on 2016–20)**
+
+**retr** (cuts +0.152, +0.318, +0.602, +1.26)
+
+| quintile | 2016–20 | 2021 … 12-23 |
+|---|---|---|
+| Q1 | 11 · -0.20 · -2.14 | 146 · +0.50 · +2.93 |
+| Q2 | 11 · +1.56 · +5.66 | 157 · +0.49 · +3.03 |
+| Q3 | 11 · -0.14 · -1.57 | 157 · +0.33 · +2.18 |
+| Q4 | 11 · +1.56 · +7.94 | 164 · +0.04 · +0.31 |
+| Q5 | 11 · +2.58 · +12.76 | 129 · +0.63 · +4.46 |
+
+**retr07** (cuts +0.169, +0.329, +0.476, +0.739)
+
+| quintile | 2016–20 | 2021 … 12-23 |
+|---|---|---|
+| Q1 | 11 · +1.41 · +5.21 | 173 · +0.35 · +2.34 |
+| Q2 | 11 · -0.03 · -0.42 | 174 · +0.20 · +1.47 |
+| Q3 | 11 · +1.94 · +9.67 | 130 · +0.49 · +3.31 |
+| Q4 | 11 · +1.08 · +5.64 | 171 · +0.43 · +2.94 |
+| Q5 | 11 · +0.31 · +2.55 | 104 · +0.42 · +2.57 |
+
+**rehi7** (cuts -0.14, -0.0607, -0.0135, +0.0637)
+
+| quintile | 2016–20 | 2021 … 12-23 |
+|---|---|---|
+| Q1 | 11 · +0.01 · +0.09 | 238 · +0.18 · +1.42 |
+| Q2 | 11 · +0.45 · +2.80 | 147 · +0.44 · +2.80 |
+| Q3 | 11 · -0.37 · -3.41 | 131 · +0.47 · +2.46 |
+| Q4 | 11 · +3.10 · +8.08 | 116 · +0.31 · +1.87 |
+| Q5 | 11 · +2.53 · +15.09 | 120 · +0.62 · +4.82 |
+
+**dd_hi** (cuts -0.3, -0.189, -0.091, -0.0135)
+
+| quintile | 2016–20 | 2021 … 12-23 |
+|---|---|---|
+| Q1 | 11 · -0.23 · -3.15 | 187 · +0.32 · +2.44 |
+| Q2 | 11 · +0.63 · +4.34 | 158 · +0.29 · +2.18 |
+| Q3 | 11 · +0.50 · +3.50 | 158 · +0.49 · +3.02 |
+| Q4 | 11 · +0.72 · +3.91 | 142 · +0.19 · +1.06 |
+| Q5 | 11 · +5.43 · +14.04 | 107 · +0.59 · +4.11 |
+
+</details>
