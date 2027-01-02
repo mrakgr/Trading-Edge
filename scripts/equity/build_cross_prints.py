@@ -21,17 +21,21 @@ def day(d):
     out = f'{OUT}/{d}.parquet'
     if os.path.exists(out): return d, -1, 0.0
     t0 = time.time()
-    con = duckdb.connect(); con.execute("SET memory_limit='1500MB'"); con.execute("SET threads=2")
-    q = f"""
-    WITH m AS (
+    con = duckdb.connect(); con.execute("SET memory_limit='1500MB'"); con.execute("SET threads=2"); con.execute("SET preserve_insertion_order=false")
+    # 2027-01-01 (user: "Just filter the trades down to the cross prints and then order them after that"): step 1, one plain filtered scan of the
+    # day's trades into a SMALL table (the official / opening / closing prints of every exchange, tens of thousands of rows); step 2, the
+    # listing market and the earliest prints on that table alone
+    con.execute(f"""
+    CREATE TEMP TABLE m AS
       SELECT ticker, exchange, tape, price, size, sip_timestamp AS ts,
              list_contains(conditions, 16::UTINYINT) AS c16, list_contains(conditions, 17::UTINYINT) AS c17,
              list_contains(conditions, 15::UTINYINT) AS c15, list_contains(conditions, 19::UTINYINT) AS c19
       FROM read_parquet('{SRC}/{d}.parquet') WHERE list_has_any(conditions, [15, 16, 17, 19]::UTINYINT[])
         -- 2027-01-01: never a cancel record (correction 10) or a corrected copy (12), as the 1 s corpus; on 30 sample days (the bust
         -- days among them) the output is identical either way — the official prints come first — so the days built before stand
-        AND correction NOT IN (10, 12)),
-    tp AS (SELECT ticker, mode(tape) AS tape FROM m GROUP BY ticker),
+        AND correction NOT IN (10, 12)""")
+    q = """
+    WITH tp AS (SELECT ticker, mode(tape) AS tape FROM m GROUP BY ticker),
     b16 AS (SELECT ticker, list(DISTINCT exchange) AS ex FROM m WHERE c16 GROUP BY ticker),
     lx AS (SELECT tp.ticker, tp.tape,
              CASE tp.tape WHEN 1 THEN 10 WHEN 3 THEN 12

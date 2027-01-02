@@ -3632,3 +3632,820 @@ Spearman with "won": dew_hi -0.13 · rehi7 -0.38 · retr -0.30 · retr07 -0.22 �
 | Q5 | 11 · +5.43 · +14.04 | 107 · +0.59 · +4.11 |
 
 </details>
+
+## GH-65b — the cross prints' LISTING for Tape B: the bulk trades files merge Tapes A and B before 2026-09-22 (2027-01-02)
+
+The bulk trades files before 2026-09-22 record Tapes A and B both as **tape 1** (SPY / GDX / IWM: tape 1 on 2026-09-18, tape 2 on 2026-09-22), so
+`build_cross_prints.py` (which takes the listing from the tape) labelled every NYSE American / Arca / Cboe listing NYSE and took its open from NYSE's
+own opening print. The listing instead = **the exchange whose condition-16 (official open) print is the largest** — every exchange prints its own
+open, the listing auction crosses by far the most (2023-03-14: SPY Arca 387,160 sh vs Nasdaq 39; IBM NYSE 74,712 vs Arca 10). Checked on 30 days since
+2026-09-22 (true tapes; `scripts/equity/cross_listing_fix.py validate`): 96.2 % right overall, **99.3 % at ≥ 1,000 sh, 99.9 % at ≥ 10,000 sh, 100 %
+at ≥ 100,000 sh**; every miss says Arca (an illiquid name whose own auction barely traded, or an ADR). Relabelled the U0930 / D0930 trades
+(`cross_listing_fix.py fix` → `data/equity/gaphv/listing_fix.parquet`): of 664 tape-1 ticker-days before 2026-09-22, **618 NYSE**, 45 Arca, 1 NYSE
+American — **GH-65's "NYSE has the edge" stands** (it was measured on real NYSE names). The books' returns are unaffected (they take the open from the
+census, not the cross prints). ⏭ The full fix: `D:\trading-edge-bulk\build_cross_prints.fsx` (2027-01-02, run from Windows: every exchange's
+condition 15–19 prints, the trades files' schema → `D:\trading-edge-bulk\cross_prints\`), then GH-65 rerun on it.
+
+## GH-62e / 62f — DawnFader's liquid days: the price features against the losing legs; the move from the FIRST entry (2027-01-02, user: "Do any of these features work as well as the DawnFader leg counts?" … "What if we measure the move since the first DawnFader entry instead of 7 ET?")
+
+`scripts/equity/gaphv_dawn_feats.py` → `dawn_feats.md`, `scripts/equity/gaphv_dawn_first.py` → `dawn_first.md` (GH-62d's 2,649 liquid DawnFader days:
+premarket \$ ≥ \$10M, open ≥ \$1; o2x = the first 09:30 1 s VWAP → 15:30, no stop).
+- **The U-shapes are |move| in disguise**: |r7| (|p0925 / p0700 − 1|) Q1 … Q5 +0.02 / +0.37 / +0.62 / +0.55 / **+1.36 · +9.1 %**; |slope7| +0.15 … +1.11;
+  the losing legs by 09:25 +0.22 … +1.45. The same 373 days (as "≥ 3 losing legs") from each feature's better tail: |r7| +1.47, |slope7| +1.61, the
+  legs +1.24 — level in 2024–26 (~+1.1 each).
+- **Complementary** (ρ legs ~ |r7| +0.22): 3+ losing legs on a flat |r7| +0.84; a big |r7| with no losing leg +0.58; flat & no squeeze +0.01 (2024–26).
+- From the **first entry** (GH-62f): the absolute versions are weaker (|rf| Q5 +1.14, |slope_f| Q5 +1.48); the SIGNED rf (p0925 / the first entry − 1)
+  is the leg count made continuous (ρ +0.58): risen 30–60 % over the first short +1.72 · +10.4 %, > 60 % **+1.03 and +0.92 WITH the volatility stop**.
+
+## ⭐ GH-77 — |the move since 07:00| on EVERY liquid stock-day (2027-01-02, user: "Do it.")
+
+`scripts/equity/gaphv_move7.py` → `move7.md`. early_all's 100,030 liquid stock-days (premarket \$ ≥ \$10M — the premarket \$, not dv60, GH-62c — open ≥
+\$1), 2016-08 … 2026-12, the official-open short → 15:30 (r_hold; r_vs with GapV4's volatility stop). **Monotone and every era**: |r7| 0–3 % +0.05,
+3–6 % +0.27, 6–10 % +0.41, 10–15 % +0.55, 15–25 % +0.55, 25–40 % +0.63, 40–70 % +0.59, ≥ 70 % +0.66 · +7.5 %; every band ≥ 3 % positive in 2016–20,
+2021–23 and 2024–26; |r7| ≥ 15 % positive every year 2017–26 (~420 a year lately). Both directions (fell: best at 25–40 % +1.12; rose: from 40 % up);
+within every gap band; the more liquid the better (≥ \$100M premarket, |r7| ≥ 15 %: +0.87 · +6.7 %, +0.80 with the stop); DawnFader's days are the
+stronger subset (25–40 %: +2.46 vs +0.36).
+
+**GH-77b** (`gaphv_move7_checks.py` → `move7_checks.md`): the books hold only ~25 % of the big-move days (U0930 is +1.0 in every |r7| band, ρ +0.08);
+the |r7| ≥ 10 % days OUTSIDE the books, 448 a year, +0.54 · +3.7 % — fading by era (+1.06 / +0.64 / +0.43). rv25 < 0.25 kills it at every |r7|;
+**a big move now BELOW the premarket VWAP is the cell** (|r7| 25–40 % & trend ≤ −10 %: +2.55 · +9.5 %; the same move at the VWAP −0.06); z_pm's
+bottom third the same (+0.70 / +0.96 / +1.56 across 10–40 %).
+
+## ⭐ GH-77c–f — the premarket's VOLATILITY, its VARIANCE RATIO and the z-score replace |the move| (2027-01-02, user: "calculate a volatility score using mean absolute log-returns using 30s slots like FlushFader does … Also what about using the standard deviation? We could also try the variance ratio")
+
+`scripts/equity/gaphv_pmvol.py` → `pmvol.md`, `gaphv_vr.py` → `vr.md`, `gaphv_sdz.py` → `sdz.md`, `gaphv_vwapdist.py` → `vwapdist.md`. Per stock-day, the
+1 s bars in 30 s slots (volume-weighted), log returns between consecutive PRESENT slots (FlushFader's rule), 07:00–09:25 and 04:00–09:25:
+**mar** = the mean |log return| (bp), **sd** = their std (bp), **vr** = the Lo–MacKinlay variance ratio VR(k) = Var(the overlapping k-slot returns) /
+(k · Var(the 1-slot returns)) ≈ 1 + 2 Σ_{j<k} (1 − j/k) ρ_j — > 1 the premarket moved in RUNS (positive autocorrelation), < 1 it chopped.
+- **mar ≡ sd** (ρ 0.99) and **07:00 ≡ 04:00** (ρ 0.98); alone they match |r7| (top decile +0.54 each), not better; within |r7| 6–25 % the high-
+  volatility third is far better (10–15 %: +0.98 · +5.9 % vs +0.16).
+- **The variance ratio is new** (32 % overlap with |r7|'s top decile) and **survives the stop**: the big movers by vr10 < 0.5 −0.13 … 1.25–1.6
+  **+1.00 · +5.8 % (+0.84 with the stop)**. The horizon barely matters (GH-77d: vr5 / 10 / 20 / 40 ρ 0.86–0.96; the top 40 % beat the bottom 40 % in
+  every era at every k) → k = 10 (5 min).
+- **The three together — a floor, vr10 > 1.25, z_pm ≤ −1** (GH-77e): sd7 top 10 % (≥ 47 bp) 90 a year, **+1.60 · +6.9 %, +1.01 with the stop**,
+  2024–26 +1.28 (the stop +0.87); sd7 top 5 % +2.13 · +8.7 %. Inside that cell **|r7| adds nothing** (< 6 % +1.74, no gradient) — the volatility,
+  the trend and the location measure what |r7| stood for; sd7 still grades (thirds +0.68 / +1.69 / +2.69).
+- **The z-score, not the VWAP distance** (GH-77f): z_pm ~ pm_trend ρ +0.92; inside sd7 top 10 % & vr10 > 1.25 the low fifth of the SIGNED z is best in
+  every era (2024–26 +1.33, the stop +1.09) vs |z| +1.09, the VWAP distance +0.96, |VWAP distance| +0.67 — far below +1.34 vs far above +0.68; the
+  high side fails once the trend is required (z ≥ +1 & vr10 > 1.25: +0.31, 2024–26 +0.04).
+- **The floors** (in the cell, sums = Σ r_hold a year, % of one leg): the sd7 floor's bands below 30 bp make nothing (10–30 bp −0.29 … +0.12), so
+  **30 bp (the 85th percentile) maximizes the sum** (103 a year, +1.51 · +6.3 %, +652 a year; the sum is flat from there to no floor). Lowering vr10 to
+  0.8 or z to −0.5 adds trades at a lower PF (vr10 > 0.8: 265 a year +0.60, sum +908; z ≤ −0.5: 192 a year +1.09, sum +986). Premarket \$ below
+  \$10M adds nothing in 2024–26 (the core's \$1–2M −0.22, \$2–5M −0.02, \$5–10M +0.35; \$25–100M +1.38, ≥ \$100M +3.04). **rv25 ≥ 0.5 removes losers**
+  (the looser cell's rv25 < 0.5: 75 a year −0.20, 2024–26 −0.60 · −5.0 %).
+- **DawnFader's losing legs size it** (in the core at sd7 ≥ 30 bp, 1,081 days, 233 DawnFader days): no DawnFader trade +1.53 · +5.8 % (848); DawnFader &
+  0 losing +0.54 (2024–26 +0.26); **DawnFader & 1–2 losing +2.46 · +10.8 %, +1.42 with the stop** (114; 2024–26 +2.52); ≥ 3 losing +1.94 but +0.09 with
+  the stop (29).
+
+## ⭐ GH-77g — OUT OF SAMPLE: the cuts fixed on 2016-08 … 2023, read on 2024–26 (2027-01-02, user: "Yes")
+
+`scripts/equity/gaphv_oos.py` → `oos.md`. 1,080 rules (premarket \$ {5, 10, 25 M} × rv25 {0, 0.25, 0.5, 1} × sd7 {10 … 88 bp} × vr10 {0.8 … 1.6} ×
+z_pm {−0.5, −1, −1.5}), chosen on TRAIN (7.4 years), read on TEST (3.0 years) once:
+- **Chosen on TRAIN (best PF − 1 with ≥ 40 a year): \$10M · rv25 ≥ 0.5 · sd7 ≥ 47 · vr10 > 1.25 · z ≤ −1 → TEST 195 a year +1.29 · +6.5 % (the stop
+  +0.88)** — GH-77e's core (chosen on all the data, sd7 ≥ 30) TEST 203 a year **+1.29 · +6.4 %** (the stop +0.89): the full-sample pick gained nothing.
+- All 509 rules with enough trades are profitable on TEST (median +0.91, p10 +0.59); the TRAIN ranking carries (TRAIN Q5 → TEST +1.09, Q1 → +0.71; ρ
+  +0.42, the sums +0.78). Per cut on TEST: vr10 peaks at 1.25 in both; z ≤ −1 best (−1.5 overfit TRAIN: +0.65); an rv25 gate of 0.25–0.5 helps
+  (none +0.75, gated +0.95); premarket \$ ≥ \$25M +1.08.
+- TRAIN → TEST PF shrinks (+2.4 → +1.3; the era, as every table shows 2016–21 strongest); trades a year ×4 in 2024–26 (the core ~50 → ~200).
+- ⚠ Not pristine: 2024–26 appeared in the day's tables and the features were found on all the data — this clears the CUTS, not the discovery. The clean
+  test is the Oms's shadow, forward.
+
+**The rule (GH-77g):** the official-open short (the LOO at 09:29:25) → 15:30 when premarket \$ ≥ \$10M, open ≥ \$1, rv25 ≥ 0.5, sd7 (07:00–09:25, 30 s
+slots) ≥ 30–47 bp, vr10 > 1.25, z_pm ≤ −1; a second tier (half size) vr10 0.8–1.25 or z −1 … −0.5 (GH-77e: 383 a year +0.84 · +4.6 % with rv25 ≥ 0.5).
+Sizing: sd7 above the floor; DawnFader's losing legs (1–2 up, 0 down). ⏭ the exit (the volatility stop gives up ~⅓ here); the borrow (GH-77h); the
+previous day's high / low revisited (GH-75) inside the cell.
+
+## GH-77h — IBKR BORROW for the new opening short (2027-01-02, user: "do the borrow study")
+
+`scripts/equity/gaphv_rule_borrow.py` (the looser cell as a signal list, the core tagged: 3,979 signals, 1,837 tickers) → `borrow_check.py --system
+file` (iBorrowDesk account 3: 316 units) → `scripts/equity/gaphv_rule_borrow_report.py` → `rule_borrow.md`. Same-day covers, no fee: availability at
+the ~08:50 snapshot (a day missing from the line = nothing available).
+- Data for 86 % (no line 428, mostly delisted). **About HALF borrowable** (≥ \$5k known): core 2024–26 50 %, the looser cell 51 % (GH-49's books ~75 %:
+  these are hotter names); the median known \$ when there is any is thin lately (core 2024–26 \$97k vs \$724k in 2021–23).
+- **No selection against the edge**: the borrowable trades do as well or better — core 2024–26 +1.65 · +6.7 % vs not +1.34; all years +2.24 vs +1.46;
+  the looser cell +0.94 vs +0.63. With the stop, borrowable: core +1.76 · +6.5 %, looser +0.91.
+- **Size does not bind**: the core's borrowable book +2.09 at ≥ \$5k (54 %) … +2.58 at ≥ \$50k (42 %) … +2.26 at ≥ \$100k (35 %), 2021–26.
+- → Expect ~half the signals traded: the core ~100 a year at 2024–26's rate.
+
+## GH-77i — the previous day's RANGE and the earnings filter inside the rule (2027-01-02, user: "Where the stock is relative to yesterday high or low price was also a feature that had some effect, so it might be worth revisiting it")
+
+`scripts/equity/gaphv_rule_prevrange.py` → `rule_prevrange.md`. pos = (p0925 − yesterday's regular-session low) / its range (GH-75's definition).
+- **The core is positive in every band**; the best is JUST ABOVE yesterday's high (pos 1…1.5: 119 days **+3.72 · +9.8 %, +2.26 with the stop**; 2024–26
+  +3.33) — GH-75's failed breakout — and far below the low (+2.67, 47); the weakest well above (1.5…3: +1.00, the stop +0.64). A sizing feature.
+- **The second tier's days below yesterday's low lose their edge** (pos < −0.5: +0.27; −0.5…0: +0.17; 2021–23 −0.31 / −0.05; 331 days) — drop them from
+  the second tier; its lower half is strong (+1.45 · +6.3 %, every era), the upper half weak (+0.43).
+- **Earnings overnight** (4.2 % of the days): no difference (core +1.83 on 23 vs +1.59; looser +0.88 vs +0.66) — no filter needed.
+
+<details>
+<summary>The run reports — `data/equity/gaphv/` dawn_feats.md, dawn_first.md, move7.md, move7_checks.md, pmvol.md, vr.md, sdz.md, vwapdist.md, oos.md, rule_borrow.md, rule_prevrange.md — click to expand</summary>
+
+**`data/equity/gaphv/dawn_feats.md`**
+
+**GH-62e DawnFader's liquid days: the price features against the losing legs by 09:25**
+
+2,649 liquid DawnFader days (premarket \$ ≥ \$10M, open ≥ \$1), 2020-09 … 2026-12. Cells: PF − 1 · mean %. Quintiles are of each feature over these days (Q1 = lowest).
+
+**1 Each feature by quintile — open → 15:30 (o2x)**
+
+| feature | Q1 | Q2 | Q3 | Q4 | Q5 | ρ (Spearman) with o2x |
+|---|---|---|---|---|---|---|
+| r7 | +1.37 · +7.3 % | +0.66 · +4.5 % | +0.22 · +1.7 % | +0.14 · +1.1 % | +0.65 · +5.9 % | -0.00 |
+| abs_r7 | +0.02 · +0.1 % | +0.37 · +2.6 % | +0.62 · +4.5 % | +0.55 · +4.1 % | +1.36 · +9.1 % | +0.16 |
+| slope7 | +1.49 · +7.9 % | +0.30 · +2.5 % | +1.01 · +5.1 % | +0.04 · +0.3 % | +0.47 · +4.7 % | -0.02 |
+| abs_slope7 | +0.15 · +1.2 % | +0.66 · +3.9 % | +0.46 · +3.3 % | +0.49 · +4.1 % | +1.11 · +8.0 % | +0.13 |
+| z7 | +0.66 · +4.5 % | +0.53 · +3.7 % | +0.41 · +3.3 % | +0.76 · +5.3 % | +0.48 · +3.8 % | +0.02 |
+| dd_hi | +1.04 · +6.4 % | +0.43 · +3.0 % | +0.20 · +1.9 % | +0.59 · +3.8 % | +0.69 · +5.4 % | +0.02 |
+| pm_trend | +0.95 · +5.3 % | +0.60 · +4.0 % | +0.37 · +3.0 % | +0.42 · +3.0 % | +0.57 · +5.2 % | +0.06 |
+| z_pm | +0.47 · +2.8 % | +0.80 · +4.9 % | +0.36 · +2.8 % | +0.68 · +5.1 % | +0.53 · +4.9 % | +0.11 |
+| rehi7 | +0.58 · +4.0 % | +0.52 · +3.6 % | +0.08 · +0.7 % | +0.65 · +3.8 % | +1.12 · +8.4 % | +0.08 |
+| retr | +0.89 · +5.0 % | +0.65 · +3.9 % | +0.52 · +3.9 % | +0.12 · +1.1 % | +0.80 · +6.6 % | +0.07 |
+| dew_hi | +0.54 · +3.5 % | +0.51 · +3.6 % | +0.20 · +1.8 % | +0.80 · +4.9 % | +0.84 · +6.7 % | +0.09 |
+| losing legs (0 / 1 / 2 / 3–4 / 5+) | +0.22 · +1.8 % | +0.59 · +4.3 % | +0.78 · +5.4 % | +1.45 · +7.6 % | +0.90 · +9.2 % | +0.12 |
+
+**2 The same, the open short with the volatility stop (r_vs)**
+
+| feature | Q1 | Q2 | Q3 | Q4 | Q5 | ρ with r_vs |
+|---|---|---|---|---|---|---|
+| r7 | +0.60 · +4.3 % | +0.37 · +2.7 % | +0.22 · +1.6 % | -0.01 · -0.1 % | +0.45 · +4.2 % | +0.01 |
+| abs_r7 | -0.10 · -0.8 % | +0.38 · +2.5 % | +0.54 · +3.9 % | +0.20 · +1.7 % | +0.66 · +5.3 % | +0.11 |
+| slope7 | +0.77 · +5.0 % | +0.13 · +1.2 % | +0.71 · +4.0 % | +0.08 · +0.5 % | +0.18 · +2.0 % | -0.02 |
+| abs_slope7 | +0.10 · +0.7 % | +0.60 · +3.5 % | +0.17 · +1.5 % | +0.22 · +2.0 % | +0.61 · +4.9 % | +0.09 |
+| z7 | +0.40 · +3.0 % | +0.50 · +3.3 % | +0.08 · +0.7 % | +0.54 · +3.8 % | +0.22 · +1.8 % | +0.02 |
+| dd_hi | +0.35 · +2.7 % | +0.31 · +2.3 % | +0.19 · +1.6 % | +0.31 · +2.3 % | +0.47 · +3.8 % | +0.04 |
+| pm_trend | +0.37 · +2.6 % | +0.28 · +2.1 % | +0.43 · +3.2 % | +0.18 · +1.5 % | +0.36 · +3.4 % | +0.07 |
+| z_pm | +0.26 · +1.7 % | +0.50 · +3.4 % | +0.15 · +1.2 % | +0.42 · +3.4 % | +0.31 · +2.9 % | +0.09 |
+| rehi7 | +0.17 · +1.4 % | +0.39 · +2.7 % | +0.05 · +0.5 % | +0.29 · +2.0 % | +0.75 · +6.0 % | +0.09 |
+| retr | +0.63 · +3.7 % | +0.26 · +1.9 % | +0.36 · +2.8 % | +0.00 · +0.0 % | +0.47 · +4.2 % | +0.05 |
+| dew_hi | +0.74 · +4.0 % | +0.32 · +2.4 % | +0.07 · +0.7 % | +0.48 · +3.4 % | +0.23 · +2.2 % | +0.03 |
+| losing legs | +0.14 · +1.1 % | +0.36 · +2.8 % | +0.50 · +3.7 % | +0.58 · +4.2 % | +0.31 · +3.9 % | +0.10 |
+
+**3 The same number of days as "≥ 3 losing legs" (373) from each feature's better tail — o2x, by era**
+
+"Better tail" is picked on the whole sample (so it flatters the features slightly); the rest = the other days.
+
+| selection | 2020–23 | 2024–26 | all | the rest, all |
+|---|---|---|---|---|
+| ≥ 3 losing legs | +3.73 · +12.0 % | +1.14 · +7.7 % | +1.24 · +8.0 % | +0.46 · +3.5 % |
+| r7 lowest 373 | +10.33 · +16.6 % | +1.32 · +7.0 % | +1.83 · +8.6 % | +0.43 · +3.4 % |
+| abs_r7 highest 373 | +5.97 · +18.7 % | +1.05 · +8.1 % | +1.47 · +10.1 % | +0.42 · +3.1 % |
+| slope7 lowest 373 | +29.96 · +17.6 % | +1.19 · +7.1 % | +1.60 · +8.4 % | +0.44 · +3.4 % |
+| abs_slope7 highest 373 | +11.70 · +19.9 % | +1.15 · +8.3 % | +1.61 · +10.2 % | +0.41 · +3.1 % |
+| z7 lowest 373 | +2.40 · +10.4 % | +0.36 · +2.8 % | +0.52 · +3.9 % | +0.56 · +4.1 % |
+| dd_hi lowest 373 | +7.82 · +17.5 % | +0.89 · +5.8 % | +1.22 · +7.3 % | +0.47 · +3.6 % |
+| pm_trend highest 373 | +4.01 · +13.6 % | +0.55 · +5.8 % | +0.85 · +7.6 % | +0.50 · +3.5 % |
+| z_pm highest 373 | +3.46 · +12.2 % | +0.36 · +3.8 % | +0.62 · +5.7 % | +0.55 · +3.8 % |
+| rehi7 highest 373 | +1.35 · +10.5 % | +0.96 · +8.4 % | +1.02 · +8.8 % | +0.47 · +3.3 % |
+| retr lowest 373 | +4.74 · +14.8 % | +0.61 · +3.5 % | +0.99 · +5.3 % | +0.51 · +3.9 % |
+| dew_hi highest 373 | +1.55 · +12.1 % | +0.72 · +6.4 % | +0.85 · +7.3 % | +0.50 · +3.6 % |
+
+**4 Is the leg count the move since 07:00 in disguise? Losing legs within r7's quintiles — o2x**
+
+| r7 quintile | its r7 range | 0 losing | 1–2 | ≥ 3 | mean losing legs |
+|---|---|---|---|---|---|
+| Q1 (fell most) | -70 … -15 % | +0.90 · +6.0 % (158) | +1.67 · +7.7 % (259) | +1.59 · +8.5 % (113) | 1.54 |
+| Q2 | -15 … -8 % | +0.67 · +4.0 % (223) | +0.51 · +4.0 % (247) | +1.65 · +8.1 % (60) | 1.05 |
+| Q3 | -8 … -2 % | +0.03 · +0.2 % (229) | +0.23 · +1.8 % (248) | +1.71 · +7.5 % (52) | 0.98 |
+| Q4 | -2 … +6 % | -0.09 · -0.8 % (240) | +0.36 · +2.3 % (243) | +0.45 · +4.4 % (47) | 0.91 |
+| Q5 (rose most) | +6 … +413 % | -0.04 · -0.5 % (88) | +0.74 · +6.6 % (341) | +1.13 · +9.4 % (101) | 1.60 |
+
+ρ (Spearman) of the losing legs with: r7 +0.01, abs_r7 +0.22, slope7 +0.00, abs_slope7 +0.19, z7 +0.00, dd_hi +0.20, pm_trend +0.17, z_pm +0.21, rehi7 +0.34, retr +0.23, dew_hi +0.25
+
+**5 The absolute move since 07:00 × the losing legs — o2x (days)**
+
+| | 0 losing | 1–2 | ≥ 3 |
+|---|---|---|---|
+| |r7| low third (0–6 %) | +0.11 · +0.8 % (394) | +0.18 · +1.3 % (403) | +0.84 · +6.1 % (86) |
+| mid third (6–14 %) | +0.15 · +1.3 % (347) | +0.59 · +4.3 % (433) | +1.30 · +7.7 % (103) |
+| high third (14–413 %) | +0.58 · +4.6 % (197) | +1.08 · +7.6 % (502) | +1.41 · +9.1 % (184) |
+
+By era (PF − 1 · mean), the corner cells:
+
+| cell | 2020–23 | 2024–26 |
+|---|---|---|
+| |r7| low third & 0 losing | +0.90 · +4.7 % (62) | +0.01 · +0.0 % (332) |
+| |r7| high third & ≥ 3 losing | — (11) | +1.35 · +9.0 % (173) |
+| |r7| high third, any legs | +5.22 · +15.5 % (157) | +0.68 · +5.4 % (726) |
+| ≥ 3 losing, any |r7| | +3.73 · +12.0 % (27) | +1.14 · +7.7 % (346) |
+
+**`data/equity/gaphv/dawn_first.md`**
+
+**GH-62f The move and the slope since the FIRST DawnFader entry, against the 07:00 versions**
+
+2,649 liquid DawnFader days; the first entry a median 27 min after 04:00 (p10 4, p90 153); slope_f on a median 10071 bars. Cells: PF − 1 · mean %, open → 15:30 (o2x).
+
+ρ (Spearman): rf ~ r7 +0.51, abs_rf ~ abs_r7 +0.42, slope_f ~ slope7 +0.53; with the losing legs: rf +0.58, abs_rf -0.04, slope_f +0.28, abs_slope_f +0.09
+
+**1 By quintile — o2x**
+
+| feature | Q1 | Q2 | Q3 | Q4 | Q5 | ρ with o2x | its Q1 / Q5 cut |
+|---|---|---|---|---|---|---|---|
+| rf | +1.00 · +5.8 % | +0.27 · +2.2 % | +0.37 · +2.5 % | +0.25 · +1.9 % | +0.96 · +8.1 % | +0.09 | ≤ -0.233 / ≥ +0.089 |
+| abs_rf | +0.30 · +2.3 % | +0.39 · +2.7 % | +0.18 · +1.6 % | +0.93 · +5.7 % | +1.14 · +8.3 % | +0.12 | ≤ +0.057 / ≥ +0.305 |
+| slope_f | +1.20 · +6.2 % | +0.41 · +2.9 % | +0.45 · +3.0 % | +0.29 · +2.3 % | +0.62 · +6.1 % | +0.07 | ≤ -0.069 / ≥ +0.016 |
+| abs_slope_f | +0.25 · +2.0 % | +0.47 · +3.3 % | +0.38 · +2.8 % | +0.44 · +3.5 % | +1.48 · +8.8 % | +0.08 | ≤ +0.014 / ≥ +0.085 |
+| r7 | +1.37 · +7.3 % | +0.66 · +4.5 % | +0.22 · +1.7 % | +0.14 · +1.1 % | +0.65 · +5.9 % | -0.00 | ≤ -0.151 / ≥ +0.057 |
+| abs_r7 | +0.02 · +0.1 % | +0.37 · +2.6 % | +0.62 · +4.5 % | +0.55 · +4.1 % | +1.36 · +9.1 % | +0.16 | ≤ +0.031 / ≥ +0.203 |
+| slope7 | +1.49 · +7.9 % | +0.30 · +2.5 % | +1.01 · +5.1 % | +0.04 · +0.3 % | +0.47 · +4.7 % | -0.02 | ≤ -0.064 / ≥ +0.020 |
+| abs_slope7 | +0.15 · +1.2 % | +0.66 · +3.9 % | +0.46 · +3.3 % | +0.49 · +4.1 % | +1.11 · +8.0 % | +0.13 | ≤ +0.012 / ≥ +0.082 |
+
+**2 The open short with the volatility stop (r_vs)**
+
+| feature | Q1 | Q2 | Q3 | Q4 | Q5 |
+|---|---|---|---|---|---|
+| rf | +0.38 · +2.7 % | +0.37 · +2.6 % | +0.25 · +1.8 % | +0.15 · +1.2 % | +0.44 · +4.3 % |
+| abs_rf | +0.26 · +1.9 % | +0.19 · +1.5 % | +0.10 · +0.9 % | +0.61 · +4.1 % | +0.50 · +4.3 % |
+| slope_f | +0.50 · +3.3 % | +0.33 · +2.3 % | +0.11 · +0.9 % | +0.30 · +2.2 % | +0.39 · +4.0 % |
+| abs_slope_f | +0.25 · +1.9 % | +0.20 · +1.6 % | +0.26 · +2.1 % | +0.24 · +2.0 % | +0.70 · +5.2 % |
+| r7 | +0.60 · +4.3 % | +0.37 · +2.7 % | +0.22 · +1.6 % | -0.01 · -0.1 % | +0.45 · +4.2 % |
+| abs_r7 | -0.10 · -0.8 % | +0.38 · +2.5 % | +0.54 · +3.9 % | +0.20 · +1.7 % | +0.66 · +5.3 % |
+| slope7 | +0.77 · +5.0 % | +0.13 · +1.2 % | +0.71 · +4.0 % | +0.08 · +0.5 % | +0.18 · +2.0 % |
+| abs_slope7 | +0.10 · +0.7 % | +0.60 · +3.5 % | +0.17 · +1.5 % | +0.22 · +2.0 % | +0.61 · +4.9 % |
+
+**3 The same number of days as "≥ 3 losing legs" (373), each feature's better tail — o2x**
+
+| selection | 2020–23 | 2024–26 | all | the rest |
+|---|---|---|---|---|
+| ≥ 3 losing legs | +3.73 · +12.0 % | +1.14 · +7.7 % | +1.24 · +8.0 % | +0.46 · +3.5 % |
+| rf highest 373 | +3.19 · +15.7 % | +1.11 · +9.2 % | +1.31 · +10.2 % | +0.43 · +3.1 % |
+| abs_rf highest 373 | +4.39 · +16.0 % | +0.82 · +7.2 % | +1.07 · +8.6 % | +0.47 · +3.4 % |
+| slope_f lowest 373 | +7.14 · +15.4 % | +1.19 · +5.9 % | +1.56 · +7.2 % | +0.46 · +3.6 % |
+| abs_slope_f highest 373 | +4.88 · +16.5 % | +1.01 · +7.2 % | +1.26 · +8.4 % | +0.46 · +3.4 % |
+| r7 lowest 373 | +10.33 · +16.6 % | +1.32 · +7.0 % | +1.83 · +8.6 % | +0.43 · +3.4 % |
+| abs_r7 highest 373 | +5.97 · +18.7 % | +1.05 · +8.1 % | +1.47 · +10.1 % | +0.42 · +3.1 % |
+| slope7 lowest 373 | +29.96 · +17.6 % | +1.19 · +7.1 % | +1.60 · +8.4 % | +0.44 · +3.4 % |
+| abs_slope7 highest 373 | +11.70 · +19.9 % | +1.15 · +8.3 % | +1.61 · +10.2 % | +0.41 · +3.1 % |
+
+**4 |rf| × the losing legs — o2x (days)**
+
+| | 0 losing | 1–2 | ≥ 3 |
+|---|---|---|---|
+| |rf| low third (0–10 %) | -0.01 · -0.1 % (213) | +0.27 · +2.1 % (567) | +0.99 · +4.7 % (103) |
+| mid third (10–23 %) | +0.07 · +0.6 % (349) | +0.51 · +4.1 % (444) | +1.06 · +6.9 % (90) |
+| high third (23–474 %) | +0.56 · +3.9 % (376) | +1.79 · +9.9 % (327) | +1.40 · +10.4 % (180) |
+
+**5 The signed move since the first entry, in bands — o2x (days)**
+
+| rf | days | o2x | r_vs | mean losing legs |
+|---|---|---|---|---|
+| (-1.0, -0.5] | 57 | +0.72 · +5.3 % | +0.09 · +0.8 % | 0.35 |
+| (-0.5, -0.3] | 235 | +0.87 · +5.4 % | +0.27 · +2.1 % | 0.38 |
+| (-0.3, -0.15] | 640 | +0.45 · +3.2 % | +0.46 · +3.1 % | 0.60 |
+| (-0.15, -0.05] | 606 | +0.36 · +2.6 % | +0.19 · +1.4 % | 0.86 |
+| (-0.05, 0.05] | 463 | +0.30 · +2.2 % | +0.23 · +1.7 % | 1.27 |
+| (0.05, 0.15] | 221 | +0.42 · +3.5 % | +0.25 · +2.3 % | 1.91 |
+| (0.15, 0.3] | 170 | +0.80 · +6.7 % | +0.22 · +2.4 % | 2.42 |
+| (0.3, 0.6] | 149 | +1.72 · +10.4 % | +0.54 · +5.2 % | 2.73 |
+| (0.6, 1000000000.0] | 108 | +1.03 · +11.4 % | +0.92 · +8.1 % | 3.47 |
+
+**`data/equity/gaphv/move7.md`**
+
+**GH-77 |The move since 07:00| on every liquid stock-day**
+
+100,030 liquid stock-days (premarket \$ ≥ \$10M, open ≥ \$1, a 07:00 price), 2016-08 … 2026-12, 4,531 tickers; 2,649 of them DawnFader days. All of them: r_hold +0.23 · +0.42 % (100,030), r_vs +0.20 · +0.36 % (100,030).
+
+**1 |r7| in bands — the short from the open, no stop (r_hold) and with the volatility stop (r_vs); trades a year**
+
+| \|r7\| | days | a year | r_hold | r_vs | r_hold 2016–20 | r_hold 2021–23 | r_hold 2024–26 |
+|---|---|---|---|---|---|---|---|
+| 0–3 % | 82,087 | 7893 | +0.05 · +0.07 % | +0.06 · +0.07 % | +0.10 · +0.10 % (15,382) | +0.08 · +0.11 % (22,408) | +0.02 · +0.03 % (44,297) |
+| 3–6 % | 7,929 | 762 | +0.27 · +0.72 % | +0.22 · +0.59 % | +0.24 · +0.53 % (1,626) | +0.31 · +0.85 % (2,425) | +0.26 · +0.72 % (3,878) |
+| 6–10 % | 3,552 | 342 | +0.41 · +1.64 % | +0.45 · +1.71 % | +0.73 · +1.88 % (680) | +0.64 · +2.28 % (1,126) | +0.23 · +1.14 % (1,746) |
+| 10–15 % | 2,065 | 199 | +0.55 · +2.65 % | +0.39 · +1.96 % | +0.89 · +2.97 % (324) | +0.75 · +3.35 % (676) | +0.39 · +2.10 % (1,065) |
+| 15–25 % | 1,941 | 187 | +0.55 · +3.25 % | +0.41 · +2.53 % | +1.38 · +5.56 % (245) | +1.06 · +4.93 % (587) | +0.27 · +1.85 % (1,109) |
+| 25–40 % | 1,040 | 100 | +0.63 · +4.29 % | +0.47 · +3.29 % | +0.36 · +3.19 % (128) | +0.40 · +3.25 % (310) | +0.89 · +5.07 % (602) |
+| 40–70 % | 782 | 75 | +0.59 · +5.28 % | +0.55 · +4.59 % | +0.61 · +6.31 % (97) | +0.88 · +6.13 % (227) | +0.48 · +4.65 % (458) |
+| ≥ 70 % | 634 | 61 | +0.66 · +7.49 % | +0.58 · +5.51 % | +1.81 · +13.23 % (70) | +0.40 · +4.89 % (144) | +0.63 · +7.43 % (420) |
+
+ρ (Spearman) |r7| ~ r_hold +0.097, ~ r_vs +0.091; |slope7| ~ r_hold +0.093
+
+**2 Fell against rose since 07:00 — r_hold (r_vs)**
+
+| \|r7\| | fell | rose |
+|---|---|---|
+| 0–3 % | +0.02 · +0.03 % (41,441) (+0.01 · +0.02 %) | +0.08 · +0.10 % (40,646) (+0.11 · +0.13 %) |
+| 3–6 % | +0.14 · +0.40 % (3,963) (+0.08 · +0.24 %) | +0.42 · +1.04 % (3,966) (+0.37 · +0.94 %) |
+| 6–10 % | +0.35 · +1.52 % (1,780) (+0.42 · +1.70 %) | +0.49 · +1.77 % (1,772) (+0.48 · +1.72 %) |
+| 10–15 % | +0.53 · +2.61 % (1,008) (+0.32 · +1.71 %) | +0.57 · +2.68 % (1,057) (+0.46 · +2.20 %) |
+| 15–25 % | +0.72 · +3.77 % (836) (+0.43 · +2.60 %) | +0.45 · +2.85 % (1,105) (+0.39 · +2.47 %) |
+| 25–40 % | +1.12 · +5.59 % (291) (+0.73 · +3.96 %) | +0.50 · +3.79 % (749) (+0.40 · +3.02 %) |
+| 40–70 % | +0.47 · +4.29 % (114) (+0.15 · +1.36 %) | +0.61 · +5.45 % (668) (+0.63 · +5.14 %) |
+| ≥ 70 % | +0.54 · +3.50 % (21) (+0.12 · +0.88 %) | +0.66 · +7.63 % (613) (+0.59 · +5.67 %) |
+
+**3 DawnFader's days against the rest — r_hold**
+
+| \|r7\| | DawnFader days | every other liquid day |
+|---|---|---|
+| 0–3 % | +0.00 · +0.02 % (501) | +0.05 · +0.07 % (81,586) |
+| 3–6 % | +0.61 · +3.59 % (412) | +0.23 · +0.56 % (7,517) |
+| 6–10 % | +0.44 · +3.42 % (481) | +0.40 · +1.36 % (3,071) |
+| 10–15 % | +0.49 · +3.75 % (427) | +0.58 · +2.36 % (1,638) |
+| 15–25 % | +0.70 · +5.15 % (475) | +0.49 · +2.63 % (1,466) |
+| 25–40 % | +2.46 · +10.55 % (213) | +0.36 · +2.68 % (827) |
+| 40–70 % | +1.18 · +10.87 % (108) | +0.49 · +4.39 % (674) |
+| ≥ 70 % | +0.85 · +11.13 % (32) | +0.65 · +7.30 % (602) |
+
+**4 By premarket dollar volume — r_hold, \|r7\| ≥ 15 % against < 6 %**
+
+| premarket \$ | all | \|r7\| < 6 % | \|r7\| ≥ 15 % | \|r7\| ≥ 15 %, r_vs |
+|---|---|---|---|---|
+| \$1–3M | +0.09 · +0.11 % (220,977) | +0.06 · +0.07 % (214,073) | +0.74 · +3.75 % (1,238) | +0.57 · +2.99 % (1,238) |
+| \$3–10M | +0.09 · +0.13 % (132,662) | +0.05 · +0.07 % (126,214) | +0.30 · +1.95 % (1,659) | +0.27 · +1.73 % (1,659) |
+| \$10–25M | +0.15 · +0.26 % (48,649) | +0.07 · +0.10 % (44,674) | +0.30 · +2.18 % (1,405) | +0.20 · +1.45 % (1,405) |
+| \$25–100M | +0.26 · +0.52 % (35,839) | +0.09 · +0.14 % (31,500) | +0.68 · +5.05 % (2,098) | +0.55 · +4.05 % (2,098) |
+| ≥ \$100M | +0.40 · +0.71 % (15,542) | +0.14 · +0.18 % (13,842) | +0.87 · +6.70 % (894) | +0.80 · +5.45 % (894) |
+
+**5 |r7| ≥ 15 %, liquid, by year — r_hold | r_vs**
+
+| year | days | r_hold | r_vs | the gap's median |
+|---|---|---|---|---|
+| 2016 | 12 | (12) | (12) | -8 % |
+| 2017 | 37 | +0.69 · +3.09 % | +0.76 · +3.27 % | +19 % |
+| 2018 | 45 | +0.17 · +1.15 % | +0.17 · +1.15 % | +29 % |
+| 2019 | 71 | +0.28 · +2.52 % | +0.35 · +3.00 % | +30 % |
+| 2020 | 375 | +1.19 · +7.76 % | +0.65 · +5.07 % | +48 % |
+| 2021 | 583 | +1.18 · +6.47 % | +1.11 · +5.89 % | +29 % |
+| 2022 | 328 | +0.42 · +3.14 % | +0.68 · +3.95 % | +35 % |
+| 2023 | 357 | +0.40 · +3.35 % | +0.19 · +1.69 % | +47 % |
+| 2024 | 611 | +0.55 · +4.40 % | +0.30 · +2.45 % | +46 % |
+| 2025 | 996 | +0.40 · +3.27 % | +0.34 · +2.56 % | +36 % |
+| 2026 | 982 | +0.58 · +4.48 % | +0.53 · +3.75 % | +35 % |
+
+**6 Is it the gap? |r7| ≥ 15 % against < 6 %, within the gap — r_hold**
+
+| gap | \|r7\| < 6 % | 6–15 % | ≥ 15 % |
+|---|---|---|---|
+| ≤ −10 % | +0.20 · +0.57 % (1,720) | +0.49 · +1.73 % (831) | +0.19 · +0.98 % (531) |
+| −10…−2 % | -0.02 · -0.03 % (15,026) | +0.24 · +0.67 % (821) | +1.74 · +7.16 % (67) |
+| ±2 % | +0.06 · +0.05 % (51,716) | +0.73 · +2.16 % (232) | +2.00 · +8.40 % (43) |
+| +2…+10 % | +0.13 · +0.23 % (17,673) | +0.71 · +1.96 % (1,059) | +0.77 · +3.82 % (114) |
+| +10…+30 % | +0.27 · +0.93 % (2,916) | +0.45 · +2.00 % (1,721) | +0.74 · +3.67 % (1,117) |
+| > +30 % | +0.15 · +1.14 % (965) | +0.43 · +3.46 % (953) | +0.59 · +5.45 % (2,525) |
+
+**`data/equity/gaphv/move7_checks.md`**
+
+**GH-77b |The move since 07:00| against the decided books, and with rvol / the premarket trend / z_pm**
+
+100,030 liquid stock-days; 3,408 of them are U0930 / D0930 rule trades (3,015 / 393) — of the books' 7,666 trades, 44% are liquid by this floor.
+
+**1 Overlap — by |r7|: the share in a book, the books' trades (their own exits, y), and the days outside the books (r_hold)**
+
+| \|r7\| | days | in U0930 / D0930 | U0930 trades (y) | D0930 trades (y) | outside the books (r_hold) | outside, with the stop (r_vs) |
+|---|---|---|---|---|---|---|
+| 0–3 % | 82,087 | 1% / 0% | +0.97 · +3.30 % (527) | +1.54 · +4.64 % (25) | +0.03 · +0.04 % (81,535) | +0.04 · +0.05 % |
+| 3–6 % | 7,929 | 6% / 1% | +1.07 · +3.84 % (443) | +0.52 · +2.56 % (54) | +0.22 · +0.54 % (7,432) | +0.16 · +0.41 % |
+| 6–10 % | 3,552 | 14% / 2% | +1.04 · +3.80 % (481) | +0.28 · +1.41 % (76) | +0.33 · +1.27 % (2,995) | +0.37 · +1.36 % |
+| 10–15 % | 2,065 | 21% / 4% | +1.17 · +4.42 % (440) | -0.02 · -0.10 % (78) | +0.39 · +1.96 % (1,547) | +0.23 · +1.18 % |
+| 15–25 % | 1,941 | 25% / 4% | +1.24 · +4.86 % (488) | +0.94 · +3.46 % (82) | +0.49 · +2.91 % (1,371) | +0.30 · +1.95 % |
+| 25–40 % | 1,040 | 30% / 4% | +0.75 · +3.96 % (313) | +1.48 · +5.43 % (38) | +0.66 · +4.55 % (689) | +0.46 · +3.22 % |
+| ≥ 40 % | 1,416 | 23% / 3% | +0.92 · +6.10 % (323) | +0.15 · +1.22 % (40) | +0.62 · +6.59 % (1,053) | +0.51 · +4.79 % |
+
+Inside U0930: ρ (Spearman) |r7| ~ y +0.082 over 3,015 trades; by era, |r7| < 6 % against ≥ 15 %: 2016–20 +2.06 · +5.85 % vs +0.82 · +5.02 %; 2021–23 +0.95 · +3.36 % vs +0.84 · +4.38 %; 2024–26 +0.83 · +3.02 % vs +1.19 · +5.47 %
+
+Inside D0930: ρ (Spearman) |r7| ~ y +0.032 over 393 trades; by era, |r7| < 6 % against ≥ 15 %: 2016–20 (8) vs +0.31 · +1.70 %; 2021–23 +0.67 · +3.24 % vs +1.25 · +5.18 %; 2024–26 +0.67 · +3.14 % vs +0.48 · +2.42 %
+
+The |r7| ≥ 10 % days OUTSIDE the books: 4,660 (448 a year), r_hold +0.54 · +3.67 % (4,660), r_vs +0.37 · +2.52 % (4,660); by era: 2016–20 +1.06 · +5.15 % (601); 2021–23 +0.64 · +4.05 % (1,196); 2024–26 +0.43 · +3.20 % (2,863). Their gap: median +26 %, |gap| < 2 % for 2%; rv25 median 70.95.
+
+**2a |r7| × rv25 — r_hold**
+
+| \|r7\| | rv25 < 0.25 | rv25 0.25–0.5 | rv25 0.5–1 | rv25 1–2 | rv25 2–5 | rv25 ≥ 5 |
+|---|---|---|---|---|---|---|
+| 0–3 % | +0.02 · +0.02 % (77,098) | +0.02 · +0.04 % (1,779) | +0.15 · +0.33 % (987) | +0.68 · +1.22 % (558) | +0.70 · +1.41 % (493) | +0.33 · +1.74 % (1,168) |
+| 3–6 % | +0.07 · +0.14 % (5,425) | +0.17 · +0.46 % (731) | +0.56 · +1.49 % (425) | +0.63 · +1.80 % (267) | +0.47 · +2.05 % (211) | +0.65 · +3.56 % (870) |
+| 6–10 % | +0.18 · +0.46 % (1,405) | +0.47 · +1.12 % (444) | +0.53 · +2.02 % (266) | +0.92 · +3.00 % (200) | +1.88 · +4.94 % (216) | +0.33 · +2.44 % (1,021) |
+| 10–15 % | +0.16 · +0.52 % (364) | +0.48 · +1.36 % (269) | +0.41 · +1.54 % (185) | +0.98 · +4.03 % (137) | +1.11 · +3.73 % (139) | +0.57 · +3.66 % (971) |
+| 15–25 % | +0.22 · +0.86 % (115) | +0.17 · +0.63 % (161) | +0.72 · +2.19 % (182) | +0.53 · +2.27 % (126) | +0.48 · +2.37 % (156) | +0.60 · +4.21 % (1,201) |
+| 25–40 % | (5) | -0.22 · -1.16 % (29) | -0.03 · -0.14 % (53) | +0.14 · +0.83 % (55) | +1.09 · +4.45 % (94) | +0.69 · +5.09 % (804) |
+| ≥ 40 % | (1) | (2) | (13) | +0.71 · +3.78 % (37) | -0.12 · -0.90 % (67) | +0.67 · +6.84 % (1,296) |
+
+**2b |r7| × the premarket trend (p0925 / the premarket VWAP − 1) — r_hold**
+
+| \|r7\| | trend ≤ −10 % | trend −10…−3 % | trend ±3 % | trend +3…+10 % | trend > +10 % |
+|---|---|---|---|---|---|
+| 0–3 % | -0.29 · -3.62 % (232) | +0.39 · +2.28 % (548) | +0.05 · +0.06 % (81,154) | +0.10 · +0.51 % (144) | (9) |
+| 3–6 % | +0.61 · +3.36 % (227) | +0.52 · +2.22 % (733) | +0.21 · +0.47 % (6,657) | +0.13 · +0.55 % (307) | (5) |
+| 6–10 % | +0.68 · +4.22 % (333) | +0.27 · +1.46 % (884) | +0.39 · +1.20 % (1,932) | +0.72 · +2.24 % (396) | (7) |
+| 10–15 % | +0.41 · +2.67 % (407) | +1.15 · +4.66 % (572) | +0.34 · +1.34 % (763) | +0.26 · +1.51 % (307) | (16) |
+| 15–25 % | +0.91 · +5.02 % (571) | +0.85 · +4.17 % (438) | +0.09 · +0.58 % (573) | +0.64 · +3.81 % (307) | +0.17 · +2.18 % (52) |
+| 25–40 % | +2.55 · +9.45 % (305) | +0.62 · +3.81 % (182) | -0.06 · -0.47 % (264) | +0.59 · +4.29 % (216) | +0.08 · +1.17 % (73) |
+| ≥ 40 % | +0.34 · +4.35 % (212) | +0.64 · +6.27 % (163) | +0.63 · +4.71 % (306) | +0.88 · +7.43 % (333) | +0.62 · +7.52 % (402) |
+
+**2c |r7| × z_pm (terciles of the liquid days) — r_hold**
+
+z_pm terciles cut at -0.60 / +0.46
+
+| \|r7\| | z_pm low | mid | high |
+|---|---|---|---|
+| 0–3 % | +0.09 · +0.12 % (26,119) | +0.04 · +0.05 % (28,222) | +0.03 · +0.03 % (27,744) |
+| 3–6 % | +0.23 · +0.67 % (3,064) | +0.46 · +1.26 % (2,142) | +0.16 · +0.36 % (2,723) |
+| 6–10 % | +0.35 · +1.61 % (1,536) | +0.54 · +2.23 % (1,013) | +0.37 · +1.11 % (1,003) |
+| 10–15 % | +0.70 · +3.33 % (978) | +0.51 · +2.49 % (603) | +0.31 · +1.47 % (484) |
+| 15–25 % | +0.96 · +4.65 % (952) | +0.28 · +1.93 % (560) | +0.27 · +1.86 % (429) |
+| 25–40 % | +1.56 · +7.21 % (429) | +0.23 · +1.79 % (315) | +0.31 · +2.72 % (296) |
+| ≥ 40 % | +0.62 · +6.26 % (265) | +0.59 · +5.49 % (487) | +0.65 · +6.85 % (664) |
+
+(borrow signal list: 6,462 |r7| ≥ 10 % days → data/equity/gaphv/move7_borrow_signals.parquet)
+
+**`data/equity/gaphv/pmvol.md`**
+
+**GH-77c Premarket volatility (30 s slots) against |the move since 07:00|**
+
+100,030 liquid stock-days; the features need ≥ 12 present slots (07:00 window: 100% have them, 04:00: 100%). Present slots, median: 07:00–09:25 264 of 290, 04:00–09:25 457 of 650. Cells: PF − 1 · mean % of the open short → 15:30 (r_hold).
+
+ρ (Spearman) between the features: abs_r7~mar7 +0.67, mar7~sd7 +0.99, mar7~mar4 +0.98, abs_r7~vr7 +0.38, mar7~vr7 +0.15, mar7~rv25 +0.66
+
+**1 Deciles — r_hold (the top decile split again into its halves)**
+
+| feature | ρ with r_hold | D1 | D2 | D3 | D4 | D5 | D6 | D7 | D8 | D9 | D10 | D10 upper half | top-decile cut |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| abs_r7 | +0.097 | +0.02 · +0.01 % | +0.01 · +0.01 % | +0.10 · +0.09 % | +0.11 · +0.11 % | +0.02 · +0.03 % | -0.07 · -0.11 % | +0.07 · +0.12 % | +0.13 · +0.24 % | +0.24 · +0.62 % | +0.54 · +3.09 % | +0.61 · +4.38 % | 0.0601 |
+| mv7 | +0.098 | +0.02 · +0.02 % | -0.00 · -0.00 % | +0.06 · +0.06 % | +0.08 · +0.08 % | +0.08 · +0.10 % | +0.02 · +0.02 % | +0.11 · +0.18 % | +0.09 · +0.17 % | +0.18 · +0.51 % | +0.55 · +3.09 % | +0.61 · +4.35 % | 0.0582 |
+| mar7 | +0.106 | +0.03 · +0.01 % | +0.06 · +0.04 % | +0.07 · +0.06 % | +0.09 · +0.09 % | +0.06 · +0.07 % | +0.00 · +0.00 % | +0.07 · +0.11 % | +0.01 · +0.02 % | +0.13 · +0.34 % | +0.54 · +3.49 % | +0.65 · +5.21 % | 30.3 |
+| sd7 | +0.104 | +0.03 · +0.02 % | +0.05 · +0.04 % | +0.07 · +0.06 % | +0.13 · +0.14 % | +0.03 · +0.04 % | -0.00 · -0.00 % | +0.05 · +0.08 % | +0.03 · +0.06 % | +0.13 · +0.34 % | +0.55 · +3.46 % | +0.67 · +5.16 % | 47.2 |
+| vr7 | +0.077 | +0.01 · +0.01 % | -0.05 · -0.06 % | +0.06 · +0.07 % | +0.05 · +0.07 % | +0.04 · +0.06 % | +0.14 · +0.24 % | +0.17 · +0.34 % | +0.26 · +0.65 % | +0.52 · +1.30 % | +0.48 · +1.53 % | +0.45 · +1.56 % | 1.37 |
+| mv4 | +0.090 | +0.09 · +0.08 % | +0.09 · +0.08 % | +0.05 · +0.05 % | +0.05 · +0.06 % | +0.10 · +0.12 % | +0.09 · +0.12 % | +0.10 · +0.15 % | +0.04 · +0.07 % | +0.18 · +0.48 % | +0.52 · +3.01 % | +0.47 · +3.75 % | 0.0838 |
+| mar4 | +0.104 | +0.02 · +0.01 % | +0.05 · +0.04 % | +0.05 · +0.04 % | +0.12 · +0.12 % | +0.05 · +0.06 % | +0.02 · +0.03 % | +0.05 · +0.08 % | -0.00 · -0.00 % | +0.15 · +0.39 % | +0.53 · +3.44 % | +0.61 · +4.88 % | 32.8 |
+| sd4 | +0.103 | +0.00 · +0.00 % | +0.05 · +0.04 % | +0.09 · +0.08 % | +0.10 · +0.10 % | +0.06 · +0.07 % | +0.03 · +0.04 % | +0.04 · +0.06 % | -0.00 · -0.01 % | +0.20 · +0.51 % | +0.53 · +3.33 % | +0.58 · +4.50 % | 56.2 |
+| vr4 | +0.080 | +0.00 · +0.00 % | +0.06 · +0.07 % | -0.03 · -0.03 % | +0.02 · +0.03 % | +0.15 · +0.20 % | +0.13 · +0.23 % | +0.02 · +0.06 % | +0.30 · +0.67 % | +0.42 · +1.15 % | +0.54 · +1.85 % | +0.60 · +2.27 % | 1.29 |
+
+**2 The top decile of each feature, by era and with the stop — and its overlap with |r7|'s top decile**
+
+| feature | 2016–20 | 2021–23 | 2024–26 | with the stop (r_vs) | shares days with \|r7\|'s top decile |
+|---|---|---|---|---|---|
+| abs_r7 | +0.86 · +3.60 % (1,539) | +0.69 · +3.53 % (3,068) | +0.42 · +2.70 % (5,396) | +0.46 · +2.55 % | 100% |
+| mv7 | +0.90 · +3.67 % (1,547) | +0.67 · +3.45 % (3,059) | +0.43 · +2.71 % (5,378) | +0.45 · +2.49 % | 93% |
+| mar7 | +1.14 · +5.80 % (1,145) | +0.72 · +4.26 % (2,827) | +0.38 · +2.68 % (6,012) | +0.46 · +2.91 % | 73% |
+| sd7 | +1.15 · +5.65 % (1,163) | +0.70 · +4.08 % (2,788) | +0.40 · +2.75 % (6,033) | +0.46 · +2.83 % | 73% |
+| vr7 | +0.67 · +1.61 % (1,802) | +0.50 · +1.59 % (3,351) | +0.42 · +1.45 % (4,831) | +0.43 · +1.33 % | 32% |
+| mv4 | +0.79 · +3.49 % (1,495) | +0.67 · +3.49 % (3,055) | +0.40 · +2.61 % (5,439) | +0.43 · +2.45 % | 75% |
+| mar4 | +1.11 · +5.52 % (1,204) | +0.73 · +4.26 % (2,821) | +0.37 · +2.63 % (5,964) | +0.45 · +2.84 % | 71% |
+| sd4 | +1.08 · +4.97 % (1,317) | +0.73 · +4.12 % (2,766) | +0.37 · +2.60 % (5,906) | +0.44 · +2.73 % | 70% |
+| vr4 | +0.76 · +2.21 % (1,304) | +0.61 · +2.13 % (2,995) | +0.46 · +1.62 % (5,690) | +0.40 · +1.40 % | 36% |
+
+**3 Does volatility add to |r7|? mar7 terciles within |r7| bands — r_hold (days)**
+
+| \|r7\| | mar7 low third | mid | high | its mar7 cuts (bp) |
+|---|---|---|---|---|
+| 0–3 % | +0.05 · +0.03 % (27,302) | +0.07 · +0.08 % (27,302) | +0.04 · +0.09 % (27,302) | 4 / 7 |
+| 3–6 % | +0.15 · +0.25 % (2,640) | +0.05 · +0.11 % (2,640) | +0.46 · +1.79 % (2,641) | 12 / 20 |
+| 6–10 % | +0.10 · +0.25 % (1,184) | +0.30 · +1.04 % (1,183) | +0.60 · +3.64 % (1,184) | 21 / 36 |
+| 10–15 % | +0.16 · +0.55 % (688) | +0.30 · +1.49 % (688) | +0.98 · +5.90 % (689) | 33 / 53 |
+| 15–25 % | +0.29 · +1.25 % (647) | +0.44 · +2.85 % (647) | +0.82 · +5.64 % (647) | 48 / 70 |
+| 25–40 % | +0.86 · +3.85 % (347) | +0.66 · +4.61 % (346) | +0.49 · +4.42 % (347) | 71 / 100 |
+| ≥ 40 % | +0.63 · +4.58 % (472) | +1.07 · +8.78 % (472) | +0.37 · +5.46 % (472) | 113 / 162 |
+
+**4 And |r7| within mar7 deciles — r_hold**
+
+| mar7 decile | its range (bp) | \|r7\| < 6 % | 6–15 % | ≥ 15 % |
+|---|---|---|---|---|
+| D1 | 0–2 | +0.03 · +0.01 % (9,982) | (1) | (1) |
+| D2 | 2–3 | +0.06 · +0.04 % (9,984) | — | — |
+| D3 | 3–4 | +0.07 · +0.06 % (9,981) | (1) | (2) |
+| D4 | 4–5 | +0.09 · +0.09 % (9,980) | (2) | (2) |
+| D5 | 5–7 | +0.06 · +0.07 % (9,979) | (3) | (2) |
+| D6 | 7–8 | +0.00 · +0.00 % (9,975) | (7) | (2) |
+| D7 | 8–11 | +0.06 · +0.10 % (9,909) | +0.31 · +0.58 % (69) | (6) |
+| D8 | 11–15 | +0.01 · +0.02 % (9,593) | -0.00 · -0.00 % (379) | (12) |
+| D9 | 15–30 | +0.08 · +0.20 % (7,704) | +0.30 · +0.82 % (2,112) | +0.22 · +0.59 % (168) |
+| D10 | 30–940 | +0.38 · +2.08 % (2,740) | +0.55 · +3.14 % (3,042) | +0.61 · +4.65 % (4,202) |
+
+**5 The variance ratio within the big movers (|r7| ≥ 10 %) — r_hold**
+
+| vr7 | days | r_hold | r_vs |
+|---|---|---|---|
+| (0.0, 0.5] | 220 | -0.13 · -0.70 % | -0.23 · -1.30 % |
+| (0.5, 0.8] | 763 | +0.23 · +1.58 % | +0.11 · +0.76 % |
+| (0.8, 1.0] | 999 | +0.35 · +2.43 % | +0.26 · +1.82 % |
+| (1.0, 1.25] | 1,550 | +0.60 · +4.16 % | +0.38 · +2.77 % |
+| (1.25, 1.6] | 1,571 | +1.00 · +5.84 % | +0.84 · +4.85 % |
+| (1.6, 2.5] | 1,154 | +0.62 · +4.34 % | +0.64 · +4.01 % |
+| (2.5, 1000000000.0] | 205 | +0.83 · +4.93 % | +0.62 · +3.88 % |
+
+**`data/equity/gaphv/vr.md`**
+
+**GH-77d The variance ratio's horizon — 5 / 10 / 20 / 40 slots (2.5 / 5 / 10 / 20 min), 07:00–09:25**
+
+100,030 liquid stock-days; 6,462 big movers (|r7| ≥ 10 %). Cells: PF − 1 · mean %.
+
+ρ (Spearman) between the horizons: vr5~vr10 +0.96, vr10~vr20 +0.95, vr20~vr40 +0.93, vr10~vr40 +0.86
+
+**1 The big movers by quintile of each VR — r_hold (and ρ)**
+
+| VR | ρ with r_hold | Q1 | Q2 | Q3 | Q4 | Q5 | Q5 with the stop | its quintile cuts |
+|---|---|---|---|---|---|---|---|---|
+| 5 slots | +0.099 | +0.06 · +0.43 % | +0.54 · +3.47 % | +0.80 · +5.25 % | +0.91 · +5.63 % | +0.67 · +4.66 % | +0.69 · +4.21 % | 1.00 / 1.18 / 1.33 / 1.53 |
+| 10 slots | +0.086 | +0.18 · +1.21 % | +0.41 · +2.90 % | +0.84 · +5.23 % | +0.90 · +5.61 % | +0.65 · +4.46 % | +0.61 · +3.86 % | 0.87 / 1.10 / 1.31 / 1.63 |
+| 20 slots | +0.077 | +0.12 · +0.84 % | +0.60 · +3.79 % | +0.70 · +4.60 % | +0.69 · +4.80 % | +0.85 · +5.06 % | +0.60 · +3.69 % | 0.70 / 0.95 / 1.22 / 1.61 |
+| 40 slots | +0.067 | +0.16 · +1.12 % | +0.48 · +3.34 % | +0.42 · +3.13 % | +1.20 · +6.43 % | +0.68 · +4.24 % | +0.57 · +3.43 % | 0.50 / 0.74 / 1.03 / 1.48 |
+
+**2 The big movers' top two quintiles against the bottom two, by era — r_hold (days)**
+
+| VR | | 2016–20 | 2021–23 | 2024–26 |
+|---|---|---|---|---|
+| 5 slots | top 40 % | +1.26 · +6.31 % (379) | +1.08 · +5.66 % (893) | +0.56 · +4.46 % (1,313) |
+| 5 slots | bottom 40 % | +0.46 · +2.73 % (312) | +0.30 · +1.94 % (664) | +0.26 · +1.80 % (1,608) |
+| 10 slots | top 40 % | +1.10 · +5.44 % (389) | +0.95 · +5.23 % (913) | +0.62 · +4.77 % (1,280) |
+| 10 slots | bottom 40 % | +0.80 · +4.36 % (319) | +0.30 · +1.98 % (626) | +0.23 · +1.63 % (1,637) |
+| 20 slots | top 40 % | +1.29 · +5.97 % (398) | +1.16 · +5.81 % (917) | +0.49 · +3.97 % (1,241) |
+| 20 slots | bottom 40 % | +0.39 · +2.51 % (301) | +0.42 · +2.57 % (595) | +0.31 · +2.19 % (1,659) |
+| 40 slots | top 40 % | +1.22 · +6.12 % (392) | +1.11 · +5.45 % (885) | +0.74 · +4.99 % (1,173) |
+| 40 slots | bottom 40 % | +0.34 · +2.22 % (266) | +0.40 · +2.64 % (592) | +0.29 · +2.08 % (1,592) |
+
+**3 Every liquid day: VR > 1.25 against ≤ 1, within |r7| bands — r_hold**
+
+| \|r7\| | vr5 ≤ 1 · > 1.25 | vr10 ≤ 1 · > 1.25 | vr20 ≤ 1 · > 1.25 | vr40 ≤ 1 · > 1.25 |
+|---|---|---|---|---|
+| 0–3 % | +0.02 · +0.02 % · +0.11 · +0.21 % | +0.01 · +0.01 % · +0.23 · +0.37 % | +0.02 · +0.02 % · +0.21 · +0.32 % | +0.04 · +0.05 % · +0.09 · +0.14 % |
+| 3–6 % | +0.17 · +0.38 % · +0.23 · +0.73 % | +0.17 · +0.41 % · +0.18 · +0.54 % | +0.28 · +0.71 % · +0.23 · +0.61 % | +0.30 · +0.80 % · +0.23 · +0.59 % |
+| 6–10 % | +0.37 · +1.20 % · +0.41 · +1.73 % | +0.36 · +1.36 % · +0.50 · +1.85 % | +0.23 · +1.04 % · +0.87 · +2.48 % | +0.27 · +1.23 % · +0.92 · +2.54 % |
+| 10–15 % | +0.10 · +0.48 % · +0.85 · +3.73 % | +0.19 · +0.99 % · +0.94 · +3.77 % | +0.25 · +1.39 % · +1.00 · +3.75 % | +0.33 · +1.82 % · +0.98 · +3.58 % |
+| 15–25 % | +0.18 · +1.11 % · +0.58 · +3.33 % | +0.42 · +2.56 % · +0.67 · +3.49 % | +0.38 · +2.54 % · +0.45 · +2.59 % | +0.45 · +2.92 % · +0.74 · +3.49 % |
+| ≥ 25 % | -0.02 · -0.21 % · +0.91 · +7.46 % | +0.20 · +1.80 % · +0.84 · +7.11 % | +0.44 · +3.68 % · +0.75 · +6.71 % | +0.30 · +2.88 % · +0.80 · +6.74 % |
+
+**`data/equity/gaphv/sdz.md`**
+
+**GH-77e A standard-deviation floor and the premarket z-score, in place of |the move since 07:00|**
+
+100,030 liquid stock-days. ρ (Spearman) sd7 ~ |r7| +0.67, z_pm ~ r7 +0.64, z_pm ~ pm_trend +0.89. Cells: PF − 1 · mean % (days) of the open short → 15:30.
+
+**1 Each selection by z_pm — r_hold**
+
+| selection | a year | all | z ≤ −1.5 | z −1.5…−1 | z −1…−0.5 | z −0.5…0 | z 0…+0.5 | z > +0.5 |
+|---|---|---|---|---|---|---|---|---|
+| \|r7\| ≥ 10 % | 621 | +0.59 · +3.89 % | +0.82 · +4.13 % (845) | +0.94 · +5.02 % (971) | +0.91 · +4.90 % (973) | +0.19 · +1.47 % (898) | +0.51 · +3.59 % (985) | +0.51 · +3.98 % (1,790) |
+| sd7 top 20 % (≥ 23 bp) | 1920 | +0.42 · +1.90 % | +0.52 · +2.22 % (2,072) | +0.37 · +1.95 % (2,754) | +0.59 · +2.43 % (3,614) | +0.37 · +1.67 % (3,289) | +0.38 · +1.70 % (3,115) | +0.37 · +1.64 % (5,124) |
+| sd7 top 10 % (≥ 47 bp) | 960 | +0.55 · +3.46 % | +0.59 · +3.07 % (1,404) | +0.56 · +3.51 % (1,642) | +0.76 · +4.19 % (1,827) | +0.40 · +2.67 % (1,562) | +0.56 · +3.62 % (1,460) | +0.48 · +3.53 % (2,089) |
+| sd7 top 5 % (≥ 88 bp) | 480 | +0.67 · +5.16 % | +0.80 · +4.31 % (729) | +0.71 · +5.10 % (818) | +1.10 · +6.74 % (850) | +0.33 · +2.93 % (753) | +0.67 · +5.51 % (753) | +0.61 · +5.82 % (1,089) |
+| sd7 top 3 % (≥ 126 bp) | 288 | +0.62 · +5.32 % | +1.25 · +5.59 % (456) | +0.66 · +5.03 % (487) | +1.06 · +7.35 % (460) | +0.28 · +2.76 % (426) | +0.44 · +4.57 % (455) | +0.56 · +6.05 % (712) |
+
+**2 The same with the volatility stop (r_vs)**
+
+| selection | all | z ≤ −1.5 | z −1.5…−1 | z −1…−0.5 | z −0.5…0 | z 0…+0.5 | z > +0.5 |
+|---|---|---|---|---|---|---|---|
+| \|r7\| ≥ 10 % | +0.46 · +3.01 % | +0.48 · +2.81 % | +0.56 · +3.47 % | +0.79 · +4.17 % | +0.12 · +0.90 % | +0.49 · +3.20 % | +0.44 · +3.18 % |
+| sd7 top 20 % (≥ 23 bp) | +0.36 · +1.61 % | +0.38 · +1.71 % | +0.45 · +2.13 % | +0.46 · +1.95 % | +0.29 · +1.32 % | +0.34 · +1.48 % | +0.30 · +1.30 % |
+| sd7 top 10 % (≥ 47 bp) | +0.46 · +2.83 % | +0.42 · +2.31 % | +0.60 · +3.47 % | +0.58 · +3.30 % | +0.29 · +1.96 % | +0.51 · +3.16 % | +0.39 · +2.68 % |
+| sd7 top 5 % (≥ 88 bp) | +0.55 · +4.02 % | +0.51 · +3.06 % | +0.86 · +5.20 % | +0.78 · +5.02 % | +0.18 · +1.55 % | +0.62 · +4.74 % | +0.48 · +4.22 % |
+| sd7 top 3 % (≥ 126 bp) | +0.54 · +4.19 % | +0.80 · +4.28 % | +0.99 · +5.63 % | +0.95 · +6.01 % | +0.15 · +1.38 % | +0.46 · +4.08 % | +0.38 · +3.74 % |
+
+**3 The low-z cell (z_pm ≤ −1) of each selection by era — r_hold, and with the stop**
+
+| selection, z_pm ≤ −1 | a year | 2016–20 | 2021–23 | 2024–26 | all, r_vs |
+|---|---|---|---|---|---|
+| \|r7\| ≥ 10 % | 175 | +0.84 · +4.31 % (155) | +1.21 · +5.40 % (441) | +0.80 · +4.35 % (1,220) | +0.52 · +3.17 % |
+| sd7 top 20 % (≥ 23 bp) | 464 | +0.84 · +2.51 % (565) | +0.71 · +2.82 % (1,163) | +0.31 · +1.71 % (3,098) | +0.42 · +1.95 % |
+| sd7 top 10 % (≥ 47 bp) | 293 | +1.63 · +6.26 % (219) | +0.99 · +4.59 % (651) | +0.42 · +2.62 % (2,176) | +0.52 · +2.94 % |
+| sd7 top 5 % (≥ 88 bp) | 149 | +1.00 · +6.75 % (91) | +1.55 · +7.25 % (259) | +0.61 · +4.03 % (1,197) | +0.70 · +4.19 % |
+| sd7 top 3 % (≥ 126 bp) | 91 | +0.94 · +6.30 % (41) | +2.18 · +9.14 % (130) | +0.72 · +4.60 % (772) | +0.90 · +4.98 % |
+
+**4 Overlap: sd7 top 10 % & z ≤ −1 against |r7| ≥ 10 % & z ≤ −1 — r_hold**
+
+| | days | r_hold | r_vs |
+|---|---|---|---|
+| both | 1,662 | +0.92 · +4.96 % | +0.54 · +3.39 % |
+| sd7 only | 1,384 | +0.21 · +1.32 % | +0.48 · +2.40 % |
+| \|r7\| only | 154 | +0.23 · +0.78 % | +0.23 · +0.78 % |
+
+**5 sd7 top 10 % & z ≤ −1, by the variance ratio (vr10, 07:00–09:25) — r_hold, r_vs**
+
+| vr10 | days | r_hold | r_vs |
+|---|---|---|---|
+| (0.0, 0.8] | 768 | +0.30 · +1.40 % | +0.23 · +1.14 % |
+| (0.8, 1.0] | 597 | +0.40 · +2.53 % | +0.31 · +2.03 % |
+| (1.0, 1.25] | 741 | +0.16 · +1.35 % | +0.41 · +2.67 % |
+| (1.25, 1.6] | 584 | +1.49 · +6.48 % | +0.93 · +4.87 % |
+| (1.6, 1000000000.0] | 356 | +1.80 · +7.58 % | +1.15 · +5.74 % |
+
+**6 The three together (a volatility or move floor, z_pm ≤ −1, vr10 > 1.25), by era — r_hold · r_vs**
+
+| floor | a year | 2016–20 | 2021–23 | 2024–26 | all | all, r_vs |
+|---|---|---|---|---|---|---|
+| \|r7\| ≥ 10 % | 63 | +4.92 · +9.32 % (54) · +1.96 · +7.31 % | +1.99 · +6.70 % (192) · +1.02 · +4.57 % | +1.43 · +7.14 % (405) · +0.74 · +4.70 % | +1.69 · +7.19 % (651) | +0.87 · +4.88 % |
+| sd7 top 20 % (≥ 23 bp) | 115 | +2.22 · +5.83 % (147) · +1.46 · +4.98 % | +1.45 · +5.21 % (358) · +0.84 · +3.69 % | +1.23 · +5.78 % (687) · +0.85 · +4.47 % | +1.36 · +5.61 % (1,192) | +0.90 · +4.30 % |
+| sd7 top 10 % (≥ 47 bp) | 90 | +6.86 · +11.34 % (81) · +3.18 · +9.79 % | +1.88 · +6.62 % (262) · +0.97 · +4.44 % | +1.28 · +6.41 % (597) · +0.87 · +4.90 % | +1.60 · +6.90 % (940) | +1.01 · +5.20 % |
+| sd7 top 5 % (≥ 88 bp) | 59 | +8.31 · +14.50 % (45) · +2.64 · +11.39 % | +2.59 · +8.69 % (135) · +0.97 · +4.89 % | +1.78 · +8.03 % (437) · +1.17 · +6.16 % | +2.13 · +8.65 % (617) | +1.22 · +6.26 % |
+| sd7 top 3 % (≥ 126 bp) | 40 | +nan · +15.48 % (21) · +6.61 · +12.56 % | +2.92 · +10.55 % (73) · +0.66 · +4.21 % | +2.09 · +8.51 % (320) · +1.13 · +6.06 % | +2.44 · +9.22 % (414) | +1.13 · +6.07 % |
+
+**`data/equity/gaphv/vwapdist.md`**
+
+**GH-77f The z-score against the distance from the premarket VWAP, signed and absolute**
+
+ρ (Spearman) z_pm ~ pm_trend +0.89 on every liquid day, +0.92 inside the floor. Quintiles within each selection; cells PF − 1 · mean % (days).
+
+**sd7 top 10 % — 9,984 days, 960 a year**
+
+| feature | Q1 | Q2 | Q3 | Q4 | Q5 | ρ with r_hold | Q1 / Q5 cuts |
+|---|---|---|---|---|---|---|---|
+| z_pm | +0.66 · +3.43 % | +0.63 · +3.83 % | +0.48 · +3.09 % | +0.51 · +3.38 % | +0.49 · +3.58 % | +0.025 | ≤ -1.30 / ≥ +0.53 |
+| abs_z | +0.41 · +2.77 % | +0.54 · +3.54 % | +0.80 · +4.60 % | +0.50 · +3.52 % | +0.53 · +2.88 % | -0.014 | ≤ +0.33 / ≥ +1.42 |
+| pm_trend | +0.59 · +4.17 % | +0.82 · +4.64 % | +0.39 · +2.11 % | +0.32 · +1.60 % | +0.56 · +4.79 % | -0.002 | ≤ -0.11 / ≥ +0.03 |
+| abs_trend | +0.33 · +1.55 % | +0.50 · +2.68 % | +0.59 · +3.73 % | +0.75 · +5.03 % | +0.51 · +4.32 % | +0.139 | ≤ +0.02 / ≥ +0.13 |
+
+The same with the volatility stop (r_vs):
+
+| feature | Q1 | Q2 | Q3 | Q4 | Q5 |
+|---|---|---|---|---|---|
+| z_pm | +0.50 · +2.72 % | +0.62 · +3.52 % | +0.39 · +2.49 % | +0.41 · +2.64 % | +0.40 · +2.78 % |
+| abs_z | +0.36 · +2.34 % | +0.38 · +2.57 % | +0.55 · +3.35 % | +0.58 · +3.57 % | +0.42 · +2.32 % |
+| pm_trend | +0.50 · +3.41 % | +0.75 · +4.15 % | +0.25 · +1.46 % | +0.33 · +1.57 % | +0.44 · +3.56 % |
+| abs_trend | +0.27 · +1.32 % | +0.37 · +2.09 % | +0.58 · +3.50 % | +0.54 · +3.78 % | +0.46 · +3.46 % |
+
+The best fifth by era (the low end for the signed features, the high end for the absolute ones) — r_hold:
+
+| feature, best fifth | 2016–20 | 2021–23 | 2024–26 | r_vs |
+|---|---|---|---|---|
+| z_pm | +1.18 · +4.98 % (126) | +1.40 · +5.54 % (361) | +0.50 · +2.78 % (1,509) | +0.49 · +2.71 % |
+| abs_z | +1.25 · +5.17 % (140) | +0.98 · +4.54 % (369) | +0.39 · +2.25 % (1,488) | +0.42 · +2.32 % |
+| pm_trend | +0.50 · +4.27 % (82) | +1.48 · +7.96 % (304) | +0.47 · +3.45 % (1,610) | +0.50 · +3.41 % |
+| abs_trend | +0.31 · +3.47 % (102) | +1.03 · +7.66 % (317) | +0.44 · +3.71 % (1,578) | +0.46 · +3.46 % |
+
+Far BELOW the VWAP (bottom fifth, ≤ -10.9 %): +0.59 · +4.17 % (1,997), r_vs +0.50 · +3.41 %; far ABOVE (top fifth, ≥ +2.5 %): +0.56 · +4.79 % (1,997), r_vs +0.44 · +3.56 %
+
+**sd7 top 10 % & vr10 > 1.25 — 3,682 days, 354 a year**
+
+| feature | Q1 | Q2 | Q3 | Q4 | Q5 | ρ with r_hold | Q1 / Q5 cuts |
+|---|---|---|---|---|---|---|---|
+| z_pm | +1.67 · +7.02 % | +0.91 · +5.12 % | +0.35 · +2.58 % | +1.25 · +6.86 % | +0.48 · +4.47 % | +0.043 | ≤ -1.15 / ≥ +0.55 |
+| abs_z | +0.73 · +4.61 % | +0.64 · +4.40 % | +0.74 · +5.06 % | +0.75 · +5.27 % | +1.39 · +6.72 % | +0.033 | ≤ +0.29 / ≥ +1.27 |
+| pm_trend | +1.34 · +7.71 % | +0.82 · +4.86 % | +0.40 · +2.28 % | +0.95 · +4.75 % | +0.68 · +6.45 % | +0.021 | ≤ -0.11 / ≥ +0.04 |
+| abs_trend | +0.50 · +2.73 % | +0.95 · +4.77 % | +0.74 · +4.97 % | +1.04 · +6.73 % | +0.83 · +6.85 % | +0.144 | ≤ +0.02 / ≥ +0.14 |
+
+The same with the volatility stop (r_vs):
+
+| feature | Q1 | Q2 | Q3 | Q4 | Q5 |
+|---|---|---|---|---|---|
+| z_pm | +1.09 · +5.35 % | +0.92 · +4.84 % | +0.29 · +2.00 % | +1.19 · +6.22 % | +0.51 · +4.10 % |
+| abs_z | +0.68 · +4.03 % | +0.62 · +3.97 % | +0.56 · +3.86 % | +0.93 · +5.43 % | +0.99 · +5.22 % |
+| pm_trend | +0.99 · +5.90 % | +0.99 · +4.97 % | +0.21 · +1.34 % | +0.95 · +4.52 % | +0.71 · +5.78 % |
+| abs_trend | +0.53 · +2.77 % | +0.69 · +3.90 % | +0.88 · +5.02 % | +0.89 · +5.57 % | +0.69 · +5.26 % |
+
+The best fifth by era (the low end for the signed features, the high end for the absolute ones) — r_hold:
+
+| feature, best fifth | 2016–20 | 2021–23 | 2024–26 | r_vs |
+|---|---|---|---|---|
+| z_pm | +5.30 · +10.02 % (63) | +2.30 · +7.55 % (185) | +1.33 · +6.43 % (488) | +1.09 · +5.35 % |
+| abs_z | +2.76 · +8.67 % (71) | +1.95 · +7.92 % (197) | +1.09 · +5.92 % (469) | +0.99 · +5.22 % |
+| pm_trend | +2.52 · +9.74 % (50) | +3.77 · +11.27 % (152) | +0.96 · +6.51 % (534) | +0.99 · +5.90 % |
+| abs_trend | +1.36 · +9.27 % (55) | +1.48 · +9.56 % (141) | +0.67 · +5.90 % (541) | +0.69 · +5.26 % |
+
+Far BELOW the VWAP (bottom fifth, ≤ -11.1 %): +1.34 · +7.71 % (737), r_vs +0.99 · +5.90 %; far ABOVE (top fifth, ≥ +3.7 %): +0.68 · +6.45 % (737), r_vs +0.71 · +5.78 %
+
+
+**`data/equity/gaphv/oos.md`**
+
+**GH-77g The rule out of sample: the cuts fixed on 2016-08 … 2023, read on 2024–26**
+
+163,361 stock-days (open ≥ \$1, premarket \$ ≥ \$5M); TRAIN 79,557 (7.4 years), TEST 83,804 (3.0 years). 1,080 rules. Cells: trades a year · PF − 1 · mean · sum a year (% of one leg), the open short → 15:30.
+
+**1 The rules chosen on TRAIN, read on TEST**
+
+| how it was chosen | rule | TRAIN | TEST | TEST with the volatility stop (PF − 1 · sum) |
+|---|---|---|---|---|
+| best TRAIN PF − 1, ≥ 40 a year | \$10M · rv25 ≥ 0.5 · sd7 ≥ 47 · vr10 > 1.25 · z ≤ -1 | 44 · +2.57 · +7.94 % · +348 | **195 · +1.29 · +6.49 % · +1265** | +0.88 · +977 |
+| best TRAIN PF − 1, ≥ 100 a year | \$10M · rv25 ≥ 0.5 · sd7 ≥ 30 · vr10 > 1.25 · z ≤ -0.5 | 101 · +1.70 · +6.44 % · +652 | **303 · +0.91 · +5.50 % · +1670** | +0.85 · +1489 |
+| largest TRAIN sum a year | \$5M · rv25 ≥ 0.25 · sd7 ≥ 10 · vr10 > 0.8 · z ≤ -0.5 | 431 · +0.84 · +3.50 % · +1507 | **1213 · +0.59 · +3.21 % · +3895** | +0.47 · +3176 |
+| GH-77e core (chosen on ALL) | \$10M · rv25 ≥ 0.5 · sd7 ≥ 30 · vr10 > 1.25 · z ≤ -1 | 50 · +2.38 · +7.39 % · +373 | **203 · +1.29 · +6.42 % · +1301** | +0.89 · +1013 |
+| GH-77e looser (chosen on ALL) | \$10M · rv25 ≥ 0.5 · sd7 ≥ 30 · vr10 > 0.8 · z ≤ -0.5 | 213 · +1.01 · +4.90 % · +1044 | **808 · +0.75 · +4.41 % · +3561** | +0.57 · +2799 |
+
+**2 How the TRAIN ranking carries to TEST (rules with ≥ 40 trades a year in TRAIN and ≥ 20 in TEST)**
+
+509 rules. ρ (Spearman) TRAIN PF − 1 ~ TEST PF − 1 +0.42; TRAIN sum ~ TEST sum +0.78. TEST PF − 1 of every rule: median +0.91, p10 +0.59, p90 +1.27; 100% of them profitable in TEST.
+
+| TRAIN PF − 1 quintile | rules | TRAIN PF − 1, median | TEST PF − 1, median | TEST mean, median | TEST sum a year, median |
+|---|---|---|---|---|---|
+| Q1 (worst in TRAIN) | 102 | +0.79 | +0.71 | +3.91 % | +2335 |
+| Q2 | 102 | +1.02 | +0.83 | +4.61 % | +2047 |
+| Q3 | 101 | +1.22 | +0.90 | +5.20 % | +2006 |
+| Q4 | 102 | +1.40 | +0.94 | +5.83 % | +1378 |
+| Q5 (best in TRAIN) | 102 | +1.82 | +1.09 | +6.10 % | +1397 |
+
+**3 Each cut alone: the TEST PF − 1 (median over the rules holding it), with ≥ 40 trades a year in TRAIN**
+
+- dv: 5e+06 → +0.83 (TRAIN +1.23), 1e+07 → +0.91 (TRAIN +1.28), 2.5e+07 → +1.08 (TRAIN +1.04)
+- rv: 0 → +0.75 (TRAIN +1.04), 0.25 → +0.95 (TRAIN +1.23), 0.5 → +0.95 (TRAIN +1.28), 1 → +0.96 (TRAIN +1.32)
+- sd: 10 → +0.88 (TRAIN +1.08), 20 → +0.91 (TRAIN +1.13), 30 → +0.91 (TRAIN +1.24), 47 → +0.91 (TRAIN +1.31), 88 → +1.10 (TRAIN +1.76)
+- vr: 0.8 → +0.74 (TRAIN +0.88), 1 → +0.88 (TRAIN +1.10), 1.1 → +0.99 (TRAIN +1.27), 1.25 → +1.06 (TRAIN +1.66), 1.4 → +0.93 (TRAIN +1.31), 1.6 → +0.91 (TRAIN +1.42)
+- z: -1.5 → +0.65 (TRAIN +1.37), -1 → +1.03 (TRAIN +1.05), -0.5 → +0.91 (TRAIN +1.25)
+
+**4 The ten best TRAIN rules (≥ 40 a year) on TEST**
+
+| rule | TRAIN | TEST | TEST with the stop |
+|---|---|---|---|
+| \$10M · rv25 ≥ 0.5 · sd7 ≥ 47 · vr10 > 1.25 · z ≤ -1 | 44 · +2.57 · +7.94 % | 195 · +1.29 · +6.49 % | +0.88 |
+| \$10M · rv25 ≥ 0 · sd7 ≥ 47 · vr10 > 1.25 · z ≤ -1 | 47 · +2.50 · +7.70 % | 201 · +1.28 · +6.41 % | +0.87 |
+| \$10M · rv25 ≥ 0.25 · sd7 ≥ 47 · vr10 > 1.25 · z ≤ -1 | 45 · +2.48 · +7.73 % | 198 · +1.28 · +6.44 % | +0.87 |
+| \$10M · rv25 ≥ 1 · sd7 ≥ 47 · vr10 > 1.25 · z ≤ -1 | 40 · +2.42 · +7.89 % | 193 · +1.29 · +6.53 % | +0.87 |
+| \$10M · rv25 ≥ 0.5 · sd7 ≥ 30 · vr10 > 1.25 · z ≤ -1 | 50 · +2.38 · +7.39 % | 203 · +1.29 · +6.42 % | +0.89 |
+| \$10M · rv25 ≥ 0.5 · sd7 ≥ 20 · vr10 > 1.25 · z ≤ -1 | 53 · +2.32 · +7.13 % | 207 · +1.30 · +6.35 % | +0.90 |
+| \$10M · rv25 ≥ 1 · sd7 ≥ 30 · vr10 > 1.25 · z ≤ -1 | 45 · +2.31 · +7.51 % | 199 · +1.29 · +6.45 % | +0.88 |
+| \$10M · rv25 ≥ 1 · sd7 ≥ 88 · vr10 > 1.25 · z ≤ -0.5 | 43 · +2.30 · +9.27 % | 207 · +1.23 · +7.30 % | +1.14 |
+| \$10M · rv25 ≥ 0.5 · sd7 ≥ 10 · vr10 > 1.25 · z ≤ -1 | 55 · +2.30 · +6.88 % | 210 · +1.27 · +6.20 % | +0.88 |
+| \$10M · rv25 ≥ 1 · sd7 ≥ 88 · vr10 > 1.1 · z ≤ -0.5 | 54 · +2.26 · +9.66 % | 286 · +1.36 · +7.63 % | +1.25 |
+
+**`data/equity/gaphv/rule_borrow.md`**
+
+**GH-77h IBKR borrow for the new opening short (GH-77g's rule)**
+
+3,979 signals (976 core, 3,003 in the looser cell only), 1,837 tickers. Status: ok 3,440, no line 428, not requestable 72, no data 39.
+
+**1 Availability at 08:50 (status ok)**
+
+| tier · era | with data | known > 0 | ≥ \$5k | ≥ \$25k | ≥ \$100k | median known \$ (when > 0) |
+|---|---|---|---|---|---|---|
+| core · 2016–20 | 80% of 85 | 44% | 40% | 35% | 32% | \$1,692,600 |
+| core · 2021–23 | 85% of 288 | 65% | 62% | 59% | 49% | \$724,000 |
+| core · 2024–26 | 88% of 603 | 58% | 50% | 43% | 29% | \$96,725 |
+| looser · 2016–20 | 86% of 297 | 53% | 52% | 51% | 48% | \$5,070,750 |
+| looser · 2021–23 | 85% of 905 | 67% | 64% | 60% | 54% | \$1,079,000 |
+| looser · 2024–26 | 87% of 1,801 | 57% | 51% | 45% | 37% | \$222,200 |
+
+**2 The edge of the borrowable trades (known ≥ \$5k) against the rest — r_hold**
+
+| tier · era | all with data | borrowable | not borrowable | no line / no data |
+|---|---|---|---|---|
+| core · 2016–20 | +5.43 · +10.56 % (68) | +7.38 · +11.68 % (27) | +4.50 · +9.81 % (41) | (17) |
+| core · 2021–23 | +2.17 · +7.34 % (245) | +3.40 · +7.99 % (153) | +1.23 · +6.26 % (92) | +0.41 · +1.56 % (43) |
+| core · 2024–26 | +1.48 · +6.75 % (529) | +1.65 · +6.72 % (262) | +1.34 · +6.79 % (267) | +0.52 · +4.02 % (74) |
+| core · all | +1.80 · +7.23 % (842) | +2.24 · +7.46 % (442) | +1.46 · +6.98 % (400) | +0.70 · +4.02 % (134) |
+| looser · 2016–20 | +1.30 · +5.61 % (256) | +1.36 · +4.02 % (133) | +1.27 · +7.33 % (123) | -0.31 · -4.89 % (41) |
+| looser · 2021–23 | +0.72 · +3.84 % (767) | +1.02 · +4.25 % (490) | +0.42 · +3.13 % (277) | +1.19 · +5.66 % (138) |
+| looser · 2024–26 | +0.71 · +4.06 % (1,575) | +0.85 · +3.86 % (798) | +0.62 · +4.26 % (777) | +0.16 · +1.47 % (226) |
+| looser · all | +0.76 · +4.15 % (2,598) | +0.94 · +4.01 % (1,421) | +0.63 · +4.32 % (1,177) | +0.27 · +2.25 % (405) |
+
+**3 The borrowable book by the \$ size needed (status ok, 2021–26) — PF − 1 (share of trades)**
+
+| tier | ≥ \$1k | ≥ \$5k | ≥ \$10k | ≥ \$25k | ≥ \$50k | ≥ \$100k |
+|---|---|---|---|---|---|---|
+| core | +1.84 (57%) | +2.09 (54%) | +2.12 (51%) | +2.22 (48%) | +2.58 (42%) | +2.26 (35%) |
+| looser | +0.96 (57%) | +0.91 (55%) | +0.95 (53%) | +0.86 (50%) | +0.78 (46%) | +0.80 (42%) |
+
+**4 By year (status ok): borrowable ≥ \$5k · PF − 1 of the borrowable**
+
+| year | core | looser |
+|---|---|---|
+| 2016 | — | (9) |
+| 2017 | (3) | 82% · +0.09 (22) |
+| 2018 | (5) | 71% · +1.84 (17) |
+| 2019 | (8) | 58% · +0.19 (36) |
+| 2020 | 35% · +97.10 (52) | 44% · +2.05 (172) |
+| 2021 | 72% · +3.65 (143) | 74% · +1.00 (437) |
+| 2022 | 44% · +1.02 (48) | 49% · +1.86 (160) |
+| 2023 | 54% · +6.19 (54) | 52% · +0.71 (170) |
+| 2024 | 33% · +6.41 (128) | 45% · +1.07 (347) |
+| 2025 | 56% · +1.86 (163) | 52% · +1.14 (610) |
+| 2026 | 54% · +1.12 (238) | 52% · +0.53 (618) |
+
+**5 Does borrow select on the volatility? sd7 thirds of the core (status ok): borrowable share · PF − 1 borrowable / not**
+
+| sd7 third | range (bp) | borrowable | PF − 1 borrowable | not |
+|---|---|---|---|---|
+| low | 30–82 | 60% | +1.50 · +5.33 % (170) | -0.11 · -0.74 % (111) |
+| mid | 82–159 | 46% | +2.57 · +8.41 % (128) | +2.48 · +8.76 % (152) |
+| high | 159–1952 | 51% | +2.95 · +9.13 % (144) | +2.54 · +11.25 % (137) |
+
+**6 With the volatility stop (r_vs), borrowable ≥ \$5k, status ok**
+
+| tier | 2016–20 | 2021–23 | 2024–26 | all |
+|---|---|---|---|---|
+| core | +7.34 · +11.62 % (27) | +2.39 · +7.05 % (153) | +1.30 · +5.68 % (262) | +1.76 · +6.52 % (442) |
+| looser | +1.31 · +3.86 % (133) | +1.09 · +4.36 % (490) | +0.77 · +3.59 % (798) | +0.91 · +3.88 % (1,421) |
+
+**`data/equity/gaphv/rule_prevrange.md`**
+
+**GH-77i The previous day's range and the earnings filter inside the new rule**
+
+3,979 days in the looser cell (976 core); the previous day known for 100%; an earnings release overnight for 168 (4.2%). Cells: PF − 1 · mean % (days).
+
+**the core by the 09:25 price in yesterday's range (pos)**
+
+| pos | r_hold | r_vs | 2016–20 | 2021–23 | 2024–26 | gap, median |
+|---|---|---|---|---|---|---|
+| far below the low (< −0.5) | +2.67 · +6.33 % (47) | +2.60 · +6.16 % | (3) | (16) | +3.53 · +7.40 % (28) | -22 % |
+| below the low (−0.5…0) | +1.77 · +5.62 % (49) | +1.52 · +5.00 % | (3) | (10) | +1.25 · +4.71 % (36) | -12 % |
+| lower half (0…0.5) | +1.78 · +7.65 % (117) | +1.50 · +6.52 % | (8) | +1.02 · +3.80 % (30) | +1.73 · +8.58 % (79) | +0 % |
+| upper half (0.5…1) | +1.77 · +6.98 % (134) | +1.42 · +6.18 % | (11) | +2.88 · +8.89 % (42) | +1.34 · +6.04 % (81) | +8 % |
+| above the high (1…1.5) | +3.72 · +9.78 % (119) | +2.26 · +7.50 % | (10) | +2.91 · +9.09 % (40) | +3.33 · +8.76 % (69) | +16 % |
+| well above (1.5…3) | +1.00 · +4.71 % (226) | +0.64 · +3.53 % | (13) | +0.26 · +1.59 % (71) | +1.32 · +5.61 % (142) | +25 % |
+| far above (> 3) | +1.35 · +7.03 % (284) | +0.67 · +4.52 % | +5.14 · +10.07 % (37) | +4.64 · +8.84 % (79) | +0.74 · +5.51 % (168) | +40 % |
+
+**the looser cell without the core by the 09:25 price in yesterday's range (pos)**
+
+| pos | r_hold | r_vs | 2016–20 | 2021–23 | 2024–26 | gap, median |
+|---|---|---|---|---|---|---|
+| far below the low (< −0.5) | +0.27 · +1.20 % (225) | +0.48 · +1.87 % | -0.07 · -0.27 % (49) | -0.31 · -2.10 % (65) | +1.11 · +3.78 % (111) | -28 % |
+| below the low (−0.5…0) | +0.17 · +0.93 % (106) | +0.51 · +2.22 % | (13) | -0.05 · -0.26 % (38) | +0.14 · +0.90 % (55) | -11 % |
+| lower half (0…0.5) | +1.45 · +6.32 % (328) | +1.37 · +5.96 % | +3.68 · +7.46 % (26) | +1.30 · +6.08 % (101) | +1.40 · +6.30 % (201) | +1 % |
+| upper half (0.5…1) | +0.43 · +3.06 % (386) | +0.43 · +2.88 % | +0.57 · +4.25 % (31) | +0.11 · +0.94 % (121) | +0.63 · +3.99 % (234) | +8 % |
+| above the high (1…1.5) | +1.04 · +5.17 % (359) | +0.64 · +3.73 % | +1.94 · +7.28 % (27) | +2.90 · +6.95 % (109) | +0.63 · +4.05 % (223) | +16 % |
+| well above (1.5…3) | +0.72 · +3.78 % (645) | +0.55 · +3.05 % | +0.26 · +1.72 % (44) | +1.83 · +6.03 % (207) | +0.46 · +2.83 % (394) | +23 % |
+| far above (> 3) | +0.57 · +3.97 % (951) | +0.36 · +2.59 % | +0.69 · +5.54 % (107) | +0.70 · +4.32 % (264) | +0.50 · +3.52 % (580) | +44 % |
+
+**Earnings overnight against the rest**
+
+| selection | r_hold | r_vs | 2016–20 | 2021–23 | 2024–26 |
+|---|---|---|---|---|---|
+| core, earnings | +1.83 · +5.29 % (23) | +0.53 · +2.83 % | (5) | (10) | (8) |
+| core, no earnings | +1.59 · +6.83 % (953) | +1.05 · +5.28 % | +5.10 · +10.58 % (80) | +1.86 · +6.52 % (278) | +1.31 · +6.47 % (595) |
+| looser only, earnings | +0.88 · +3.09 % (145) | +0.77 · +2.79 % | +0.38 · +1.31 % (24) | +2.20 · +4.92 % (44) | +0.61 · +2.59 % (77) |
+| looser only, no earnings | +0.66 · +3.93 % (2,858) | +0.52 · +3.18 % | +0.73 · +4.42 % (273) | +0.76 · +4.08 % (861) | +0.61 · +3.79 % (1,724) |
+
+</details>
